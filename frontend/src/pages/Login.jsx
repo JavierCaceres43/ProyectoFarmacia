@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import LogoMark from '../components/LogoMark.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -17,7 +16,7 @@ export default function Login() {
     <div className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="login-logo">
-          <LogoMark size={48} />
+<img src="/logo.png" alt="Farmacia" className="login-logo-img" />
         </div>
         <h2>Iniciar sesión</h2>
         <p className="login-sub">Sistema Farmacia</p>

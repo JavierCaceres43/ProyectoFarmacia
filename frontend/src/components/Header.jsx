@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
-import LogoMark from './LogoMark.jsx'
 
 export default function Header() {
   return (
     <header className="landing-header">
       <div className="landing-header-inner">
         <div className="logo">
-          <LogoMark />
+          <img src="/logo.png" alt="Farmacia" className="header-logo" />
           <span className="logo-text">Farmacia</span>
         </div>
 

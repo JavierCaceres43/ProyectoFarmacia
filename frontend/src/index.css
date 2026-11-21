@@ -176,6 +176,12 @@ a {
   color: var(--texto);
 }
 
+.header-logo {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
 .hero {
   max-width: 1120px;
   margin: 0 auto;
@@ -312,6 +318,13 @@ a {
   margin-bottom: 18px;
 }
 
+.login-logo-img {
+  height: 80px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
 .login-card h2 {
   text-align: center;
   font-size: 22px;
@@ -394,12 +407,13 @@ a {
   padding: 10px 14px;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
-.sidebar-logo-box {
-  width: 42px;
+.sidebar-logo-img {
   height: 42px;
-  border: 2px solid rgba(255, 255, 255, 0.95);
+  width: auto;
+  object-fit: contain;
   border-radius: 3px;
 }
 

@@ -141,7 +141,7 @@ export default function Sidebar({ onLogout }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
-        <span className="sidebar-logo-box" aria-hidden="true" />
+        <img src="/logo.png" alt="Farmacia" className="sidebar-logo-img" />
       </div>
 
       <nav className="sidebar-nav">
