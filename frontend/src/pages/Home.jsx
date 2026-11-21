@@ -1,4 +1,15 @@
 import Header from '../components/Header.jsx'
+import SocialButton from '../components/SocialButton.jsx'
+
+const horarios = [
+  { dia: 'Lunes', manana: '7:00 AM – 12:00 PM', tarde: '2:30 PM – 8:00 PM' },
+  { dia: 'Martes', manana: '7:00 AM – 12:00 PM', tarde: '2:30 PM – 8:00 PM' },
+  { dia: 'Miércoles', manana: '7:00 AM – 12:00 PM', tarde: '2:30 PM – 8:00 PM' },
+  { dia: 'Jueves', manana: '7:00 AM – 12:00 PM', tarde: '2:30 PM – 8:00 PM' },
+  { dia: 'Viernes', manana: '7:00 AM – 12:00 PM', tarde: '2:30 PM – 8:00 PM' },
+  { dia: 'Sábado', manana: '7:00 AM – 12:00 PM', tarde: 'Cerrado' },
+  { dia: 'Domingo', manana: 'Cerrado', tarde: 'Cerrado' },
+]
 
 export default function Home() {
   return (
@@ -43,6 +54,10 @@ export default function Home() {
               WhatsApp
             </button>
           </div>
+
+          <div className="hero-social">
+            <SocialButton />
+          </div>
         </div>
 
         <div className="gallery">
@@ -56,6 +71,28 @@ export default function Home() {
             <span>Foto 2</span>
           </div>
         </div>
+
+        <section className="horarios">
+          <h2>Horarios de atención</h2>
+          <table className="horarios-table">
+            <thead>
+              <tr>
+                <th>Día</th>
+                <th>Mañana</th>
+                <th>Tarde</th>
+              </tr>
+            </thead>
+            <tbody>
+              {horarios.map((h) => (
+                <tr key={h.dia}>
+                  <td>{h.dia}</td>
+                  <td className={h.manana === 'Cerrado' ? 'cerrado' : ''}>{h.manana}</td>
+                  <td className={h.tarde === 'Cerrado' ? 'cerrado' : ''}>{h.tarde}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </main>
     </div>
   )

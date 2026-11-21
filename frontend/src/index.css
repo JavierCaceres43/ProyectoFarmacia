@@ -650,3 +650,121 @@ a {
     font-size: 30px;
   }
 }
+
+/* =========================================================
+   Redes sociales
+   ========================================================= */
+
+.social-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.social-btn {
+  gap: 8px;
+}
+
+.social-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  background: #fff;
+  border: 1px solid var(--gris-borde);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: var(--sombra);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 30;
+  min-width: 200px;
+}
+
+.social-icons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.social-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid var(--gris-borde);
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+
+.social-icon:hover {
+  background: #eef2f7;
+  transform: translateY(-1px);
+}
+
+.social-icon img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.social-share {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+/* =========================================================
+   Horarios
+   ========================================================= */
+
+.horarios {
+  margin-top: 40px;
+  background: #f8fafc;
+  border: 1px solid var(--gris-borde);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.horarios h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+  color: var(--texto);
+}
+
+.horarios-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.horarios-table th,
+.horarios-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--gris-borde);
+}
+
+.horarios-table thead th {
+  font-weight: 700;
+  color: #374151;
+  background: #eef2f7;
+}
+
+.horarios-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.horarios-table td:first-child {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.horarios-table .cerrado {
+  color: #dc2626;
+  font-weight: 600;
+}
