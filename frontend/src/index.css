@@ -490,6 +490,12 @@ a {
   color: #ffffff;
 }
 
+.nav-sub-item.active {
+  background: #2f3a45;
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #5cb85c;
+}
+
 .nav-sub-icon {
   width: 12px;
   height: 12px;
@@ -566,6 +572,17 @@ a {
 .main-content {
   flex: 1;
   background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.module-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9aa5b1;
+  font-size: 14px;
 }
 
 /* =========================================================

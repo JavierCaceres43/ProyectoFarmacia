@@ -1,21 +1,49 @@
 import { useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 
 const menu = [
-  { id: 'solicitud', label: 'Solicitud de compra', icon: 'clipboard' },
+  {
+    id: 'solicitud',
+    label: 'Solicitud de compra',
+    icon: 'clipboard',
+    to: '/dashboard/compras/solicitud',
+  },
   {
     id: 'usuario',
     label: 'Usuario',
     icon: 'user',
-    items: ['Datos personales', 'Gestión usuario'],
+    items: [
+      { label: 'Datos personales', to: '/dashboard/seguridad/datos-personales' },
+      { label: 'Gestión usuario', to: '/dashboard/seguridad/usuarios' },
+    ],
   },
-  { id: 'ventas', label: 'Ventas', icon: 'tag', items: ['Listar ventas'] },
+  {
+    id: 'ventas',
+    label: 'Ventas',
+    icon: 'tag',
+    items: [{ label: 'Listar ventas', to: '/dashboard/ventas/listar' }],
+  },
   {
     id: 'almacen',
     label: 'Almacén',
     icon: 'box',
-    items: ['Gestión producto', 'Gestión atributo', 'Gestión lote'],
+    items: [
+      { label: 'Gestión producto', to: '/dashboard/catalogo/productos' },
+      { label: 'Gestión atributo', to: '/dashboard/catalogo/atributos' },
+      { label: 'Gestión lote', to: '/dashboard/inventario/lotes' },
+    ],
   },
-  { id: 'compras', label: 'Compras', icon: 'truck', items: ['Gestión proveedor'] },
+  {
+    id: 'compras',
+    label: 'Compras',
+    icon: 'truck',
+    items: [
+      {
+        label: 'Gestión proveedor',
+        to: '/dashboard/proveedores-clientes/proveedores',
+      },
+    ],
+  },
 ]
 
 function GroupIcon({ name }) {
@@ -75,11 +103,39 @@ function GroupIcon({ name }) {
   }
 }
 
-export default function Sidebar({ onLogout }) {
-  const [open, setOpen] = useState({ usuario: true })
+function SubArrow() {
+  return (
+    <svg
+      className="nav-sub-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
+}
 
-  const toggle = (id) => {
-    setOpen((prev) => ({ ...prev, [id]: !prev[id] }))
+export default function Sidebar({ onLogout }) {
+  const [open, setOpen] = useState({})
+  const { pathname } = useLocation()
+
+  const isItemActive = (to) =>
+    pathname === to || pathname.startsWith(`${to}/`)
+
+  const isGroupOpen = (group) => {
+    if (open[group.id] !== undefined) return open[group.id]
+    if (group.id === 'usuario') return true
+    return Boolean(group.items?.some((item) => isItemActive(item.to)))
+  }
+
+  const toggle = (group) => {
+    const current = isGroupOpen(group)
+    setOpen((prev) => ({ ...prev, [group.id]: !current }))
   }
 
   return (
@@ -91,52 +147,61 @@ export default function Sidebar({ onLogout }) {
       <nav className="sidebar-nav">
         {menu.map((group) => {
           const hasItems = Boolean(group.items?.length)
-          const isOpen = Boolean(open[group.id])
+
+          if (!hasItems) {
+            return (
+              <NavLink
+                key={group.id}
+                to={group.to}
+                className={({ isActive }) =>
+                  `nav-group-header${isActive ? ' active' : ''}`
+                }
+              >
+                <GroupIcon name={group.icon} />
+                <span className="nav-label">{group.label}</span>
+              </NavLink>
+            )
+          }
+
+          const isOpen = isGroupOpen(group)
 
           return (
             <div className="nav-group" key={group.id}>
               <button
                 type="button"
                 className={`nav-group-header${isOpen ? ' active' : ''}`}
-                onClick={hasItems ? () => toggle(group.id) : undefined}
-                aria-expanded={hasItems ? isOpen : undefined}
+                onClick={() => toggle(group)}
+                aria-expanded={isOpen}
               >
                 <GroupIcon name={group.icon} />
                 <span className="nav-label">{group.label}</span>
-                {hasItems && (
-                  <svg
-                    className={`nav-chevron${isOpen ? ' open' : ''}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                )}
+                <svg
+                  className={`nav-chevron${isOpen ? ' open' : ''}`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
 
-              {hasItems && isOpen && (
+              {isOpen && (
                 <div className="nav-sub">
                   {group.items.map((item) => (
-                    <button type="button" className="nav-sub-item" key={item}>
-                      <svg
-                        className="nav-sub-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
-                      <span>{item}</span>
-                    </button>
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `nav-sub-item${isActive ? ' active' : ''}`
+                      }
+                    >
+                      <SubArrow />
+                      <span>{item.label}</span>
+                    </NavLink>
                   ))}
                 </div>
               )}

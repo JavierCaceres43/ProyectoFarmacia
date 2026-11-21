@@ -68,6 +68,21 @@ cd frontend
 npm run build
 ```
 
+## Rutas por módulo (frontend)
+
+Cada módulo registra sus pantallas en `frontend/src/modules/<modulo>/routes.jsx` y se monta automáticamente bajo `/dashboard`. **No se edita `frontend/src/App.jsx`.**
+
+```jsx
+// frontend/src/modules/ventas/routes.jsx
+import ListarVentas from './pages/ListarVentas.jsx'
+
+export default [
+  { path: 'ventas/listar', element: <ListarVentas /> },
+]
+```
+
+La URL resultante es `/dashboard/ventas/listar`. Mientras no exista la ruta real se muestra la pantalla "Módulo en construcción". Más detalles en [`frontend/src/modules/README.md`](frontend/src/modules/README.md).
+
 ## Backend
 
 Pendiente de implementación. Cuando se cree:
