@@ -1,0 +1,63 @@
+# =========================================================
+# CODEOWNERS - Sistema de Gestión de Farmacia
+# =========================================================
+# Cada línea asigna revisores automáticos según la ruta.
+# La última regla que coincida es la que aplica.
+# El owner (JavierCaceres43) revisa todo por defecto.
+# =========================================================
+
+# Dueño por defecto: todo el repo
+* @JavierCaceres43
+
+# ---------------------------------------------------------
+# Frontend - módulos
+# ---------------------------------------------------------
+/frontend/src/modules/catalogo/            @JavierCaceres43
+/frontend/src/modules/proveedores-clientes/ @JavierCaceres43
+/frontend/src/modules/promociones/          @JavierCaceres43
+/frontend/src/modules/reportes/             @JavierCaceres43
+
+/frontend/src/modules/caja/                 @adry-g1 @JavierCaceres43
+/frontend/src/modules/contabilidad/         @adry-g1 @JavierCaceres43
+
+/frontend/src/modules/ventas/               @Jhonkendal @JavierCaceres43
+
+/frontend/src/modules/compras/              @JustaRivera @JavierCaceres43
+/frontend/src/modules/inventario/           @JustaRivera @JavierCaceres43
+
+/frontend/src/modules/administracion/       @tatuse @JavierCaceres43
+/frontend/src/modules/seguridad/            @tatuse @JavierCaceres43
+
+# ---------------------------------------------------------
+# Backend - módulos
+# ---------------------------------------------------------
+/backend/src/modules/catalogo/            @JavierCaceres43
+/backend/src/modules/proveedores-clientes/ @JavierCaceres43
+/backend/src/modules/promociones/          @JavierCaceres43
+/backend/src/modules/reportes/             @JavierCaceres43
+
+/backend/src/modules/caja/                 @adry-g1 @JavierCaceres43
+/backend/src/modules/contabilidad/         @adry-g1 @JavierCaceres43
+
+/backend/src/modules/ventas/               @Jhonkendal @JavierCaceres43
+
+/backend/src/modules/compras/              @JustaRivera @JavierCaceres43
+/backend/src/modules/inventario/           @JustaRivera @JavierCaceres43
+
+/backend/src/modules/administracion/       @tatuse @JavierCaceres43
+/backend/src/modules/seguridad/            @tatuse @JavierCaceres43
+
+# ---------------------------------------------------------
+# Archivos compartidos (solo el owner los revisa)
+# ---------------------------------------------------------
+/frontend/src/App.jsx             @JavierCaceres43
+/frontend/src/index.css           @JavierCaceres43
+/frontend/src/main.jsx            @JavierCaceres43
+/frontend/src/components/Sidebar.jsx @JavierCaceres43
+/frontend/package.json            @JavierCaceres43
+/backend/src/app.js               @JavierCaceres43
+/backend/package.json             @JavierCaceres43
+/database/                        @JavierCaceres43
+/README.md                        @JavierCaceres43
+/CONTRIBUTING.md                  @JavierCaceres43
+/.github/                         @JavierCaceres43

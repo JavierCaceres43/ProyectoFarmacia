@@ -137,17 +137,17 @@ Ejemplos:
 
 | Módulo | Carpeta | Responsable |
 |---|---|---|
-| Seguridad y acceso | `seguridad` | |
-| Catálogo de productos | `catalogo` | |
-| Proveedores y clientes | `proveedores-clientes` | |
-| Compras y gastos | `compras` | |
-| Inventario y lotes | `inventario` | |
-| Ventas | `ventas` | |
-| Promociones | `promociones` | |
-| Caja y tesorería | `caja` | |
-| Contabilidad | `contabilidad` | |
-| Reportes operativos | `reportes` | |
-| Administración | `administracion` | |
+| Catálogo de productos | `catalogo` | JavierCaceres43 |
+| Proveedores y clientes | `proveedores-clientes` | JavierCaceres43 |
+| Promociones y descuentos | `promociones` | JavierCaceres43 |
+| Reportes operativos | `reportes` | JavierCaceres43 |
+| Caja y tesorería | `caja` | adry-g1 |
+| Contabilidad | `contabilidad` | adry-g1 |
+| Ventas y crédito | `ventas` | Jhonkendal |
+| Compras y gastos | `compras` | JustaRivera |
+| Inventario / lotes / vencimientos | `inventario` | JustaRivera |
+| Administración | `administracion` | tatuse |
+| Seguridad y acceso | `seguridad` | tatuse |
 
 ## Crear el repositorio remoto (primera vez)
 
