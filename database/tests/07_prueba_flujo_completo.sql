@@ -29,22 +29,22 @@ DECLARE @anio SMALLINT = YEAR(@hoy), @mes TINYINT = MONTH(@hoy), @a INT, @cta_ca
 PRINT N'1. Seguridad';
 EXEC dbo.usp_Usuario_Registrar @nombre = N'Vendedora de prueba', @usuario = N'vendedora', @contrasena_cifrada = N'HASH_DE_PRUEBA', @id_rol = @rolPersonal, @id_usuario_admin = @admin;
 SET @vend = (SELECT id_usuario FROM dbo.Usuario WHERE usuario = N'vendedora');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Registrar N'Otra', N'vendedora', N'X', @rolPersonal, @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Registrar N'Otra', N'vendedora', N'X', @rolPersonal, @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 1a: debía rechazar un usuario duplicado.', 1;
 -- tres intentos fallidos bloquean la cuenta
 EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 0;
 EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 0;
 EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 0;
 IF (SELECT bloqueado_hasta FROM dbo.Usuario WHERE id_usuario = @vend) IS NULL THROW 51000, N'FALLÓ 1b: tras 3 intentos fallidos la cuenta debía quedar bloqueada.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 1; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 1; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 1c: una cuenta bloqueada no debía poder ingresar.', 1;
 EXEC dbo.usp_Usuario_Habilitar @id_usuario = @vend, @id_usuario_admin = @admin;
 EXEC dbo.usp_Usuario_RegistrarIngreso @id_usuario = @vend, @exitoso = 1;
 -- permisos: el personal de atención no puede crear productos
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Categoria_Registrar @nombre = N'No permitida', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Categoria_Registrar @nombre = N'No permitida', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 1d: el personal de atención no debía gestionar productos.', 1;
 -- no se puede deshabilitar a la única administradora
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Deshabilitar @id_usuario = @admin, @id_usuario_admin = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Deshabilitar @id_usuario = @admin, @id_usuario_admin = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 1e: no debía deshabilitar a la única administradora.', 1;
 SET @pasos += 1;
 
@@ -58,10 +58,10 @@ EXEC dbo.usp_Producto_Registrar N'Balanza digital', N'Cuadrante', N'Unidad', 0, 
 SET @p1 = (SELECT id_producto FROM dbo.Producto WHERE nombre = N'Paracetamol');
 SET @p2 = (SELECT id_producto FROM dbo.Producto WHERE nombre = N'Jeringa descartable');
 SET @p3 = (SELECT id_producto FROM dbo.Producto WHERE nombre = N'Balanza digital');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Producto_Registrar N'Paracetamol', N'Genérico', N'500 mg x 20', 0, 2.5, 1, 10, @cat, @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Producto_Registrar N'Paracetamol', N'Genérico', N'500 mg x 20', 0, 2.5, 1, 10, @cat, @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 2a: debía rechazar un producto duplicado.', 1;
 EXEC dbo.usp_CodigoProducto_Asociar @id_producto = @p1, @tipo = N'Barras', @codigo = N'7770000000011', @id_usuario = @admin;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_CodigoProducto_Asociar @id_producto = @p2, @tipo = N'Barras', @codigo = N'7770000000011', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_CodigoProducto_Asociar @id_producto = @p2, @tipo = N'Barras', @codigo = N'7770000000011', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 2b: un código no puede estar en dos productos.', 1;
 EXEC dbo.usp_Producto_GenerarQRInterno @id_producto = @p2, @id_usuario = @admin;
 IF NOT EXISTS (SELECT 1 FROM dbo.CodigoProducto WHERE id_producto = @p2 AND tipo = N'QR interno') THROW 51000, N'FALLÓ 2c: no se generó el QR interno.', 1;
@@ -71,7 +71,7 @@ SET @pasos += 1;
 PRINT N'3. Proveedor y cliente';
 EXEC dbo.usp_Proveedor_Registrar N'Droguería Central', N'1020304050', @admin;
 SET @prov = (SELECT id_proveedor FROM dbo.Proveedor WHERE nit = N'1020304050');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Proveedor_Registrar N'Otra', N'1020304050', @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Proveedor_Registrar N'Otra', N'1020304050', @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 3a: el NIT no puede repetirse.', 1;
 EXEC dbo.usp_Cliente_Registrar @nombre = N'Cliente de prueba', @documento = N'9988776', @limite_credito = 200, @id_usuario = @admin;
 SET @cli = (SELECT id_cliente FROM dbo.Cliente WHERE documento = N'9988776');
@@ -81,7 +81,7 @@ SET @pasos += 1;
 PRINT N'4. Caja';
 EXEC dbo.usp_SesionCaja_Abrir @id_caja = @caja, @saldo_inicial = 100, @id_usuario = @vend;
 SET @ses = (SELECT id_sesion FROM dbo.SesionCaja WHERE id_usuario = @vend AND estado = N'Abierta');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_SesionCaja_Abrir @id_caja = @caja, @saldo_inicial = 50, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_SesionCaja_Abrir @id_caja = @caja, @saldo_inicial = 50, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 4a: no debía abrir una caja que ya está abierta.', 1;
 SET @pasos += 1;
 
@@ -96,7 +96,7 @@ IF (SELECT total FROM dbo.Compra WHERE id_compra = @c1) <> 745 OR (SELECT saldo_
     THROW 51000, N'FALLÓ 5a: total o saldo de la compra 1 incorrectos (se esperaba 745).', 1;
 EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Flete', @importe = 30, @fecha = @hoy, @id_usuario = @admin;
 SET @costo = (SELECT id_costo FROM dbo.CostoAdicional WHERE id_compra = @c1);
-SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Flete', @importe = 30, @fecha = @hoy, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Flete', @importe = 30, @fecha = @hoy, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5b: un costo adicional no puede registrarse dos veces.', 1;
 EXEC dbo.usp_DistribucionCosto_Calcular @id_costo = @costo, @criterio = N'Valor', @id_usuario = @admin;
 IF (SELECT SUM(monto_asignado) FROM dbo.DistribucionCosto WHERE id_costo = @costo) <> 30 THROW 51000, N'FALLÓ 5c: lo distribuido debe sumar el costo adicional.', 1;
@@ -110,11 +110,11 @@ SET @d3 = (SELECT id_detalle FROM dbo.DetalleCompra WHERE id_compra = @c1 AND id
 DECLARE @trans INT, @cT INT, @cP INT;
 EXEC dbo.usp_Proveedor_Registrar N'Transportes Andes', N'3040506070', @admin;
 SET @trans = (SELECT id_proveedor FROM dbo.Proveedor WHERE nit = N'3040506070');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Encomienda', @importe = 20, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Tercero'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Encomienda', @importe = 20, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Tercero'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5d2: un costo de un tercero debía indicar la empresa que lo cobra.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Viaje', @importe = 10, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Propio'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Viaje', @importe = 10, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Propio'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5d3: un costo pagado por la farmacia debía indicar el medio de pago.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Otro flete', @importe = 5, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Proveedor', @id_proveedor = @trans; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Otro flete', @importe = 5, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Proveedor', @id_proveedor = @trans; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5d4: un costo del mismo proveedor no debía indicar otra empresa.', 1;
 EXEC dbo.usp_CostoAdicional_Registrar @id_compra = @c1, @tipo = N'Encomienda', @importe = 20, @fecha = @hoy, @id_usuario = @admin, @cobrado_por = N'Tercero', @id_proveedor = @trans;
 SET @cT = (SELECT id_costo FROM dbo.CostoAdicional WHERE id_compra = @c1 AND cobrado_por = N'Tercero');
@@ -126,7 +126,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Asiento WHERE tipo_origen = N'CostoTercero' AND
     THROW 51000, N'FALLÓ 5d6: los costos de terceros y propios debían contabilizarse solos.', 1;
 -- no se puede recibir la mercadería con costos sin repartir
 SET @j = CONCAT(N'[{"id_detalle_compra":',@d1,N',"cant_recibida":100,"numero_lote":"L-001","fecha_vencimiento":"',CONVERT(NVARCHAR(10),DATEADD(DAY,400,@hoy),23),N'"}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Registrar @id_compra = @c1, @fecha = @hoy, @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Registrar @id_compra = @c1, @fecha = @hoy, @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5d7: no debía recibir mientras haya costos sin repartir.', 1;
 EXEC dbo.usp_DistribucionCosto_Calcular @id_costo = @cT, @criterio = N'Valor', @id_usuario = @admin;
 EXEC dbo.usp_DistribucionCosto_Calcular @id_costo = @cP, @criterio = N'Valor', @id_usuario = @admin;
@@ -135,7 +135,7 @@ IF ABS((SELECT costo_ajustado FROM dbo.DetalleCompra WHERE id_compra = @c1 AND i
     THROW 51000, N'FALLÓ 5d8: el costo del producto 1 debía incluir los tres costos adicionales (1.6966).', 1;
 -- recepción: un producto con lote exige número y vencimiento
 SET @j = CONCAT(N'[{"id_detalle_compra":',@d1,N',"cant_recibida":100}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Registrar @id_compra = @c1, @fecha = @hoy, @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Registrar @id_compra = @c1, @fecha = @hoy, @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5e: un producto con control de lote debía exigir número de lote y vencimiento.', 1;
 SET @j = CONCAT(N'[{"id_detalle_compra":',@d1,N',"cant_recibida":100,"numero_lote":"L-001","fecha_vencimiento":"',CONVERT(NVARCHAR(10),DATEADD(DAY,400,@hoy),23),N'"},',
                 N'{"id_detalle_compra":',@d2,N',"cant_recibida":50,"cant_danada":2},',
@@ -152,17 +152,17 @@ IF (SELECT COALESCE(SUM(cantidad),0) FROM dbo.Lote WHERE id_producto = @p2) <> 4
 IF EXISTS (SELECT 1 FROM dbo.Lote WHERE id_producto = @p3) THROW 51000, N'FALLÓ 5h: un bien durable no debe crear stock.', 1;
 IF (SELECT estado FROM dbo.Compra WHERE id_compra = @c1) <> N'Recibida' THROW 51000, N'FALLÓ 5i: la compra debía quedar Recibida.', 1;
 IF NOT EXISTS (SELECT 1 FROM dbo.Asiento WHERE tipo_origen = N'Compra' AND id_origen = @c1) THROW 51000, N'FALLÓ 5i2: la compra totalmente recibida debía contabilizarse sola.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5j: una recepción no puede confirmarse dos veces.', 1;
 -- pago parcial por transferencia (exige referencia)
-SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoProveedor_Registrar @id_compra = @c1, @monto = 100, @fecha = @hoy, @id_medio = @transf, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoProveedor_Registrar @id_compra = @c1, @monto = 100, @fecha = @hoy, @id_medio = @transf, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5k: la transferencia debía exigir referencia.', 1;
 EXEC dbo.usp_PagoProveedor_Registrar @id_compra = @c1, @monto = 100, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-0001', @id_usuario = @admin;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoProveedor_Registrar @id_compra = @c1, @monto = 99999, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-X', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoProveedor_Registrar @id_compra = @c1, @monto = 99999, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-X', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5l: no debía pagar más que el saldo.', 1;
 IF (SELECT saldo_por_pagar FROM dbo.Compra WHERE id_compra = @c1) <> 675 THROW 51000, N'FALLÓ 5m: el saldo debía quedar en 675 (775 con el flete menos 100 pagados).', 1;
 -- la deuda con el transportista se paga aparte
-SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoCostoAdicional_Registrar @id_costo = @cT, @monto = 25, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-FLETE', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_PagoCostoAdicional_Registrar @id_costo = @cT, @monto = 25, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-FLETE', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 5m2: no debía pagar más de lo que se debe al transportista.', 1;
 EXEC dbo.usp_PagoCostoAdicional_Registrar @id_costo = @cT, @monto = 20, @fecha = @hoy, @id_medio = @transf, @referencia = N'TR-FLETE', @id_usuario = @admin;
 IF (SELECT saldo_por_pagar FROM dbo.CostoAdicional WHERE id_costo = @cT) <> 0 THROW 51000, N'FALLÓ 5m3: la deuda con el transportista debía quedar en cero.', 1;
@@ -187,11 +187,11 @@ SET @pasos += 1;
 
 -- compra al contado: exige el medio de pago y no puede quedar con deuda; a crédito no lleva pago inmediato
 SET @j = CONCAT(N'[{"id_producto":',@p1,N',"cantidad":1,"costo_unitario":1.30}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0004', @condicion_pago = N'Contado', @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0004', @condicion_pago = N'Contado', @detalle = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 6c: una compra al contado sin medio de pago debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0005', @condicion_pago = N'Credito', @detalle = @j, @id_usuario = @admin, @id_medio_pago = @transf, @referencia_pago = N'TR-X'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0005', @condicion_pago = N'Credito', @detalle = @j, @id_usuario = @admin, @id_medio_pago = @transf, @referencia_pago = N'TR-X'; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 6d: una compra a crédito con medio de pago debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0006', @condicion_pago = N'Contado', @detalle = @j, @id_usuario = @admin, @id_medio_pago = @efectivo; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Registrar @id_proveedor = @prov, @fecha = @hoy, @documento_ref = N'F-0006', @condicion_pago = N'Contado', @detalle = @j, @id_usuario = @admin, @id_medio_pago = @efectivo; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 6e: el pago en efectivo sin caja debía rechazar la compra.', 1;
 IF EXISTS (SELECT 1 FROM dbo.Compra WHERE documento_ref IN (N'F-0004',N'F-0005',N'F-0006')) THROW 51000, N'FALLÓ 6f: una compra rechazada no debía quedar registrada a medias.', 1;
 
@@ -199,11 +199,11 @@ IF EXISTS (SELECT 1 FROM dbo.Compra WHERE documento_ref IN (N'F-0004',N'F-0005',
 PRINT N'7. Promoción';
 EXEC dbo.usp_Campana_Registrar @nombre = N'Campaña de prueba', @tipo = N'Descuento', @fecha_inicio = @ini, @fecha_fin = @fin, @id_usuario = @admin;
 SET @camp = (SELECT id_campana FROM dbo.Campana WHERE nombre = N'Campaña de prueba');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Promocion_Registrar @id_campana = @camp, @nombre = N'Exagerada', @tipo_descuento = N'Porcentaje', @valor = 90, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Promocion_Registrar @id_campana = @camp, @nombre = N'Exagerada', @tipo_descuento = N'Porcentaje', @valor = 90, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 7a: un porcentaje sobre el máximo autorizado debía rechazarse.', 1;
 EXEC dbo.usp_Promocion_Registrar @id_campana = @camp, @nombre = N'10% en paracetamol', @tipo_descuento = N'Porcentaje', @valor = 10, @id_usuario = @admin;
 SET @promo = (SELECT id_promocion FROM dbo.Promocion WHERE id_campana = @camp);
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Campana_Activar @id_campana = @camp, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Campana_Activar @id_campana = @camp, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 7b: no debía activar una campaña sin productos asociados.', 1;
 SET @j = CONCAT(N'[{"id_producto":',@p1,N',"excluido":false}]');
 EXEC dbo.usp_Promocion_AsignarProductos @id_promocion = @promo, @productos = @j, @id_usuario = @admin;
@@ -221,7 +221,7 @@ IF (SELECT total FROM dbo.Venta WHERE id_venta = @v1) <> 8.75 THROW 51000, N'FAL
 IF (SELECT descuento_total FROM dbo.Venta WHERE id_venta = @v1) <> 0.75 THROW 51000, N'FALLÓ 8b: el descuento por promoción debía ser 0.75.', 1;
 IF NOT EXISTS (SELECT 1 FROM dbo.DetalleVenta WHERE id_venta = @v1 AND id_producto = @p1 AND id_lote = @l2) THROW 51000, N'FALLÓ 8c: FEFO: debía salir del lote que vence primero (L-002).', 1;
 -- no se puede confirmar sin cobrar
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 8d: no debía confirmar una venta sin cobrar.', 1;
 EXEC dbo.usp_Cobro_Registrar @id_venta = @v1, @id_medio = @efectivo, @monto = 8.75, @id_usuario = @vend;
 EXEC dbo.usp_Venta_Confirmar @id_venta = @v1, @id_usuario = @vend;
@@ -248,22 +248,22 @@ SET @v3 = (SELECT MAX(id_venta) FROM dbo.Venta);
 -- reserva: las 85 unidades quedan apartadas y otra venta pendiente no puede tomar las mismas existencias
 IF (SELECT SUM(cantidad_reservada) FROM dbo.Lote WHERE id_producto = @p1) <> 85 THROW 51000, N'FALLÓ 8p: la venta pendiente debía reservar 85 unidades.', 1;
 SET @j = CONCAT(N'[{"id_producto":',@p1,N',"cantidad":20}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 8q: una segunda venta pendiente no debía poder reservar las mismas existencias (error 50002).', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Inventario_Ajustar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 50, @motivo = N'Prueba de reserva', @id_usuario = @vend, @id_aprobador = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Inventario_Ajustar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 50, @motivo = N'Prueba de reserva', @id_usuario = @vend, @id_aprobador = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 8r: las unidades reservadas no se podían sacar por un ajuste (error 50002).', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v3, @id_usuario = @vend, @a_credito = 1; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v3, @id_usuario = @vend, @a_credito = 1; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50004 THROW 51000, N'FALLÓ 8i: debía rechazar la venta por superar el límite de crédito (error 50004).', 1;
 EXEC dbo.usp_Venta_CancelarPendiente @id_venta = @v3, @id_usuario = @vend;
 IF (SELECT estado FROM dbo.Venta WHERE id_venta = @v3) <> N'Anulada' THROW 51000, N'FALLÓ 8j: la venta pendiente debía cancelarse.', 1;
 IF (SELECT SUM(cantidad_reservada) FROM dbo.Lote WHERE id_producto = @p1) <> 0 THROW 51000, N'FALLÓ 8s: cancelar la venta pendiente debía liberar su reserva.', 1;
 -- stock insuficiente
 SET @j = CONCAT(N'[{"id_producto":',@p1,N',"cantidad":5000}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 8k: debía rechazar una venta sin stock suficiente (error 50002).', 1;
 -- descuento manual sobre el límite: el personal no puede, la administradora sí autoriza
 SET @j = CONCAT(N'[{"id_producto":',@p2,N',"cantidad":1,"descuento_manual":0.80}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = @j; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 8l: un descuento manual sobre el límite debía exigir autorización.', 1;
 -- cobro del crédito en efectivo
 EXEC dbo.usp_CuentaPorCobrar_RegistrarCobro @id_cuenta = @cxc, @monto = 40, @id_medio = @efectivo, @id_sesion = @ses, @id_usuario = @vend;
@@ -275,12 +275,12 @@ SET @pasos += 1;
 PRINT N'9. Devolución y anulación';
 SET @dv = (SELECT id_detalle FROM dbo.DetalleVenta WHERE id_venta = @v1 AND id_producto = @p1);
 SET @j = CONCAT(N'[{"id_detalle_venta":',@dv,N',"cantidad":1,"estado_producto":"Reutilizable"}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_DevolucionVenta_Registrar @id_venta = @v1, @motivo = N'Prueba', @tipo_efecto = N'Reembolso', @detalle = @j, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_DevolucionVenta_Registrar @id_venta = @v1, @motivo = N'Prueba', @tipo_efecto = N'Reembolso', @detalle = @j, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9a: un reembolso en efectivo sin caja indicada debía rechazarse.', 1;
 EXEC dbo.usp_DevolucionVenta_Registrar @id_venta = @v1, @motivo = N'Cliente no lo necesita', @tipo_efecto = N'Reembolso', @detalle = @j, @id_usuario = @vend, @id_sesion = @ses;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l2) <> 1 THROW 51000, N'FALLÓ 9b: la unidad reutilizable debía volver a su lote.', 1;
 SET @j = CONCAT(N'[{"id_detalle_venta":',@dv,N',"cantidad":5,"estado_producto":"Reutilizable"}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_DevolucionVenta_Registrar @id_venta = @v1, @motivo = N'Exceso', @tipo_efecto = N'Cambio', @detalle = @j, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_DevolucionVenta_Registrar @id_venta = @v1, @motivo = N'Exceso', @tipo_efecto = N'Cambio', @detalle = @j, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9c: no debía devolver más de lo vendido.', 1;
 -- venta 4 y su anulación
 SET @j = CONCAT(N'[{"id_producto":',@p2,N',"cantidad":1}]');
@@ -288,11 +288,11 @@ EXEC dbo.usp_Venta_Registrar @id_usuario = @vend, @id_sesion = @ses, @detalle = 
 SET @v4 = (SELECT MAX(id_venta) FROM dbo.Venta);
 EXEC dbo.usp_Cobro_Registrar @id_venta = @v4, @id_medio = @efectivo, @monto = 1, @id_usuario = @vend;
 EXEC dbo.usp_Venta_Confirmar @id_venta = @v4, @id_usuario = @vend;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v4, @motivo = N'Error', @id_usuario = @vend, @id_autoriza = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v4, @motivo = N'Error', @id_usuario = @vend, @id_autoriza = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 9d: la anulación sin autorización debía rechazarse.', 1;
 EXEC dbo.usp_Venta_Anular @id_venta = @v4, @motivo = N'Error de digitación', @id_usuario = @vend, @id_autoriza = @admin;
 IF (SELECT SUM(cantidad) FROM dbo.Lote WHERE id_producto = @p2) <> 46 THROW 51000, N'FALLÓ 9e: la anulación debía devolver el stock (46).', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v1, @motivo = N'Intento', @id_usuario = @vend, @id_autoriza = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v1, @motivo = N'Intento', @id_usuario = @vend, @id_autoriza = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9f: no debía anular una venta que tiene devoluciones.', 1;
 IF (SELECT estado FROM dbo.Asiento WHERE tipo_origen = N'Venta' AND id_origen = @v4) <> N'Revertido'
    OR NOT EXISTS (SELECT 1 FROM dbo.Asiento r JOIN dbo.Asiento o ON o.id_asiento = r.id_asiento_revierte WHERE r.tipo_origen = N'Reversion' AND o.tipo_origen = N'Venta' AND o.id_origen = @v4)
@@ -320,10 +320,10 @@ EXEC dbo.usp_Cobro_Registrar @id_venta = @v6, @id_medio = @efectivo, @monto = 2,
 UPDATE dbo.Venta SET fecha = DATEADD(MINUTE,-60,SYSDATETIME()) WHERE id_venta = @v6;
 EXEC dbo.usp_Venta_LiberarReservasVencidas @devolver = 0;
 IF (SELECT estado FROM dbo.Venta WHERE id_venta = @v6) <> N'Pendiente' THROW 51000, N'FALLÓ 9l: una venta con cobros no debía perder su reserva por el tiempo.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_CancelarPendiente @id_venta = @v6, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_CancelarPendiente @id_venta = @v6, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9m: una venta con cobros no debía poder cancelarse sin revertirlos.', 1;
 SET @cob = (SELECT id_cobro FROM dbo.Cobro WHERE id_venta = @v6);
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Cobro_Revertir @id_cobro = @cob, @motivo = N'', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Cobro_Revertir @id_cobro = @cob, @motivo = N'', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9n: revertir un cobro exige motivo.', 1;
 EXEC dbo.usp_Cobro_Revertir @id_cobro = @cob, @motivo = N'El cliente no completó la compra', @id_usuario = @vend;
 EXEC dbo.usp_Venta_CancelarPendiente @id_venta = @v6, @id_usuario = @vend;
@@ -338,7 +338,7 @@ EXEC dbo.usp_Venta_LiberarReservasVencidas @devolver = 0;
 IF (SELECT estado FROM dbo.Venta WHERE id_venta = @v7) <> N'Anulada' OR (SELECT motivo_anulacion FROM dbo.Venta WHERE id_venta = @v7) NOT LIKE N'Reserva vencida%'
    OR (SELECT SUM(cantidad_reservada) FROM dbo.Lote WHERE id_producto = @p2) <> 0
     THROW 51000, N'FALLÓ 9p: una venta pendiente sin cobros y fuera de plazo debía liberar su reserva.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v7, @id_usuario = @vend, @a_credito = 0; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Confirmar @id_venta = @v7, @id_usuario = @vend, @a_credito = 0; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 9q: una venta cuya reserva venció no debía poder confirmarse.', 1;
 SET @pasos += 1;
 
@@ -346,21 +346,21 @@ SET @pasos += 1;
 PRINT N'10. Cierre de caja';
 -- esperado: 100 inicial + 8.75 venta 1 + 40 cobro de crédito - 2.25 reembolso + 1.00 venta 5 (la venta anulada no cuenta) = 147.50
 IF dbo.fn_SaldoEsperadoCaja(@ses) <> 147.50 THROW 51000, N'FALLÓ 10a: el saldo esperado de caja debía ser 147.50.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_SesionCaja_Cerrar @id_sesion = @ses, @saldo_contado = 140, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_SesionCaja_Cerrar @id_sesion = @ses, @saldo_contado = 140, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 10b: una diferencia de caja sin explicación debía rechazarse.', 1;
 EXEC dbo.usp_SesionCaja_Cerrar @id_sesion = @ses, @saldo_contado = 147.50, @id_usuario = @vend;
 IF (SELECT estado FROM dbo.SesionCaja WHERE id_sesion = @ses) <> N'Cerrada' OR (SELECT diferencia FROM dbo.SesionCaja WHERE id_sesion = @ses) <> 0
     THROW 51000, N'FALLÓ 10c: la caja debía cerrar sin diferencia.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v2, @motivo = N'Tarde', @id_usuario = @vend, @id_autoriza = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Venta_Anular @id_venta = @v2, @motivo = N'Tarde', @id_usuario = @vend, @id_autoriza = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 10d: no debía anular una venta de una caja cerrada.', 1;
 SET @pasos += 1;
 
 /* ---------- 11. GASTO E INVENTARIO ---------- */
 PRINT N'11. Gasto e inventario';
 EXEC dbo.usp_Gasto_Registrar @tipo = N'Operativo', @clasificacion = N'Servicios', @importe = 80, @fecha = @hoy, @respaldo = N'Factura 123', @id_medio = @qr, @id_usuario = @admin;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Gasto_Registrar @tipo = N'Operativo', @clasificacion = N'Limpieza', @importe = 20, @fecha = @hoy, @respaldo = N'Recibo 9', @id_medio = @efectivo, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Gasto_Registrar @tipo = N'Operativo', @clasificacion = N'Limpieza', @importe = 20, @fecha = @hoy, @respaldo = N'Recibo 9', @id_medio = @efectivo, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 11a: un gasto en efectivo sin caja abierta debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Inventario_Ajustar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 2, @motivo = N'Merma de prueba', @id_usuario = @vend, @id_aprobador = NULL; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Inventario_Ajustar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 2, @motivo = N'Merma de prueba', @id_usuario = @vend, @id_aprobador = NULL; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11b: un ajuste sin aprobación debía rechazarse.', 1;
 EXEC dbo.usp_Inventario_Ajustar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 2, @motivo = N'Merma de prueba', @id_usuario = @vend, @id_aprobador = @admin;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 95 THROW 51000, N'FALLÓ 11c: el lote L-001 debía quedar en 95 (100 - 3 de la venta 2 - 2 de ajuste).', 1;
@@ -374,7 +374,7 @@ SET @pasos += 1;
 PRINT N'11e. Estados del lote';
 -- Bloqueado: no se vende, pero sí se puede retirar; solo recibe reversiones de ventas
 EXEC dbo.usp_Lote_Bloquear @id_lote = @l1, @motivo = N'Prueba de estados', @id_usuario = @admin;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-1: un lote bloqueado no debía venderse (error 50002).', 1;
 EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Salida', @cantidad = 1, @motivo = N'Devolución a proveedor de prueba', @tipo_origen = N'DevProveedor', @id_origen = 0, @id_usuario = @admin;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 94 OR (SELECT estado FROM dbo.Lote WHERE id_lote = @l1) <> N'Bloqueado'
@@ -382,7 +382,7 @@ IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 94 OR (SELECT estado F
 EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Reversión de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 95 OR (SELECT estado FROM dbo.Lote WHERE id_lote = @l1) <> N'Bloqueado'
     THROW 51000, N'FALLÓ 11e-3: la reversión de una venta debía sumar al lote bloqueado sin desbloquearlo.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Recepción de prueba', @tipo_origen = N'Recepcion', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Recepción de prueba', @tipo_origen = N'Recepcion', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-4: una entrada ordinaria en un lote bloqueado debía rechazarse.', 1;
 -- recibir mercadería con el número de un lote bloqueado también se rechaza
 SET @j = CONCAT(N'[{"id_producto":',@p1,N',"cantidad":5,"costo_unitario":1.30}]');
@@ -392,16 +392,16 @@ SET @d1 = (SELECT id_detalle FROM dbo.DetalleCompra WHERE id_compra = @c3);
 SET @j = CONCAT(N'[{"id_detalle_compra":',@d1,N',"cant_recibida":5,"numero_lote":"L-001","fecha_vencimiento":"',CONVERT(NVARCHAR(10),DATEADD(DAY,400,@hoy),23),N'"}]');
 EXEC dbo.usp_Recepcion_Registrar @id_compra = @c3, @fecha = @hoy, @detalle = @j, @id_usuario = @admin;
 SET @rec = (SELECT id_recepcion FROM dbo.Recepcion WHERE id_compra = @c3);
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-5: no debía recibir mercadería sobre un lote bloqueado.', 1;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 95 THROW 51000, N'FALLÓ 11e-6: la recepción rechazada no debía cambiar el stock.', 1;
 EXEC dbo.usp_Lote_Desbloquear @id_lote = @l1, @id_usuario = @admin;
 IF (SELECT estado FROM dbo.Lote WHERE id_lote = @l1) <> N'Disponible' THROW 51000, N'FALLÓ 11e-7: el lote debía volver a Disponible.', 1;
 -- Vencido: aunque el proceso programado no haya corrido, un lote con la fecha pasada se trata como vencido
 UPDATE dbo.Lote SET fecha_vencimiento = DATEADD(DAY,-1,@hoy) WHERE id_lote = @l2;      -- L-002 (1 unidad, aún marcado Disponible)
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 OR (SELECT estado FROM dbo.Lote WHERE id_lote = @l2) <> N'Vencido' THROW 51000, N'FALLÓ 11e-8: un lote con fecha pasada debía tratarse como vencido y no venderse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Recepción de prueba', @tipo_origen = N'Recepcion', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Recepción de prueba', @tipo_origen = N'Recepcion', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-9: una entrada ordinaria no debía poder dar entrada a un lote vencido.', 1;
 EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Devolución de cliente de prueba', @tipo_origen = N'DevVenta', @id_origen = 0, @id_usuario = @admin;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l2) <> 2 OR (SELECT estado FROM dbo.Lote WHERE id_lote = @l2) <> N'Vencido'
@@ -410,36 +410,36 @@ EXEC dbo.usp_Inventario_Ajustar @id_lote = @l2, @tipo = N'AjusteSalida', @cantid
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l2) <> 0 OR (SELECT estado FROM dbo.Lote WHERE id_lote = @l2) <> N'Vencido'
     THROW 51000, N'FALLÓ 11e-11: la baja de un lote vencido debía permitirse y dejarlo Vencido.', 1;
 -- la única vía para recuperarlo: corregir la fecha, con autorización
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Lote_CorregirVencimiento @id_lote = @l2, @nueva_fecha = @fin, @motivo = N'Error de digitación', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Lote_CorregirVencimiento @id_lote = @l2, @nueva_fecha = @fin, @motivo = N'Error de digitación', @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11e-12: corregir un vencimiento sin ser quien aprueba debía rechazarse.', 1;
 EXEC dbo.usp_Lote_CorregirVencimiento @id_lote = @l2, @nueva_fecha = @fin, @motivo = N'Error de digitación', @id_usuario = @admin;
 IF (SELECT estado FROM dbo.Lote WHERE id_lote = @l2) <> N'Agotado' THROW 51000, N'FALLÓ 11e-13: al corregir la fecha, el lote sin unidades debía quedar Agotado.', 1;
 -- Agotado: no admite salidas; una entrada válida lo reactiva
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Salida', @cantidad = 1, @motivo = N'Venta de prueba', @tipo_origen = N'Venta', @id_origen = 0, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-14: un lote agotado no debía admitir salidas.', 1;
 EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l2, @tipo = N'Entrada', @cantidad = 1, @motivo = N'Devolución de cliente de prueba', @tipo_origen = N'DevVenta', @id_origen = 0, @id_usuario = @admin;
 IF (SELECT estado FROM dbo.Lote WHERE id_lote = @l2) <> N'Disponible' OR (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l2) <> 1
     THROW 51000, N'FALLÓ 11e-15: una entrada válida debía reactivar el lote agotado.', 1;
 -- un ajuste sin aprobador se rechaza incluso llamando directo al procedimiento interno
-SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 1, @motivo = N'Sin aprobación', @tipo_origen = N'Ajuste', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_MovimientoInventario_Registrar @id_lote = @l1, @tipo = N'AjusteSalida', @cantidad = 1, @motivo = N'Sin aprobación', @tipo_origen = N'Ajuste', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11e-16: un ajuste sin aprobación debía rechazarse.', 1;
 SET @pasos += 1;
 
 /* ---------- 11F. PERMISOS ---------- */
 PRINT N'11f. Permisos';
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Consultar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Consultar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-1: consultar asientos sin permiso contable debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Consultar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Compra_Consultar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-2: consultar compras (costos) sin permiso debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Listar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_Listar @id_usuario_consulta = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-3: listar usuarios sin permiso debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Producto_GenerarQRInterno @id_producto = @p1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Producto_GenerarQRInterno @id_producto = @p1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-4: generar un código sin permiso de catálogo debía rechazarse.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Generar @tipo_origen = N'Venta', @id_origen = @v1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Generar @tipo_origen = N'Venta', @id_origen = @v1, @id_usuario = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-5: la contabilización manual exige permiso contable (la automática no).', 1;
 EXEC dbo.usp_Producto_Buscar @texto = N'Para', @id_usuario_consulta = @vend;            -- la vendedora sí consulta productos
 EXEC dbo.usp_SesionCaja_Consultar @id_usuario_consulta = @vend;                          -- y ve sus propias sesiones de caja
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_CambiarContrasena @id_usuario = @admin, @nueva_hash = N'HASH_AJENO', @id_usuario_actor = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Usuario_CambiarContrasena @id_usuario = @admin, @nueva_hash = N'HASH_AJENO', @id_usuario_actor = @vend; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50003 THROW 51000, N'FALLÓ 11f-6: nadie sin permiso puede cambiar la contraseña de otra persona.', 1;
 EXEC dbo.usp_Usuario_CambiarContrasena @id_usuario = @vend, @nueva_hash = N'HASH_PROPIO', @id_usuario_actor = @vend;
 IF (SELECT debe_cambiar_clave FROM dbo.Usuario WHERE id_usuario = @vend) <> 0 THROW 51000, N'FALLÓ 11f-7: un cambio propio no debía obligar a cambiarla de nuevo.', 1;
@@ -456,28 +456,28 @@ IF (SELECT COUNT(*) FROM dbo.Asiento WHERE tipo_origen IN (N'Venta',N'Compra',N'
     THROW 51000, N'FALLÓ 12b: debían existir 14 asientos de operaciones, incluido el de la venta 4 que se revirtió (revise usp_Asiento_GenerarPendientes).', 1;
 IF EXISTS (SELECT 1 FROM dbo.vw_OperacionesSinAsiento) THROW 51000, N'FALLÓ 12c: no debían quedar operaciones sin contabilizar.', 1;
 IF (SELECT SUM(debe) - SUM(haber) FROM dbo.DetalleAsiento) <> 0 THROW 51000, N'FALLÓ 12d: el debe y el haber de todos los asientos deben cuadrar.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Generar @tipo_origen = N'Venta', @id_origen = @v1, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Generar @tipo_origen = N'Venta', @id_origen = @v1, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 12e: una operación no puede contabilizarse dos veces.', 1;
 -- reversión: el asiento original no se edita, se contrarresta con uno inverso
 SET @a = (SELECT id_asiento FROM dbo.Asiento WHERE tipo_origen = N'Gasto');
 EXEC dbo.usp_Asiento_Revertir @id_asiento = @a, @motivo = N'Prueba de reversión', @id_usuario = @admin;
 IF (SELECT estado FROM dbo.Asiento WHERE id_asiento = @a) <> N'Revertido' OR NOT EXISTS (SELECT 1 FROM dbo.Asiento WHERE tipo_origen = N'Reversion' AND id_asiento_revierte = @a)
     THROW 51000, N'FALLÓ 12f: la reversión debía marcar el original y crear el asiento inverso.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Revertir @id_asiento = @a, @motivo = N'Otra vez', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_Revertir @id_asiento = @a, @motivo = N'Otra vez', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 12g: un asiento ya revertido no puede revertirse de nuevo.', 1;
 -- ajuste manual: aporte de capital
 SET @cta_caja = (SELECT id_cuenta FROM dbo.CuentaContable WHERE codigo = N'1.1.1');
 SET @cta_capital = (SELECT id_cuenta FROM dbo.CuentaContable WHERE codigo = N'3.1.1');
 SET @j = CONCAT(N'[{"id_cuenta":',@cta_caja,N',"debe":500,"haber":0},{"id_cuenta":',@cta_capital,N',"debe":0,"haber":400}]');
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_RegistrarAjuste @fecha = @hoy, @glosa = N'Descuadrado', @lineas = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_RegistrarAjuste @fecha = @hoy, @glosa = N'Descuadrado', @lineas = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 12h: un ajuste que no cuadra debía rechazarse.', 1;
 SET @j = CONCAT(N'[{"id_cuenta":',@cta_caja,N',"debe":500,"haber":0},{"id_cuenta":',@cta_capital,N',"debe":0,"haber":500}]');
 EXEC dbo.usp_Asiento_RegistrarAjuste @fecha = @hoy, @glosa = N'Aporte de capital', @lineas = @j, @id_usuario = @admin;
 -- periodo: cerrado no admite asientos; reabrir exige motivo
 EXEC dbo.usp_PeriodoContable_Cerrar @anio = @anio, @mes = @mes, @id_usuario = @admin;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_RegistrarAjuste @fecha = @hoy, @glosa = N'En periodo cerrado', @lineas = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_Asiento_RegistrarAjuste @fecha = @hoy, @glosa = N'En periodo cerrado', @lineas = @j, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50005 THROW 51000, N'FALLÓ 12i: un periodo cerrado no debía admitir asientos (error 50005).', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_PeriodoContable_Reabrir @anio = @anio, @mes = @mes, @motivo = N'', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_PeriodoContable_Reabrir @anio = @anio, @mes = @mes, @motivo = N'', @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 12j: reabrir un periodo exige motivo.', 1;
 EXEC dbo.usp_PeriodoContable_Reabrir @anio = @anio, @mes = @mes, @motivo = N'Prueba', @id_usuario = @admin;
 -- activo fijo y depreciación (la balanza comprada como bien durable)
@@ -485,7 +485,7 @@ EXEC dbo.usp_ActivoFijo_Registrar @descripcion = N'Balanza digital', @costo = 60
 EXEC dbo.usp_ActivoFijo_CalcularDepreciacion @anio = @anio, @mes = @mes, @id_usuario = @admin;
 IF (SELECT depreciacion_acumulada FROM dbo.ActivoFijo WHERE id_detalle_compra = @d3) <> 10 THROW 51000, N'FALLÓ 12k: la cuota mensual debía ser 10 (600 / 60 meses).', 1;
 IF NOT EXISTS (SELECT 1 FROM dbo.Asiento WHERE tipo_origen = N'Depreciacion' AND id_origen = @anio * 100 + @mes) THROW 51000, N'FALLÓ 12l: debía generarse el asiento de depreciación.', 1;
-SET @n = 0; BEGIN TRY EXEC dbo.usp_ActivoFijo_CalcularDepreciacion @anio = @anio, @mes = @mes, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); END CATCH
+SET @n = 0; BEGIN TRY EXEC dbo.usp_ActivoFijo_CalcularDepreciacion @anio = @anio, @mes = @mes, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50001 THROW 51000, N'FALLÓ 12m: la depreciación del mes no puede calcularse dos veces.', 1;
 -- un modelo contable desequilibrado se detecta al generar el asiento
 IF (SELECT SUM(debe) - SUM(haber) FROM dbo.DetalleAsiento) <> 0 THROW 51000, N'FALLÓ 12n: tras todo lo anterior el debe y el haber deben seguir cuadrando.', 1;
