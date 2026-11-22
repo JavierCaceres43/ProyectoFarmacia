@@ -21,6 +21,7 @@ Orden: 01 → 02 → 03 → 04 → 05 → 06 (y 08 al final, solo cuando se pida
 8. Un hallazgo = una rama = un PR (`feature/<modulo>-<id-hallazgo>`). Commits: `fix(modulo): ID descripción corta`.
 9. Cada hallazgo trae criterios de «Aceptación»: no lo des por terminado hasta que pasen contra un SQL Server real.
 10. Si algo de este documento contradice el código, gana el código: anótalo en el PR para corregir el documento.
+11. En todo CREATE TABLE #tmp, las columnas de texto llevan COLLATE DATABASE_DEFAULT (evita conflictos con la collation de tempdb; ver TRV-11).
 
 ## Cómo se hace una mejora
 

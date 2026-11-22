@@ -271,6 +271,7 @@ database/
 | Estados | Texto con `CHECK` (`Habilitado`/`Deshabilitado`, `Pendiente`/`Confirmada`/`Anulada`…) |
 | Borrado | Se **deshabilita**, no se borra (salvo excepciones señaladas en los hallazgos) |
 | Parámetros | Tabla `Parametro` + `dbo.fn_ParametroInt(clave, defecto)` (solo enteros) |
+| Tablas temporales | Toda columna de texto de un `CREATE TABLE #tmp` lleva `COLLATE DATABASE_DEFAULT`; si no, hereda la collation de `tempdb` y choca con la de la base (ver `TRV-11`) |
 | Contabilidad | Las operaciones llaman a `usp_Asiento_ContabilizarAuto` **después** de confirmar; un fallo contable **no** bloquea la operación (queda pendiente) |
 
 **Parámetros existentes (script 02):** `MAX_INTENTOS_FALLIDOS`=3, `MINUTOS_BLOQUEO`=15, `DIAS_ALERTA_VENCIMIENTO`=60, `DESCUENTO_MANUAL_MAX_PORC`=10, `DESCUENTO_PROMO_MAX_PORC`=50, `MINUTOS_RESERVA`=30, `MARGEN_MINIMO_PORC`=10, `DIAS_CREDITO_DEFECTO`=30, `MINUTOS_INACTIVIDAD`=15.
@@ -362,6 +363,14 @@ database/
 - **Dónde:** `usp_Producto_Buscar`, `usp_Cliente_Listar`, `usp_Proveedor_Listar`, `usp_Compra_Consultar`, `usp_Venta_Consultar`, `usp_MovimientoInventario_Consultar`, `usp_Historial_Consultar`, reportes.
 - **Problema:** sin paginación, las listas crecen sin límite y el frontend se vuelve lento.
 - **Solución:** agregar `@pagina INT = 1, @tamano INT = 50` al final y `ORDER BY … OFFSET (@pagina-1)*@tamano ROWS FETCH NEXT @tamano ROWS ONLY`, devolviendo además el total de filas.
+
+**TRV-11 · P1 · Conflicto de collation entre `tempdb` y la base en las tablas temporales (hallado al ejecutar la prueba 07)**
+- **Dónde:** `usp_Asiento_Construir` (script 06, `JOIN #base b ON b.base = m.base`, ≈286) y las tablas temporales con columnas de texto creadas con `CREATE TABLE #…`: `#base` (06 líneas 321 y 532), `#l` (06:184), `#pend` y `#err` (06:420–421), `#det` (04:104), `#rec` (04:284), `#r` (04:324), `#dev` (05:317) y las de texto que haya en `#pz` (05:53).
+- **Actual:** la base usa `Modern_Spanish_CI_AS`; las tablas temporales viven en `tempdb`, cuya collation es la del servidor (`SQL_Latin1_General_CP1_CI_AS` en el equipo donde se probó). Al comparar una columna de una tabla temporal con una de la base, SQL Server lanza «Cannot resolve the collation conflict…».
+- **Problema:** `usp_Asiento_ContabilizarAuto` captura el error y lo deja en el historial («Asiento pendiente de contabilizar»), por diseño. Resultado: **ninguna operación genera su asiento contable automáticamente** (compras, ventas, pagos, gastos, cobros de crédito, costos adicionales) en un servidor cuyo `tempdb` tenga otra collation, y nadie se entera salvo por el historial. La prueba 07 lo detectó en `FALLÓ 5d6`. En un servidor donde ambas collations coincidan el error no aparece, por eso es peligroso: depende del entorno.
+- **Solución:** declarar **todas** las columnas de texto de las tablas temporales con `COLLATE DATABASE_DEFAULT` (por ejemplo `CREATE TABLE #base(base NVARCHAR(12) COLLATE DATABASE_DEFAULT, id_cuenta INT NULL, valor DECIMAL(14,2))`). Se aplica de forma uniforme, aunque hoy no todas se comparen, para eliminar la clase de error. Se entrega en la migración `database/migrations/000_fix_colacion_tablas_temporales.sql` con `CREATE OR ALTER` de cada procedimiento afectado, generada por script a partir de los originales para que **solo cambien esas líneas**. La regla queda en `AGENTS.md` y en la tabla de convenciones (4.2).
+- **Aceptación:** con `tempdb` en otra collation, tras la migración la prueba 07 supera el bloque 5d6; `vw_OperacionesSinAsiento` queda vacía tras compras, costos y ventas; ningún procedimiento deja filas «Asiento pendiente de contabilizar» en una ejecución normal.
+- **Nota:** tras corregirlo, la prueba 07 seguirá avanzando hasta sus verificaciones de asientos, periodos, depreciación y reportes (bloques 6 a 13), que hasta ahora no se habían alcanzado. Es esperable que aparezcan hallazgos nuevos.
 
 ---
 
@@ -896,7 +905,7 @@ Tipo de cambio y diferencia cambiaria; anticipos de clientes y a proveedores; no
 | Fase | Qué | Hallazgos | Quién |
 |---|---|---|---|
 | **0 · Decisiones** | Fraccionamiento, facturación/impuestos, controlados y recetas, crédito (¿se fía?), autoaprobación de ajustes, significado de «atributo» y «solicitud de compra» | `TRV-07`, `TRV-08`, sección 8 | Equipo + administración + contador |
-| **1 · Base técnica** | Subir el SQL a `database/`, levantar SQL Server, correr 01–06 y las pruebas 07, roles de SQL (08), guardia de internos, jobs | `TRV-01`, `TRV-02`, `TRV-04` | Owner |
+| **1 · Base técnica** | Subir el SQL a `database/`, levantar SQL Server, correr 01–06 y las pruebas 07, roles de SQL (08), guardia de internos, jobs | `TRV-01`, `TRV-02`, `TRV-04`, `TRV-11` | Owner |
 | **2 · Migración de esquema única** | Todos los cambios de **tablas**: presentaciones y `es_fraccionable`, datos farmacéuticos, `costo_unitario` en `Lote` y `DetalleVenta`, `Compra.fecha_vencimiento`, contacto y plazos de clientes/proveedores, `Cliente.tipo_documento`, `Parametro` con rangos, tablas nuevas (`CobroRevertido`, `SaldoFavorCliente`, `HistorialPrecio`, `DepreciacionActivo`, `PromocionAlcance`, etc.), nuevos `CHECK` de asientos, nuevos permisos | `TRV-06`, `TRV-07`, `SEG-02`, `CAT-02`, `CMP-07`, `PRC-04`, `PRC-09`, `VTA-01`, `VTA-02`, `CON-01`, `CON-08` | Owner (único con acceso), propuesta de cada responsable |
 | **3 · Seguridad y backend base** | Autenticación real, permisos por usuario, helper `callProc`, middleware de errores, protección de rutas, menú por módulo | `SEG-01`…`SEG-06`, `FE-01`, `FE-02`, `FE-04`, `TRV-09` | tatuse + owner |
 | **4 · Catálogo y proveedores/clientes** | Productos con presentaciones, categorías, códigos; proveedores y clientes con contacto y crédito | `CAT-*`, `PRC-*` | Owner |
