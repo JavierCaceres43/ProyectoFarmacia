@@ -313,3 +313,27 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 |---|---|---|---|---|---|---|
 | `usp_Historial_Registrar` | `@id_usuario INT, @modulo NVARCHAR(40), @accion NVARCHAR(100), @referencia NVARCHAR(200) = NULL` | — | sí | no | — | 769 |
 | `usp_MovimientoInventario_Registrar` | `@id_lote INT, @tipo NVARCHAR(15), @cantidad INT, @motivo NVARCHAR(200), @tipo_origen NVARCHAR(20) = NULL, @id_origen INT = NULL, @aprobado_por INT = NULL, @id_usuario INT, @desde_reserva BIT = 0` | — | no | no | 50001, 50002, 50003 | 1252 |
+
+
+## Permisos de SQL Server (script 08, aún no aplicado)
+
+El script `08_seguridad_roles_sql.sql` define dos roles. Una vez aplicado:
+
+**`rol_farmacia_app`** (la cuenta con la que se conecta el backend): `GRANT EXECUTE` sobre todo el esquema `dbo`, `DENY SELECT/INSERT/UPDATE/DELETE` sobre el esquema, y `DENY EXECUTE` sobre estos procedimientos, que **el backend no puede llamar**:
+
+| Procedimiento | Motivo |
+|---|---|
+| `usp_Historial_Registrar` | interno |
+| `usp_MovimientoInventario_Registrar` | interno |
+| `usp_Asiento_Construir` | interno |
+| `usp_Asiento_GenerarInterno` | interno |
+| `usp_Asiento_ContabilizarAuto` | interno |
+| `usp_Venta_LiberarReservasVencidas` | interno (lo llama `usp_Venta_Registrar`) |
+| `usp_Lote_MarcarVencidos` | proceso programado |
+| `usp_CuentaPorCobrar_ActualizarVencidas` | proceso programado |
+| `usp_Promocion_ActualizarVigencia` | proceso programado |
+| `usp_Respaldo_Generar` | `BACKUP` no se cubre con encadenamiento de propiedad |
+
+**`rol_farmacia_procesos`** (trabajos programados): solo `EXECUTE` sobre `usp_Lote_MarcarVencidos`, `usp_CuentaPorCobrar_ActualizarVencidas`, `usp_Promocion_ActualizarVigencia`, `usp_Venta_LiberarReservasVencidas`, `usp_Asiento_GenerarPendientes` y `usp_Respaldo_Generar`.
+
+`usp_Asiento_GenerarPendientes` **no** está negado a la aplicación (valida `CONTABILIDAD_GESTIONAR`), así que el backend puede ofrecer un botón «Generar asientos pendientes».

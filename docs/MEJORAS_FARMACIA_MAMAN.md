@@ -4,7 +4,7 @@
 >
 > **Documento hermano:** `docs/ANEXO_PROCEDIMIENTOS.md` — contrato completo (generado del SQL) de los 128 procedimientos, tablas, parámetros, permisos y códigos de error. Cuando este documento dice «ver anexo», se refiere a ese archivo.
 >
-> **Fuente de verdad del código:** `FarmaciaMaman_instalacion_completa.sql` (scripts 01 a 06 unidos). Los números de línea citados son de esa versión. Si el SQL cambia, las líneas se mueven: buscar por **nombre de procedimiento**, no por línea.
+> **Fuente de verdad del código:** los scripts reales `01_tablas.sql` a `08_seguridad_roles_sql.sql` (más `09` y `10`, que son migraciones solo para bases antiguas). El archivo `FarmaciaMaman_instalacion_completa.sql` es la unión exacta de los scripts 01 a 06 (verificado: solo difiere en líneas en blanco). **Los números de línea citados en este documento son de ese archivo combinado**; la tabla de la sección 1.4 indica qué rango corresponde a cada script. Si el SQL cambia, las líneas se mueven: buscar por **nombre de procedimiento**, no por línea.
 
 ---
 
@@ -83,8 +83,9 @@ Los procedimientos están agrupados por script. Tablas en script 01, datos inici
 | 04 | Compras y gastos, Inventario | 1230–1834 |
 | 05 | Ventas y Promociones | 1835–2390 |
 | 06 | Caja y tesorería, Contabilidad, Reportes | 2391–3025 |
-| 07 | Pruebas (~85 verificaciones) | **No está en el archivo recibido. Nunca se corrió en un SQL Server real.** |
-| 08 | Roles de SQL Server (`GRANT`/`DENY`) | **No está en el archivo recibido** (el archivo no contiene ningún `GRANT`, `DENY` ni `CREATE ROLE`). |
+| 07 | Prueba de punta a punta en 13 bloques (seguridad, catálogo, compras, FEFO, promociones, ventas, caja, inventario, asientos, periodos, depreciación, reportes). Cada verificación falla con `THROW 51000` indicando el paso. **Exige una base recién creada y deja datos de prueba.** | Archivo propio (513 líneas). **Nunca se ejecutó en un SQL Server real.** |
+| 08 | Roles de SQL Server `rol_farmacia_app` y `rol_farmacia_procesos`: niega a la aplicación leer o escribir tablas y ejecutar los procedimientos internos, programados y el respaldo | Archivo propio (49 líneas). **No se ha ejecutado**; el propio script lo advierte. |
+| 09 y 10 | Migraciones **solo para bases creadas con versiones antiguas** (reserva de stock; costos adicionales según quién cobra) | Archivos propios. **No ejecutar en una instalación nueva**: el script 01 ya trae esos cambios. |
 
 **Roles de negocio sembrados (script 02):** `Administradora` (todos los permisos), `Personal de atención` (vender, cobrar, devolver, ajustar inventario, recepcionar, gastos, caja, crédito, gestionar clientes) y `Responsable contable` (contabilidad, periodos, activos, medios de pago, reportes y consultas).
 
@@ -101,7 +102,7 @@ Navegador (React)  ──HTTP/JSON──▶  API Express (Node)  ──mssql─�
 ### 2.1 Reglas del backend
 
 1. **Una llamada HTTP = una llamada a un procedimiento** (salvo el flujo de venta, ver 2.4). Nada de `SELECT`/`INSERT` directos a tablas desde Node.
-2. **Conexión:** paquete `mssql`, un pool único en `backend/src/config/db.js`, leyendo `backend/.env` (ya existe `.env.example` con `DB_SERVER`, `DB_PORT`, `DB_NAME=FarmaciaMaman`, `DB_USER`, `DB_PASSWORD`). **No usar `sa` en producción:** usar un login con el rol que cree el script 08.
+2. **Conexión:** paquete `mssql`, un pool único en `backend/src/config/db.js`, leyendo `backend/.env` (ya existe `.env.example` con `DB_SERVER`, `DB_PORT`, `DB_NAME=FarmaciaMaman`, `DB_USER`, `DB_PASSWORD`). **No usar `sa` en producción:** el script 08 crea el rol `rol_farmacia_app` y trae, comentado, el ejemplo para crear el acceso de la aplicación (`CREATE LOGIN farmacia_app …; CREATE USER …; ALTER ROLE rol_farmacia_app ADD MEMBER farmacia_app`). La aplicación debe conectarse **solo** con esa cuenta, porque `usp_Usuario_ObtenerCredencial` devuelve el hash de la contraseña.
 3. **Helper común** `backend/src/shared/callProc.js` (a crear por el owner): recibe nombre del procedimiento y objeto de parámetros, declara tipos con `sql.Int`, `sql.NVarChar`, `sql.Decimal`, `sql.Date`, y devuelve **todos los recordsets** (`result.recordsets`), no solo el primero.
 4. **Usuario de la sesión:** un middleware de autenticación pone `req.user = { id_usuario, rol, permisos[] }`. El helper inyecta `req.user.id_usuario` en los parámetros que se llamen `id_usuario`, `id_usuario_admin`, `id_usuario_actor`, `id_usuario_consulta` o `id_usuario_*`. Se **ignora** cualquier valor enviado por el cliente para esos campos.
 5. **Detalles como JSON:** los procedimientos que reciben líneas (`@detalle`, `@productos`, `@lineas`) esperan una cadena JSON. El backend la arma con `JSON.stringify([...])` y nombres de campo exactos (ejemplos en los comentarios del SQL, p. ej. compra: `[{"id_producto":1,"cantidad":10,"costo_unitario":5.50,"destino":"Mercaderia"}]`).
@@ -226,16 +227,27 @@ Rutas relativas a `/dashboard`. «Permiso» es el que valida el procedimiento pr
 ```
 database/
 ├── install/
-│   └── FarmaciaMaman_instalacion_completa.sql    ← el script recibido (scripts 01–06)
+│   ├── 01_tablas.sql
+│   ├── 02_datos_iniciales.sql
+│   ├── 03_procedimientos_base.sql
+│   ├── 04_procedimientos_compras_inventario.sql
+│   ├── 05_procedimientos_ventas_promociones.sql
+│   ├── 06_procedimientos_caja_contabilidad_reportes.sql
+│   └── 08_seguridad_roles_sql.sql                 ← se aplica al final (ver TRV-01)
+├── legacy/
+│   ├── 09_migracion_reserva_stock.sql             ← solo para bases antiguas; NO ejecutar en instalación nueva
+│   └── 10_migracion_costos_adicionales.sql        ← ídem
 ├── migrations/
-│   ├── 001_base_esquema.sql                      ← todos los cambios de TABLAS de este documento (ver 7, fase 1)
+│   ├── 001_base_esquema.sql                       ← todos los cambios de TABLAS de este documento (ver 7, fase 2)
 │   ├── 002_seguridad_*.sql
 │   └── NNN_<modulo>_<descripcion>.sql
 ├── tests/
-│   ├── 07_pruebas.sql                            ← recuperar y correr
-│   └── NNN_<modulo>_<hallazgo>_test.sql          ← una prueba por hallazgo
-└── README.md                                      ← orden de ejecución
+│   ├── 07_prueba_flujo_completo.sql               ← prueba de punta a punta (base recién creada)
+│   └── NNN_<modulo>_<hallazgo>_test.sql           ← una prueba por hallazgo
+└── README.md                                       ← orden de ejecución
 ```
+
+> **No mantener a la vez el archivo combinado `FarmaciaMaman_instalacion_completa.sql` y los scripts 01–06:** se desincronizan. La instalación usa los scripts separados, en orden `01 → 02 → 03 → 04 → 05 → 06 → 08`; la prueba `07` se corre después de `06` y **antes** del `08`.
 
 **Reglas de migración**
 
@@ -243,7 +255,7 @@ database/
 - Idempotente: se puede ejecutar dos veces sin error y sin duplicar datos.
 - **Primero las tablas, luego los procedimientos.** Las migraciones de esquema (`ALTER TABLE`, `CREATE TABLE`, `CHECK`) van todas juntas y temprano (sección 7, fase 1); así los procedimientos se ajustan una sola vez.
 - Cada migración incluye su **prueba** (`tests/…_test.sql`): crea datos mínimos, ejecuta, verifica con `THROW` si algo falla y deja la base como estaba.
-- Al terminar cada PR con base de datos: el owner aplica la migración en SQL Server y se corre `07_pruebas.sql` completo.
+- Al terminar cada PR con base de datos: el owner aplica la migración en SQL Server y se corre `07_prueba_flujo_completo.sql`. Como el 07 exige una **base recién creada** y deja datos de prueba, se ejecuta sobre una base de pruebas reconstruida (`DROP DATABASE` + `01`…`06` + migraciones aplicadas hasta la fecha), nunca sobre la base con datos reales.
 
 ### 4.2 Convenciones que ya usa el SQL (hay que seguirlas)
 
@@ -267,19 +279,19 @@ database/
 
 ## 5. Hallazgos transversales
 
-**TRV-01 · P1 · Recuperar y correr las pruebas y el script de roles (07 y 08)**
-- **Dónde:** scripts 07 y 08 (no están en el archivo recibido).
-- **Actual:** la documentación del proyecto indica que las ~85 verificaciones nunca se ejecutaron en un SQL Server real, y el archivo no incluye ningún `GRANT`/`DENY`.
-- **Problema:** no hay forma de saber que el SQL actual funciona; y sin el script 08, los procedimientos internos (p. ej. `usp_MovimientoInventario_Registrar`, `usp_Asiento_GenerarInterno`) son ejecutables directamente por la cuenta de la aplicación, saltándose permisos.
-- **Solución:** (1) levantar SQL Server (Docker `mcr.microsoft.com/mssql/server:2022-latest` con `sqlcmd`); (2) ejecutar los scripts 01–06 en orden; (3) correr el 07 y corregir lo que falle; (4) crear el login de la aplicación con un rol que tenga `EXECUTE` **solo** sobre procedimientos públicos y `DENY` sobre tablas y procedimientos internos. Si el script 08 no se encuentra, reescribirlo como `database/migrations/000_roles_sql.sql`.
-- **Aceptación:** instalación desde cero sin errores; 07 en verde; con el login de la aplicación, `SELECT * FROM dbo.Usuario` falla y `EXEC dbo.usp_MovimientoInventario_Registrar …` falla.
-- **Coordinación:** owner (único con acceso a SQL Server).
+**TRV-01 · P1 · Ejecutar las pruebas (07) y aplicar los roles de SQL (08)**
+- **Dónde:** `07_prueba_flujo_completo.sql` y `08_seguridad_roles_sql.sql` (scripts reales, separados del archivo combinado).
+- **Actual:** ambos existen pero **nunca se ejecutaron en un SQL Server real** (el propio 08 lo advierte). El 07 recorre 13 bloques de punta a punta y falla con `THROW 51000` indicando el paso; exige una base **recién creada** y deja datos de prueba. El 08 crea `rol_farmacia_app` (con `GRANT EXECUTE` sobre el esquema y `DENY SELECT/INSERT/UPDATE/DELETE`, y `DENY EXECUTE` sobre los procedimientos internos y programados) y `rol_farmacia_procesos` (solo los procesos programados). Los procedimientos siguen funcionando por encadenamiento de propiedad: **el código no usa SQL dinámico**, así que no se rompe.
+- **Problema:** sin correr el 07 no se sabe que el SQL actual funciona; sin aplicar el 08, la cuenta de la aplicación puede leer las tablas y llamar a procedimientos internos (`usp_MovimientoInventario_Registrar`, `usp_Asiento_GenerarInterno`…), saltándose los permisos de negocio.
+- **Solución:** (1) base nueva: ejecutar `01` a `06` en orden; (2) ejecutar el `07` y corregir lo que falle (cada `FALLÓ Nx` indica la regla); (3) como el 07 deja datos de prueba, **recrear la base** (`DROP DATABASE` + `01`…`06`) antes de usarla de verdad; (4) ejecutar el `08` y crear el login `farmacia_app` con la contraseña real (nunca en un archivo del repositorio); (5) verificar con ese login.
+- **Aceptación:** `07` termina con la fila «PRUEBAS COMPLETADAS»; con el login de la aplicación, `SELECT * FROM dbo.Usuario` falla y `EXEC dbo.usp_MovimientoInventario_Registrar …` falla; los flujos normales (venta, compra, ajuste) siguen funcionando.
+- **Coordinación:** owner (único con acceso a SQL Server). Efectos del 08 sobre el backend: ver `TRV-04` y `ADM-01`.
 
-**TRV-02 · P1 · Guardia «solo desde otro procedimiento» para procedimientos internos**
+**TRV-02 · P2 · Guardia «solo desde otro procedimiento» (defensa adicional al script 08)**
 - **Dónde:** `usp_MovimientoInventario_Registrar` (≈1250), `usp_Asiento_GenerarInterno` (2707), `usp_Asiento_Construir` (2665), `usp_Historial_Registrar`.
-- **Actual:** sin permisos propios; la protección prevista es el script 08.
-- **Solución (complementa a TRV-01):** al inicio de los internos agregar `IF @@NESTLEVEL < 2 THROW 50003, N'Procedimiento interno: no se puede ejecutar directamente.', 1;` (`@@NESTLEVEL` vale 1 si lo llama el cliente y ≥2 si lo llama otro procedimiento). Excepción a decidir para `usp_Historial_Registrar`.
-- **Aceptación:** llamar directamente a cada interno lanza 50003; los flujos normales (venta, compra, ajuste) siguen funcionando.
+- **Actual:** los internos no validan permisos por sí mismos. El script 08 ya les niega `EXECUTE` al rol de la aplicación, **pero solo protege cuando se aplica y mientras no se otorguen permisos de más**.
+- **Solución:** como segunda capa, al inicio de cada interno: `IF @@NESTLEVEL < 2 THROW 50003, N'Procedimiento interno: no se puede ejecutar directamente.', 1;` (`@@NESTLEVEL` vale 1 si lo llama el cliente y ≥2 si lo llama otro procedimiento). El script 07 no los llama directamente, pero verificarlo tras el cambio.
+- **Aceptación:** llamar directamente a cada interno lanza 50003 incluso con un usuario con permisos amplios; los flujos normales siguen funcionando.
 
 **TRV-03 · P1 · Historial con la referencia equivocada**
 - **Dónde:** `usp_Lote_Bloquear` (1746), `usp_Campana_Finalizar` (2264), `usp_Promocion_Desactivar` (2327), `usp_Inventario_Ajustar` (1806; pasa el motivo como referencia).
@@ -289,11 +301,11 @@ database/
 - **Aceptación:** tras ejecutar cada procedimiento, la última fila de `HistorialActividad` contiene el id y el motivo.
 
 **TRV-04 · P1 · Procesos programados no existen**
-- **Dónde:** procedimientos pensados para ejecutarse solos: `usp_Lote_MarcarVencidos`, `usp_CuentaPorCobrar_ActualizarVencidas`, `usp_Promocion_ActualizarVigencia`, `usp_Venta_LiberarReservasVencidas`, `usp_Asiento_GenerarPendientes`, `usp_Respaldo_Generar`.
-- **Actual:** ninguno está programado (la documentación lo reconoce).
-- **Problema:** sin ellos no hay lotes vencidos marcados, las campañas no empiezan solas, las deudas no pasan a vencidas y los asientos pendientes nadie los reintenta.
-- **Solución:** trabajos del **Agente de SQL Server** (`database/migrations/NNN_jobs_agente.sql`) con la frecuencia: vencidos y vigencia de promociones cada noche (03:00); reservas vencidas cada 5 min; cuentas por cobrar vencidas cada noche; asientos pendientes cada hora; respaldo diario. Si el entorno no tiene Agente (Express), programarlos desde el backend con `node-cron`. Como estos procedimientos reciben o no usuario, definir un **usuario de sistema** (`id_usuario` fijo, p. ej. un usuario `sistema` deshabilitado para ingreso) para el historial.
-- **Aceptación:** los trabajos existen, corren y dejan constancia en `HistorialActividad`.
+- **Dónde:** `usp_Lote_MarcarVencidos`, `usp_CuentaPorCobrar_ActualizarVencidas`, `usp_Promocion_ActualizarVigencia` (los tres sin parámetros), `usp_Venta_LiberarReservasVencidas @devolver BIT = 1`, `usp_Asiento_GenerarPendientes @id_usuario INT`, `usp_Respaldo_Generar @carpeta, @id_usuario`.
+- **Actual:** ninguno está programado. Además, el script 08 **niega `EXECUTE` sobre cinco de ellos al rol de la aplicación** (todos salvo `GenerarPendientes`) y los concede a `rol_farmacia_procesos`.
+- **Problema:** sin ellos no hay lotes vencidos marcados, las campañas no empiezan solas, las deudas no pasan a vencidas y los asientos pendientes nadie los reintenta. **Y programarlos desde el backend con la cuenta de la aplicación no funcionaría una vez aplicado el 08.**
+- **Solución:** trabajos del **Agente de SQL Server** (`database/migrations/NNN_jobs_agente.sql`) que se ejecuten con una cuenta miembro de `rol_farmacia_procesos`: vencidos y vigencia de promociones cada noche (03:00); reservas vencidas cada 5 min; cuentas por cobrar vencidas cada noche; respaldo diario. Si el entorno no tiene Agente (Express), usar `node-cron` desde el backend pero con una **segunda conexión** (login propio en `rol_farmacia_procesos`), nunca con la cuenta de la aplicación. `usp_Asiento_GenerarPendientes` valida `CONTABILIDAD_GESTIONAR`: el job necesita un `@id_usuario` con ese permiso (usuario `sistema` deshabilitado para ingreso web). `usp_Historial_Registrar` acepta `id_usuario` nulo en los procesos que ya lo usan (p. ej. liberar reservas).
+- **Aceptación:** los trabajos existen, corren con el login de procesos y dejan constancia en `HistorialActividad`.
 
 **TRV-05 · P2 · Búsqueda sin distinguir acentos**
 - **Dónde:** `usp_Producto_Buscar` (1063), `usp_Cliente_Listar` (≈1211), cualquier `LIKE`.
@@ -406,10 +418,11 @@ Sesiones activas y cierre remoto (requiere tabla `SesionActiva` o almacén de se
 - **Actual:** el archivo se llama `FarmaciaMaman_yyyyMMdd_HHmmss.bak` dentro de `@carpeta` (parámetro libre) y se ejecuta `BACKUP DATABASE … WITH INIT, CHECKSUM`.
 - **Problema:** (1) dos respaldos en el mismo segundo producen el mismo nombre y `INIT` **sobrescribe**; (2) la carpeta la elige quien llama: puede apuntar a cualquier ruta accesible para la cuenta del servicio; (3) no se verifica la copia; (4) no hay política de retención; (5) el respaldo queda en el mismo servidor.
 - **Solución:** nombre con milisegundos (`yyyyMMdd_HHmmss_fff`) o con `NEWID()`; leer la carpeta de un parámetro (`Parametro.RUTA_RESPALDOS`) en lugar de aceptarla libre (o validarla contra esa ruta); `RESTORE VERIFYONLY FROM DISK = @archivo WITH CHECKSUM` tras el respaldo; guardar la ruta en un parámetro con permisos de carpeta restringidos; política de retención (borrar copias de más de N días, trabajo programado); copia a otra ubicación.
+- **Efecto del script 08:** niega `EXECUTE` sobre `usp_Respaldo_Generar` al rol de la aplicación (porque `BACKUP` no se cubre con encadenamiento de propiedad). Por tanto, **la pantalla «Respaldos» del menú no puede llamarlo con la cuenta de la aplicación.** Opciones: que el botón dispare un trabajo del Agente (`msdb.dbo.sp_start_job`, con permisos mínimos) o que use una conexión de procesos aparte. Decidirlo antes de construir la pantalla.
 - **Aceptación:** dos llamadas seguidas generan dos archivos distintos; el procedimiento falla si la verificación falla; una ruta no autorizada se rechaza.
 
 **ADM-02 · P2 · Programar respaldos automáticos**
-- **Actual:** solo existe la ejecución manual. **Solución:** ver `TRV-04` (trabajo diario del Agente de SQL Server o `node-cron`).
+- **Actual:** solo existe la ejecución manual. **Solución:** ver `TRV-04` (trabajo diario del Agente de SQL Server, o `node-cron` con la conexión de procesos, no la de la aplicación).
 
 **ADM-03 · P3 · Restauración controlada**
 - **Actual:** no existe. **Solución:** documentar un procedimiento operativo (runbook) en `database/README.md` para restaurar con la aplicación detenida (`RESTORE DATABASE … WITH REPLACE` requiere acceso exclusivo). **No** exponerlo como botón web sin controles de doble aprobación.
@@ -595,7 +608,7 @@ Reactivar categorías (`usp_Categoria_Habilitar`); mensaje claro cuando el tipo 
 **INV-01 · P1 · El procedimiento auxiliar permite saltarse la aprobación de ajustes**
 - **Dónde:** `usp_MovimientoInventario_Registrar` (≈1250; la comprobación está en ≈1264).
 - **Actual:** para `AjusteEntrada`/`AjusteSalida` solo verifica que `@aprobado_por` no sea NULL. La validación estricta del permiso está únicamente en el envoltorio `usp_Inventario_Ajustar`.
-- **Problema:** quien tenga `INVENTARIO_AJUSTAR` y pueda ejecutar el auxiliar directamente se pone a sí mismo como `@aprobado_por` y vacía un lote sin aprobación. La gravedad real depende de que el script 08 impida la ejecución directa (`TRV-01`).
+- **Problema:** quien tenga `INVENTARIO_AJUSTAR` y pueda ejecutar el auxiliar directamente se pone a sí mismo como `@aprobado_por` y vacía un lote sin aprobación. El script 08 sí le niega `EXECUTE` al rol de la aplicación sobre este procedimiento, pero **aún no se ha aplicado**: hasta entonces el riesgo está abierto, y aunque se aplique conviene la validación interna.
 - **Solución:** (1) en el auxiliar, verificar `fn_TienePermiso(@aprobado_por, 'INVENTARIO_AJUSTE_APROBAR') = 1` y, si existe, rechazar `@aprobado_por = @id_usuario` salvo parámetro; (2) además la guardia `@@NESTLEVEL` de `TRV-02`.
 - **Aceptación:** llamar al auxiliar con un aprobador sin permiso falla con 50003; directo desde el cliente también falla.
 
@@ -777,7 +790,7 @@ Descuento automático a lotes próximos a vencer (usa `usp_Inventario_AlertasVen
 **CON-02 · P1 · El costo de ventas no usa el costo real** — ver `TRV-06` (`usp_Asiento_GenerarInterno` ≈2719).
 
 **CON-03 · P1 · `usp_Asiento_GenerarInterno` no valida permisos**
-- **Dónde:** `usp_Asiento_GenerarInterno` (2707); el comentario dice que se restringe en el script 08, que no está en el archivo.
+- **Dónde:** `usp_Asiento_GenerarInterno` (2707); el comentario dice que se restringe en el script 08, que **sí existe pero no se ha aplicado** (niega `EXECUTE` sobre este procedimiento al rol de la aplicación).
 - **Solución:** `TRV-01` y `TRV-02`.
 
 **CON-04 · P1 · Reversión de asientos**
@@ -893,7 +906,7 @@ Tipo de cambio y diferencia cambiaria; anticipos de clientes y a proveedores; no
 | **8 · Caja y contabilidad** | Asientos para todas las operaciones, numeración, cierre, depreciación, plan de cuentas | `CAJ-*`, `CON-*` | adry-g1 |
 | **9 · Reportes** | Corregir los 6 reportes y agregar los nuevos | `REP-*` | Owner |
 
-**Reglas de la secuencia:** no empezar la fase N+1 de un módulo sin que su migración de la fase 2 esté aplicada; correr `07_pruebas.sql` al cerrar cada fase; dejar para el final lo P3 (no bloquea nada).
+**Reglas de la secuencia:** no empezar la fase N+1 de un módulo sin que su migración de la fase 2 esté aplicada; correr `07_prueba_flujo_completo.sql` sobre una base de pruebas reconstruida al cerrar cada fase; dejar para el final lo P3 (no bloquea nada).
 
 ---
 
