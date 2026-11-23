@@ -157,7 +157,7 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 | `usp_Inventario_ConsultarExistencias` | `@id_producto INT = NULL, @id_categoria INT = NULL, @solo_bajo_stock BIT = 0, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1721 |
 | `usp_Lote_Listar` | `@id_producto INT, @incluir_agotados BIT = 0, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1737 |
 | `usp_Lote_Bloquear` | `@id_lote INT, @motivo NVARCHAR(200), @id_usuario INT` | INVENTARIO_AJUSTAR | sí | no | 50001, 50003 | 1746 |
-| `usp_Lote_Desbloquear` | `@id_lote INT, @id_usuario INT` | INVENTARIO_AJUSTE_APROBAR | no | no | 50001, 50003 | 1756 |
+| `usp_Lote_Desbloquear` | `@id_lote INT, @id_usuario INT, @motivo NVARCHAR(200) = NULL` | INVENTARIO_AJUSTE_APROBAR | sí | sí | 50001, 50003 | 1756 |
 | `usp_Lote_CorregirVencimiento` | `@id_lote INT, @nueva_fecha DATE, @motivo NVARCHAR(200), @id_usuario INT` | INVENTARIO_AJUSTE_APROBAR | sí | sí | 50001, 50003 | 1766 |
 | `usp_Lote_MarcarVencidos` | `—` | — | no | no | — | 1786 |
 | `usp_MovimientoInventario_Consultar` | `@id_producto INT = NULL, @id_lote INT = NULL, @desde DATE = NULL, @hasta DATE = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1794 |

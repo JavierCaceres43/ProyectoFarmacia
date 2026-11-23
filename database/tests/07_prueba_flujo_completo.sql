@@ -395,7 +395,7 @@ SET @rec = (SELECT id_recepcion FROM dbo.Recepcion WHERE id_compra = @c3);
 SET @n = 0; BEGIN TRY EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin; END TRY BEGIN CATCH SET @n = ERROR_NUMBER(); IF XACT_STATE() <> 0 ROLLBACK TRAN; END CATCH
 IF @n <> 50002 THROW 51000, N'FALLÓ 11e-5: no debía recibir mercadería sobre un lote bloqueado.', 1;
 IF (SELECT cantidad FROM dbo.Lote WHERE id_lote = @l1) <> 95 THROW 51000, N'FALLÓ 11e-6: la recepción rechazada no debía cambiar el stock.', 1;
-EXEC dbo.usp_Lote_Desbloquear @id_lote = @l1, @id_usuario = @admin;
+EXEC dbo.usp_Lote_Desbloquear @id_lote = @l1, @motivo = N'Prueba de estados', @id_usuario = @admin;
 IF (SELECT estado FROM dbo.Lote WHERE id_lote = @l1) <> N'Disponible' THROW 51000, N'FALLÓ 11e-7: el lote debía volver a Disponible.', 1;
 -- Vencido: aunque el proceso programado no haya corrido, un lote con la fecha pasada se trata como vencido
 UPDATE dbo.Lote SET fecha_vencimiento = DATEADD(DAY,-1,@hoy) WHERE id_lote = @l2;      -- L-002 (1 unidad, aún marcado Disponible)
