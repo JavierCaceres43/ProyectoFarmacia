@@ -30,6 +30,24 @@ Orden: 01 → 02 → 03 → 04 → 05 → 06 (y 08 al final, solo cuando se pida
 3. Copia la definición completa actual del procedimiento y cambia solo lo necesario; misma firma.
 4. Migración en `database/migrations/NNN_modulo_hallazgo.sql`, idempotente.
 5. Prueba en `database/tests/NNN_modulo_hallazgo_test.sql`: un caso que funciona y otro que falla con el código correcto, dentro de `BEGIN TRAN ... ROLLBACK`.
-6. Reconstruir la base con `database/scripts/rebuild.ps1` y correr la prueba (este script se crea en la siguiente instrucción).
+6. Reconstruir la base con `database/scripts/rebuild.ps1` y correr la prueba con -ConPrueba.
 7. Mostrar resultado y diff; no hacer commit sin aprobación.
 8. Nunca editar `database/install/` ni tocar otros procedimientos.
+
+## Condiciones de toda migración y prueba
+- Misma firma; solo parámetros opcionales al final con valor por defecto. No editar database/install/.
+- Archivos UTF-8 con BOM (EF BB BF). PowerShell 5.1 escribe ANSI por defecto.
+- Migración: empieza con USE FarmaciaMaman; GO; SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON; GO
+- Prueba (imitar database/tests/006_inventario_inv04_test.sql): SET XACT_ABORT OFF; los CATCH internos solo
+  capturan ERROR_NUMBER() y ERROR_MESSAGE() sin ROLLBACK; el CATCH externo hace ROLLBACK y THROW. Si el
+  procedimiento tiene XACT_ABORT ON, cada caso que falla va en su propio BEGIN TRAN con el ROLLBACK
+  fuera del CATCH. Verificar el mensaje, no solo el número.
+- THROW interpreta % como formato: escapar %% en los mensajes y REPLACE(nombre,N'%',N'%%') en los nombres.
+- Buscar texto con CHARINDEX, no con LIKE.
+- Cada prueba debe demostrar que falla sin la migración (renombrarla a .off, rebuild -Force, debe fallar;
+  restaurar y reconstruir con -ConPrueba).
+- Comparar archivo contra archivo (migración vs definición anterior) con Compare-Object.
+- Tablas temporales: columnas de texto con COLLATE DATABASE_DEFAULT.
+- No ejecutar git de escritura (add, commit, push): los hace la persona. Nunca git add .
+- README.md y CONTRIBUTING.md pueden tener cambios locales del owner: no entran en commits.
+- Leer archivos de texto con UTF-8 explícito. Usar sqlcmd.exe con extensión, nunca sqlcmd.
