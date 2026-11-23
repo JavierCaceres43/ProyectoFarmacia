@@ -1,0 +1,10 @@
+export default {
+  grupo: 'Reportes operativos',
+  icono: 'clipboard',
+  orden: 11,
+  items: [
+    { label: 'Ventas', to: '/dashboard/reportes/ventas', permiso: 'REPORTES_VER' },
+    { label: 'Compras', to: '/dashboard/reportes/compras', permiso: 'REPORTES_VER' },
+    { label: 'Inventario valorizado', to: '/dashboard/reportes/inventario', permiso: 'REPORTES_VER' },
+  ],
+}
