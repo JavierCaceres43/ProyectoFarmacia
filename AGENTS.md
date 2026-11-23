@@ -51,3 +51,8 @@ Orden: 01 → 02 → 03 → 04 → 05 → 06 (y 08 al final, solo cuando se pida
 - No ejecutar git de escritura (add, commit, push): los hace la persona. Nunca git add .
 - README.md y CONTRIBUTING.md pueden tener cambios locales del owner: no entran en commits.
 - Leer archivos de texto con UTF-8 explícito. Usar sqlcmd.exe con extensión, nunca sqlcmd.
+
+
+
+## Instrucciones para agentes de módulos
+Antes de trabajar en cualquier módulo, lee y sigue `docs/FLUJO_TRABAJO_EQUIPO.md`.
