@@ -1,51 +1,21 @@
-import { useState } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
-const menu = [
-  {
-    id: 'solicitud',
-    label: 'Solicitud de compra',
-    icon: 'clipboard',
-    to: '/dashboard/compras/solicitud',
-  },
-  {
-    id: 'usuario',
-    label: 'Usuario',
-    icon: 'user',
-    items: [
-      { label: 'Datos personales', to: '/dashboard/seguridad/datos-personales' },
-      { label: 'Gestión usuario', to: '/dashboard/seguridad/usuarios' },
-    ],
-  },
-  {
-    id: 'ventas',
-    label: 'Ventas',
-    icon: 'tag',
-    items: [{ label: 'Listar ventas', to: '/dashboard/ventas/listar' }],
-  },
-  {
-    id: 'almacen',
-    label: 'Almacén',
-    icon: 'box',
-    items: [
-      { label: 'Gestión producto', to: '/dashboard/catalogo/productos' },
-      { label: 'Gestión atributo', to: '/dashboard/catalogo/atributos' },
-      { label: 'Gestión lote', to: '/dashboard/inventario/lotes' },
-    ],
-  },
-  {
-    id: 'compras',
-    label: 'Compras',
-    icon: 'truck',
-    items: [
-      {
-        label: 'Gestión proveedor',
-        to: '/dashboard/proveedores-clientes/proveedores',
-      },
-    ],
-  },
-]
+const moduleMenus = import.meta.glob('../modules/*/menu.js', { eager: true })
 
+const menu = Object.values(moduleMenus)
+  .map((mod) => mod.default)
+  .filter(Boolean)
+  .sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99))
+  .map((entry, index) => ({
+    id: `modulo-${index}`,
+    label: entry.grupo,
+    icon: entry.icono ?? 'dot',
+    items: (entry.items ?? []).map((item) => ({
+      label: item.label,
+      to: item.to,
+    })),
+  }))
 function GroupIcon({ name }) {
   const common = {
     className: 'nav-icon',
@@ -99,7 +69,11 @@ function GroupIcon({ name }) {
         </svg>
       )
     default:
-      return null
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      )
   }
 }
 
@@ -121,22 +95,32 @@ function SubArrow() {
 }
 
 export default function Sidebar({ onLogout }) {
-  const [open, setOpen] = useState({})
+  const [openId, setOpenId] = useState(null)
+  const [manual, setManual] = useState(false)
   const { pathname } = useLocation()
 
   const isItemActive = (to) =>
     pathname === to || pathname.startsWith(`${to}/`)
 
   const isGroupOpen = (group) => {
-    if (open[group.id] !== undefined) return open[group.id]
-    if (group.id === 'usuario') return true
-    return Boolean(group.items?.some((item) => isItemActive(item.to)))
+    if (manual) return openId === group.id
+    return openId === group.id || Boolean(group.items?.some((item) => isItemActive(item.to)))
   }
 
   const toggle = (group) => {
-    const current = isGroupOpen(group)
-    setOpen((prev) => ({ ...prev, [group.id]: !current }))
+    if (manual && openId === group.id) {
+      setManual(false)
+      setOpenId(null)
+    } else {
+      setManual(true)
+      setOpenId(group.id)
+    }
   }
+
+  useEffect(() => {
+    setManual(false)
+    setOpenId(null)
+  }, [pathname])
 
   return (
     <aside className="sidebar">

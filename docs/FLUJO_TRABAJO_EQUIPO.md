@@ -48,14 +48,25 @@ backend/src/modules/ventas/
 └── ventas.service.js
 ```
 
-En `backend/src/app.js` se montan las rutas bajo `/api`. Si tu módulo necesita
-registrar un router nuevo, coordínalo con el responsable de infraestructura para
-no pisar el trabajo de otros. El patrón ya existente es:
+Los routers se registran **automáticamente**: `backend/src/modules/index.js`
+descubre todos los archivos `<modulo>.routes.js` de cada carpeta y los monta
+bajo `/api`. **Nadie necesita editar `backend/src/app.js`.**
+
+Solo crea tu archivo:
 
 ```js
-import ventasRoutes from './modules/ventas/ventas.routes.js'
-app.use('/api', ventasRoutes)
+// backend/src/modules/ventas/ventas.routes.js
+import { Router } from 'express';
+import { listar } from './ventas.controller.js';
+
+const router = Router();
+router.get('/ventas', listar);
+
+export default router;
 ```
+
+Y quedará disponible en `GET /api/ventas`. El nombre del archivo debe coincidir
+con el de la carpeta (`ventas/ventas.routes.js`, `caja/caja.routes.js`, etc.).
 
 ### Frontend
 
@@ -87,7 +98,7 @@ La URL final es `/dashboard/ventas/listar`.
 - `frontend/src/App.jsx`
 - `frontend/src/index.css`
 - `frontend/src/components/Sidebar.jsx`
-- `backend/src/app.js` (salvo para registrar tu router, con aviso previo)
+- `backend/src/app.js` (ya no hace falta tocarlo: los routers se registran solos)
 - Carpetas `backend/src/modules/<otro-modulo>/` y
   `frontend/src/modules/<otro-modulo>/`
 - `database/install/` (nunca se edita)
@@ -132,6 +143,53 @@ merge. No se hace push directo a `main`.
 
 > Los agentes OpenCode **no** ejecutan `git add`, `git commit` ni `git push`.
 > Esos comandos los hace la persona. Tampoco se usa `git add .`.
+
+## 3.1 Modelo de trabajo: cada integrante commitea, el responsable aprueba
+
+El responsable del repositorio (JavierCaceres43) **solo revisa y aprueba los PR
+en GitHub**. Cada integrante hace todo lo demás en su propia rama.
+
+### Configuración que hace el responsable UNA sola vez
+
+1. **Invitar a los integrantes como collaborators** en GitHub:
+   `Settings` → `Collaborators` → agregar usuario → permiso **Write**.
+   Sin esto no pueden hacer `push` de sus ramas.
+
+2. **Proteger la rama `main`**:
+   `Settings` → `Branches` → `Add branch ruleset` para `main`:
+   - Require a pull request before merging ✅
+   - Require approvals: **1** ✅
+   - Do not allow bypassing the above settings ✅
+
+   Así nadie hace push directo a `main` y todo PR necesita la aprobación del
+   responsable.
+
+3. **Asegurar que `main` ya contiene la estructura modular**: Sidebar con
+   `import.meta.glob`, los `menu.js` de cada módulo, el registro automático de
+   routers en backend y este documento.
+
+### Lo que hace cada integrante (sin excepciones)
+
+```bash
+git checkout main
+git pull origin main
+git checkout -b feature/<modulo>-<id-hallazgo>
+
+# Edita SOLO sus carpetas:
+#   backend/src/modules/<modulo>/
+#   frontend/src/modules/<modulo>/
+#   database/migrations/ y database/tests/ (si aplica)
+
+git add <solo-sus-archivos>
+git commit -m "feat(<modulo>): descripción corta"
+git push -u origin feature/<modulo>-<id-hallazgo>
+```
+
+Luego abre un PR a `main`. No hace merge. No toca `main`.
+
+### Lo que hace el responsable
+
+Solo entra a GitHub, revisa el PR y hace **Approve + Merge**.
 
 ---
 

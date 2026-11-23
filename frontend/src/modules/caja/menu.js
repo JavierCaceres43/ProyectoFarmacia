@@ -1,0 +1,11 @@
+export default {
+  grupo: 'Caja y tesorería',
+  icono: 'clipboard',
+  orden: 9,
+  items: [
+    { label: 'Abrir/cerrar caja', to: '/dashboard/caja/sesiones', permiso: 'CAJA_OPERAR' },
+    { label: 'Movimientos de caja', to: '/dashboard/caja/movimientos', permiso: 'CAJA_CONSULTAR' },
+    { label: 'Medios de pago', to: '/dashboard/caja/medios-pago', permiso: 'MEDIOS_PAGO_GESTIONAR' },
+    { label: 'Cuentas bancarias', to: '/dashboard/caja/cuentas-bancarias', permiso: 'MEDIOS_PAGO_GESTIONAR' },
+  ],
+}
