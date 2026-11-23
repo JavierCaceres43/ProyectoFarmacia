@@ -633,7 +633,7 @@ Reactivar categorías (`usp_Categoria_Habilitar`); mensaje claro cuando el tipo 
 - **Dónde:** `usp_Lote_Listar` (1737).
 - **Actual:** `disponible = cantidad - cantidad_reservada` para **todos** los lotes, sin mirar estado ni vencimiento.
 - **Problema:** un lote `Vencido` con 50 unidades muestra `disponible = 50`; contradice a `usp_Inventario_ConsultarExistencias`, que sí excluye `Bloqueado` y `Vencido`.
-- **Solución:** `disponible = CASE WHEN estado = 'Disponible' AND (fecha_vencimiento IS NULL OR fecha_vencimiento >= CAST(SYSDATETIME() AS DATE)) THEN cantidad - cantidad_reservada ELSE 0 END` y una columna `stock_no_vendible = cantidad - disponible`.
+- **Solución:** `disponible = CASE WHEN estado = 'Disponible' AND (fecha_vencimiento IS NULL OR fecha_vencimiento >= CAST(SYSDATETIME() AS DATE)) THEN cantidad - cantidad_reservada ELSE 0 END` y una columna final `stock_no_vendible = CASE WHEN estado IN ('Bloqueado','Vencido') OR fecha_vencimiento < CAST(SYSDATETIME() AS DATE) THEN cantidad ELSE 0 END` (igual criterio que `usp_Inventario_ConsultarExistencias`; las unidades reservadas de un lote vendible no cuentan como no vendibles).
 - **Aceptación:** lote vencido con 50 unidades → `disponible = 0`, `stock_no_vendible = 50`; coincide con `usp_Inventario_ConsultarExistencias`.
 
 **INV-04 · P1 · Desbloquear un lote sin motivo ni historial**
