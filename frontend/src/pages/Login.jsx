@@ -1,57 +1,65 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../services/AuthProvider.jsx'
 
 export default function Login() {
   const navigate = useNavigate()
-  const [usuario, setUsuario] = useState('')
+  const location = useLocation()
+  const { usuario, loading, login } = useAuth()
+  const rutaSolicitada = location.state?.from
+  const destino = rutaSolicitada?.pathname?.startsWith('/') && !rutaSolicitada.pathname.startsWith('//')
+    ? `${rutaSolicitada.pathname}${rutaSolicitada.search || ''}${rutaSolicitada.hash || ''}`
+    : '/dashboard'
+  const [nombreUsuario, setNombreUsuario] = useState('')
   const [contrasena, setContrasena] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleSubmit = (event) => {
+  if (loading) return <div className="login-page"><div className="login-card">Cargando sesión...</div></div>
+  if (usuario) return <Navigate to={usuario.debe_cambiar_clave ? '/dashboard/seguridad/cambiar-contrasena' : destino} replace />
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    // Todavía sin base de datos: cualquier credencial ingresa.
-    navigate('/dashboard')
+    setError('')
+    setEnviando(true)
+    try {
+      const sesion = await login(nombreUsuario, contrasena)
+      navigate(sesion.usuario.debe_cambiar_clave ? '/dashboard/seguridad/cambiar-contrasena' : destino, { replace: true })
+    } catch (err) {
+      setError(err.message || 'No se pudo iniciar sesión')
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
     <div className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="login-logo">
-<img src="/logo.png" alt="Farmacia" className="login-logo-img" />
+          <img src="/logo.png" alt="Farmacia" className="login-logo-img" />
         </div>
         <h2>Iniciar sesión</h2>
         <p className="login-sub">Sistema Farmacia</p>
 
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+
         <div className="form-group">
           <label htmlFor="usuario">Usuario</label>
-          <input
-            id="usuario"
-            type="text"
-            placeholder="Ingrese su usuario"
-            value={usuario}
-            onChange={(event) => setUsuario(event.target.value)}
-            autoComplete="username"
-          />
+          <input id="usuario" type="text" placeholder="Ingrese su usuario" value={nombreUsuario}
+            onChange={(event) => setNombreUsuario(event.target.value)} autoComplete="username" required maxLength={50} />
         </div>
 
         <div className="form-group">
           <label htmlFor="contrasena">Contraseña</label>
-          <input
-            id="contrasena"
-            type="password"
-            placeholder="Ingrese su contraseña"
-            value={contrasena}
-            onChange={(event) => setContrasena(event.target.value)}
-            autoComplete="current-password"
-          />
+          <input id="contrasena" type="password" placeholder="Ingrese su contraseña" value={contrasena}
+            onChange={(event) => setContrasena(event.target.value)} autoComplete="current-password" required maxLength={128} />
         </div>
 
-        <button type="submit" className="btn btn-primary btn-block">
-          Ingresar
+        <button type="submit" className="btn btn-primary btn-block" disabled={enviando}>
+          {enviando ? 'Ingresando...' : 'Ingresar'}
         </button>
 
-        <Link to="/" className="login-back">
-          Volver al inicio
-        </Link>
+        <Link to="/" className="login-back">Volver al inicio</Link>
       </form>
     </div>
   )
