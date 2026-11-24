@@ -1,13 +1,22 @@
-// Rutas del módulo "administracion".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'administracion/listado', element: <Listado /> },
-//   ]
-//
-// Mientras el módulo esté vacío se muestra "Módulo en construcción".
+import RequireAuth from '../../components/RequireAuth.jsx'
+import Historial from './pages/Historial.jsx'
+import Parametros from './pages/Parametros.jsx'
+import Respaldos from './pages/Respaldos.jsx'
+import './administracion.css'
 
-export default []
+const rutasAdministracion = [
+  {
+    path: 'administracion/historial',
+    element: <RequireAuth permiso="HISTORIAL_VER"><Historial /></RequireAuth>,
+  },
+  {
+    path: 'administracion/parametros',
+    element: <RequireAuth permiso="PARAMETROS_GESTIONAR"><Parametros /></RequireAuth>,
+  },
+  {
+    path: 'administracion/respaldos',
+    element: <RequireAuth permiso="RESPALDO_GENERAR"><Respaldos /></RequireAuth>,
+  },
+]
+
+export default rutasAdministracion

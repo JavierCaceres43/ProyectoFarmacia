@@ -1,13 +1,27 @@
-// Rutas del módulo "seguridad".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'seguridad/listado', element: <Listado /> },
-//   ]
-//
-// Mientras el módulo esté vacío se muestra "Módulo en construcción".
+import RequireAuth from '../../components/RequireAuth.jsx'
+import CambiarContrasena from './pages/CambiarContrasena.jsx'
+import DatosPersonales from './pages/DatosPersonales.jsx'
+import RolesPermisos from './pages/RolesPermisos.jsx'
+import Usuarios from './pages/Usuarios.jsx'
+import './seguridad.css'
 
-export default []
+const rutasSeguridad = [
+  {
+    path: 'seguridad/datos-personales',
+    element: <RequireAuth><DatosPersonales /></RequireAuth>,
+  },
+  {
+    path: 'seguridad/usuarios',
+    element: <RequireAuth permiso="USUARIOS_GESTIONAR"><Usuarios /></RequireAuth>,
+  },
+  {
+    path: 'seguridad/roles',
+    element: <RequireAuth permiso="ROLES_GESTIONAR"><RolesPermisos /></RequireAuth>,
+  },
+  {
+    path: 'seguridad/cambiar-contrasena',
+    element: <RequireAuth><CambiarContrasena /></RequireAuth>,
+  },
+]
+
+export default rutasSeguridad
