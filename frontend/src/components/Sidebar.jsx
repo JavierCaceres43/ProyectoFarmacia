@@ -1,9 +1,11 @@
 ﻿import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
+import { useAuth } from '../services/AuthProvider.jsx'
+
 const moduleMenus = import.meta.glob('../modules/*/menu.js', { eager: true })
 
-const menu = Object.values(moduleMenus)
+const menuBase = Object.values(moduleMenus)
   .map((mod) => mod.default)
   .filter(Boolean)
   .sort((a, b) => (a.orden ?? 99) - (b.orden ?? 99))
@@ -11,10 +13,9 @@ const menu = Object.values(moduleMenus)
     id: `modulo-${index}`,
     label: entry.grupo,
     icon: entry.icono ?? 'dot',
-    items: (entry.items ?? []).map((item) => ({
-      label: item.label,
-      to: item.to,
-    })),
+    to: entry.to,
+    permiso: entry.permiso,
+    items: entry.items ?? [],
   }))
 function GroupIcon({ name }) {
   const common = {
@@ -95,9 +96,15 @@ function SubArrow() {
 }
 
 export default function Sidebar({ onLogout }) {
+  const { usuario, tienePermiso } = useAuth()
   const [openId, setOpenId] = useState(null)
   const [manual, setManual] = useState(false)
+  const [saliendo, setSaliendo] = useState(false)
   const { pathname } = useLocation()
+  const menu = menuBase
+    .filter((group) => tienePermiso(group.permiso))
+    .map((group) => ({ ...group, items: group.items.filter((item) => tienePermiso(item.permiso)) }))
+    .filter((group) => group.to || group.items.length)
 
   const isItemActive = (to) =>
     pathname === to || pathname.startsWith(`${to}/`)
@@ -194,7 +201,10 @@ export default function Sidebar({ onLogout }) {
         })}
       </nav>
 
-      <button type="button" className="nav-salir" onClick={onLogout}>
+      <button type="button" className="nav-salir" onClick={async () => {
+        setSaliendo(true)
+        await onLogout()
+      }} disabled={saliendo}>
         <svg
           className="nav-icon"
           viewBox="0 0 24 24"
@@ -209,8 +219,15 @@ export default function Sidebar({ onLogout }) {
           <path d="m16 17 5-5-5-5" />
           <path d="M21 12H9" />
         </svg>
-        <span>Salir</span>
+        <span>{saliendo ? 'Saliendo...' : 'Salir'}</span>
       </button>
+
+      {usuario && (
+        <div className="sidebar-profile">
+          <strong>{usuario.nombre}</strong>
+          <span>{usuario.rol}</span>
+        </div>
+      )}
     </aside>
   )
 }

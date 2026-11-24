@@ -4,6 +4,7 @@ import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import ModulePlaceholder from './pages/ModulePlaceholder.jsx'
 import DashboardLayout from './layouts/DashboardLayout.jsx'
+import RequireAuth from './components/RequireAuth.jsx'
 import { moduleRoutes } from './modules/routes.js'
 
 function App() {
@@ -12,7 +13,7 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
 
-      <Route path="/dashboard" element={<DashboardLayout />}>
+      <Route path="/dashboard" element={<RequireAuth><DashboardLayout /></RequireAuth>}>
         <Route index element={<Dashboard />} />
 
         {/* Rutas registradas automáticamente por cada módulo */}
