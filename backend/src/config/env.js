@@ -18,11 +18,19 @@ export const env = {
     encrypt: process.env.DB_ENCRYPT === 'true',
     trustServerCertificate: process.env.DB_TRUST_SERVER_CERTIFICATE === 'true',
   },
-  defaultConsultaUserId: Number(process.env.DEFAULT_CONSULTA_USER_ID || 1),
+  sessionSecret: process.env.SESSION_SECRET || null,
+  sessionCookieName: process.env.SESSION_COOKIE_NAME || 'farmacia_session',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  processDb: {
+    user: process.env.DB_PROCESS_USER || '',
+    password: process.env.DB_PROCESS_PASSWORD || '',
+  },
 };
 
 export function validateEnv() {
   if (!env.db.server) throw new Error('DB_SERVER es obligatorio');
   if (!env.db.database) throw new Error('DB_NAME es obligatorio');
+  if (env.nodeEnv === 'production' && !env.sessionSecret) {
+    throw new Error('SESSION_SECRET es obligatorio en producción');
+  }
 }
