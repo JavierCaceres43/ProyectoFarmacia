@@ -17,14 +17,21 @@ La arquitectura React → Express → SQL Server ya está funcionando:
 - Backend: `backend/src/server.js`, puerto `3000`.
 - Pool de SQL Server: `backend/src/config/db.js` (autenticación SQL con `sa`).
 - Cliente HTTP del frontend: `frontend/src/services/api.js`.
+- **Autenticación real (PR #20):** JWT en cookie `httpOnly`, permisos desde SQL,
+  cambio forzado de clave y cierre por inactividad.
 - Endpoints de infraestructura:
-  - `GET /api/health`
-  - `GET /api/health/database`
-  - `GET /api/productos` (ejemplo en el módulo `catalogo`).
+  - `GET /api/health` (público)
+  - `GET /api/health/database` (público)
+  - `POST /api/auth/login` (público)
+  - `GET /api/productos` (ejemplo en `catalogo`, **requiere sesión**).
 - Base de datos: `FarmaciaMaman` en SQL Server local.
 
 El proyecto **no** está terminado. Cada módulo debe implementar sus propios
 endpoints y pantallas siguiendo el patrón que dejó `catalogo` como ejemplo.
+
+> ⚠️ **La API ya no es pública**: casi todas las rutas exigen sesión. Si tu
+> endpoint responde `SESSION_REQUIRED`, no es un bug: falta iniciar sesión.
+> Ver la sección **10.1** para la solución rápida.
 
 ---
 
@@ -399,11 +406,134 @@ URLs:
 
 - Backend health: http://localhost:3000/api/health
 - Backend BD: http://localhost:3000/api/health/database
-- Frontend: http://127.0.0.1:5173
-- Prueba de productos: http://127.0.0.1:5173/dashboard/catalogo/productos
+- Frontend: http://localhost:5173
+- Prueba de productos: http://localhost:5173/dashboard/catalogo/productos
+
+> Usa **`localhost`**, no `127.0.0.1`: Vite escucha en IPv6 `[::1]` y el
+> `127.0.0.1` puede dar error de conexión.
 
 Después de un `git pull` que cambie código del backend, reinicia el backend. El
 frontend con Vite se recarga automáticamente.
+
+---
+
+## 8.1 🚨 SOLUCIÓN RÁPIDA: "No hay una sesión activa" / `SESSION_REQUIRED`
+
+> **Esta sección es para que OpenCode la encuentre y responda de inmediato.**
+> Si un integrante dice que su endpoint responde
+> `{"ok":false,"error":{"codigo":"SESSION_REQUIRED",...}}` o `401`, **no es un
+> bug**: la API ahora exige login (PR #20). La solución es iniciar sesión.
+
+### Diagnóstico rápido
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `SESSION_REQUIRED` en cualquier ruta | No hay cookie de sesión | Hacer login (abajo) |
+| `PASSWORD_CHANGE_REQUIRED` | La clave inicial debe cambiarse | Cambiar clave (abajo) |
+| `ACCOUNT_LOCKED` | 3 intentos fallidos bloquearon la cuenta | Esperar ~15 min (reloj de SQL) o desbloquear con SQL |
+| `Expected property name or '}' in JSON` | PowerShell 5.1 come las comillas de `curl` | Usar el script `login.ps1` o `--data @archivo` |
+| `too many arguments` en `usp_Usuario_CambiarContrasena` | Falta aplicar la migración `011` | Correr `rebuild.ps1 -Force -ConPrueba` |
+| `403 FORBIDDEN` | El usuario no tiene el permiso | Revisar `RolesPermisos` en el dashboard |
+
+### Forma MÁS RÁPIDA: script `backend/scripts/login.ps1`
+
+```powershell
+cd C:\Users\shirley\Desktop\ProyFarmacia\backend
+.\scripts\login.ps1 -Usuario admin -Contrasena "TuClave"
+```
+
+El script:
+- evita el problema de comillas de PowerShell (escribe JSON con UTF-8 sin BOM),
+- guarda la cookie en `backend/cookies.txt`,
+- consulta `/api/productos` al final para confirmar que la sesión funciona,
+- borra los JSON temporales solo,
+- no guarda contraseñas en archivos.
+
+Si además hay que cambiar la clave:
+
+```powershell
+.\scripts\login.ps1 -Usuario admin -Contrasena "TuClave" `
+  -CambiarClave -Nueva "OtraClaveSegura123"
+```
+
+### Configuración inicial (una sola vez)
+
+La base se siembra con `admin` y el texto
+`REEMPLAZAR_POR_HASH_GENERADO_POR_LA_APLICACION`. Hay que ponerle una clave real:
+
+```powershell
+cd C:\Users\shirley\Desktop\ProyFarmacia\backend
+$env:ADMIN_PASSWORD="MiClave12345"
+node scripts\crear-admin.js
+```
+
+> La clave debe tener entre 8 y 128 caracteres. Usa solo ASCII (sin tildes/ñ).
+> El script pone `debe_cambiar_clave = 1`, así que el primer login exigirá cambio.
+
+### Login manual (sin script) — ojo con PowerShell
+
+En PowerShell 5.1 **no** escribas:
+```powershell
+curl.exe -d '{"usuario":"admin",...}'   # ❌ pierde las comillas
+```
+
+Usa un archivo JSON:
+
+```powershell
+$json = '{"usuario":"admin","contrasena":"MiClave12345"}'
+[System.IO.File]::WriteAllText("$PWD\login.json", $json, [System.Text.UTF8Encoding]::new($false))
+curl.exe -c cookies.txt -s -X POST http://localhost:3000/api/auth/login `
+  -H "Content-Type: application/json" --data "@login.json"
+```
+
+O el stop-parsing de PowerShell:
+
+```powershell
+curl.exe --% -c cookies.txt -s -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d "{\"usuario\":\"admin\",\"contrasena\":\"MiClave12345\"}"
+```
+
+### Rutas públicas (NO necesitan sesión)
+
+```
+/api/health
+/api/health/database
+/api/auth/login
+/api/auth/logout
+```
+
+Todo lo demás (`/api/productos`, `/api/seguridad/*`, `/api/administracion/*`,
+los módulos de cada responsable) **requiere sesión** y permiso.
+
+### Verificar que la sesión funciona
+
+```powershell
+curl.exe -b cookies.txt -s http://localhost:3000/api/productos
+```
+
+Debe responder `{"ok":true,"data":[...]}`. Si la base está limpia, `data: []`
+es correcto.
+
+### Para endpoints nuevos de tu módulo
+
+1. El navegador ya envía la cookie (`api.js` usa `credentials: 'include'`).
+   Usa siempre `apiFetch` de `frontend/src/services/api.js`, nunca `fetch` suelto.
+2. El backend ya recibe `req.user` con `id_usuario`, `rol` y `permisos`.
+   **Nunca** tomes `id_usuario` del body: inyéctalo desde `req.user`.
+3. Protege la ruta con `requirePermission('TU_PERMISO')` si aplica.
+
+### Nota sobre el desfase de hora de SQL Server
+
+Se detectó que el reloj de SQL Server local estaba **4 horas atrasado** frente al
+sistema. Eso afecta `usp_Usuario_RegistrarIngreso` (bloqueos por intentos
+fallidos), vencimientos de lotes y campañas. Si un bloqueo no se libera cuando
+debería, verifica con:
+
+```powershell
+sqlcmd.exe -S localhost -U sa -P <tu-clave> -C -d FarmaciaMaman -Q "SELECT GETDATE() AS hora_sql;"
+```
+
+y compáralo con la hora del sistema. No cambies reglas de negocio por esto:
+solo reporta el hallazgo.
 
 ---
 
@@ -424,6 +554,10 @@ Cuando uses OpenCode dentro de este repositorio:
 10. No subas `.env` ni contraseñas al repositorio.
 11. No des por terminado un hallazgo hasta que pase contra un SQL Server real.
 12. Si algo de `AGENTS.md` contradice el código, gana el código: anótalo en el PR.
+13. **Si reportan `SESSION_REQUIRED`, `401`, `PASSWORD_CHANGE_REQUIRED` o un error
+    de JSON en `curl` de PowerShell, lee la sección 8.1 primero** y da la solución
+    rápida (`scripts/login.ps1`). No propongas cambiar el middleware ni quitar la
+    autenticación: esas rutas son públicas por diseño.
 
 ---
 
