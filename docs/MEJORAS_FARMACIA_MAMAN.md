@@ -919,7 +919,19 @@ Tipo de cambio y diferencia cambiaria; anticipos de clientes y a proveedores; no
 
 ---
 
-## 8. Decisiones de negocio pendientes
+## 8. Decisiones de negocio — CERRADAS (25/11/2026)
+
+> ✅ **Estado: CERRADAS.** El owner (`@JavierCaceres43`) aprobó D-01 a D-10 y
+> sus aclaraciones. La fuente de verdad es **`docs/DECISIONES_NEGOCIO.md`**.
+> La tabla original se conserva abajo solo como referencia histórica.
+>
+> Resumen: fraccionamiento con unidad base (sin media tableta); **sin campos ni
+> integración SIAT**; receta Opción A con libro físico en paralelo; crédito solo
+> institucional con bloqueo por mora; promociones solo OTC con descuentos por
+> parámetro; autoaprobación solo de Administradora hasta Bs 200 mediante permiso
+> `AJUSTES_APROBAR` (sin rol Owner); atributos farmacológicos y solicitudes de
+> compra; prohibido editar ventas cerradas; 1 sucursal con USD solo como medio de
+> pago; ficha de cliente dual.
 
 Preguntar a la administración (la dueña de la farmacia) y registrar la respuesta en este documento:
 
