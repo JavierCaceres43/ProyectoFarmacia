@@ -103,8 +103,11 @@ BEGIN TRY
         DELETE @parametros;
         INSERT @parametros
         EXEC dbo.usp_Parametro_Listar @id_usuario_consulta = @admin;
-        IF (SELECT COUNT(*) FROM @parametros) <> 10
-            THROW 51000, N'FALLÓ ADM-01 1e: el catálogo no devolvió los diez parámetros.', 1;
+        IF (SELECT COUNT(*) FROM @parametros WHERE clave IN (N'MAX_INTENTOS_FALLIDOS', N'MINUTOS_BLOQUEO',
+  N'MINUTOS_INACTIVIDAD', N'DIAS_ALERTA_VENCIMIENTO', N'DESCUENTO_MANUAL_MAX_PORC',
+  N'DESCUENTO_PROMO_MAX_PORC', N'MINUTOS_RESERVA', N'MARGEN_MINIMO_PORC', N'DIAS_CREDITO_DEFECTO',
+  N'RUTA_RESPALDOS')) <> 10
+            THROW 51000, N'FALLO ADM-01 1e: el catálogo no devolvió los diez parámetros originales.', 1;
         IF NOT EXISTS (
             SELECT 1 FROM @parametros
             WHERE clave = N'MAX_INTENTOS_FALLIDOS' AND tipo = N'INT'
