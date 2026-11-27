@@ -15,7 +15,9 @@ Si algo en este documento contradice al código, gana el código (regla 10 de
 La arquitectura React → Express → SQL Server ya está funcionando:
 
 - Backend: `backend/src/server.js`, puerto `3000`.
-- Pool de SQL Server: `backend/src/config/db.js` (autenticación SQL con `sa`).
+- Pool de SQL Server: `backend/src/config/db.js`. La aplicación se conecta con
+  **`farmacia_app`** (cuenta limitada del rol `rol_farmacia_app`, tras aplicar el
+  script 08), **no con `sa`**. `DB_PROCESS_USER` queda para procesos/respaldos.
 - Cliente HTTP del frontend: `frontend/src/services/api.js`.
 - **Autenticación real (PR #20):** JWT en cookie `httpOnly`, permisos desde SQL,
   cambio forzado de clave y cierre por inactividad.
@@ -31,7 +33,22 @@ endpoints y pantallas siguiendo el patrón que dejó `catalogo` como ejemplo.
 
 > ⚠️ **La API ya no es pública**: casi todas las rutas exigen sesión. Si tu
 > endpoint responde `SESSION_REQUIRED`, no es un bug: falta iniciar sesión.
-> Ver la sección **10.1** para la solución rápida.
+> Ver la sección **8.1** para la solución rápida.
+
+### Usuario `admin` de desarrollo (NO es un usuario de producción)
+
+Durante el desarrollo **todo el equipo entra con el mismo usuario web `admin`**.
+Es una cuenta de **revisión de la interfaz**, no un usuario real de la farmacia:
+
+- Contraseña acordada por el equipo (configurada con `@forzar_cambio = 0`).
+- Todos comparten `id_usuario = 1`, por eso el `HistorialActividad` mostrará las
+  acciones de prueba como hechas por «Administradora». **Está bien en desarrollo**:
+  no es auditoría real.
+- **No se crean más usuarios ahora.** Los usuarios reales, con permisos por
+  módulo y claves individuales, se crearán cuando el sistema pase a producción.
+- No confundir: `admin` es del **login web**; `farmacia_app` / `farmacia_procesos`
+  son cuentas de **SQL Server** y viven solo en `backend/.env`.
+- Usa `backend/scripts/login.ps1` si OpenCode se traba con el JSON de PowerShell.
 
 ---
 
