@@ -99,10 +99,11 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
-| `usp_Proveedor_Registrar` | `@nombre NVARCHAR(120), @nit NVARCHAR(20), @id_usuario INT` | PROVEEDORES_GESTIONAR | no | no | 50001, 50003 | 1142 |
-| `usp_Proveedor_Modificar` | `@id_proveedor INT, @nombre NVARCHAR(120), @nit NVARCHAR(20), @id_usuario INT` | PROVEEDORES_GESTIONAR | no | no | 50001, 50003 | 1151 |
+| `usp_Proveedor_Registrar` | `@nombre NVARCHAR(120), @nit NVARCHAR(20), @id_usuario INT, @contacto NVARCHAR(100) = NULL, @telefono NVARCHAR(30) = NULL, @correo NVARCHAR(100) = NULL, @direccion NVARCHAR(200) = NULL, @dias_credito INT = NULL` | PROVEEDORES_GESTIONAR | sí | sí | 50001, 50003 | 1142 |
+| `usp_Proveedor_Modificar` | `@id_proveedor INT, @nombre NVARCHAR(120), @nit NVARCHAR(20), @id_usuario INT, @contacto NVARCHAR(100) = NULL, @telefono NVARCHAR(30) = NULL, @correo NVARCHAR(100) = NULL, @direccion NVARCHAR(200) = NULL, @dias_credito INT = NULL` | PROVEEDORES_GESTIONAR | sí | sí | 50001, 50003 | 1151 |
 | `usp_Proveedor_Deshabilitar` | `@id_proveedor INT, @id_usuario INT` | PROVEEDORES_GESTIONAR | no | no | 50001, 50003 | 1160 |
-| `usp_Proveedor_Listar` | `@solo_habilitados BIT = 1, @id_usuario_consulta INT` | COMPRAS_CONSULTAR, PROVEEDORES_GESTIONAR | no | no | 50003 | 1168 |
+| `usp_Proveedor_Habilitar` | `@id_proveedor INT, @id_usuario INT` | PROVEEDORES_GESTIONAR | sí | sí | 50001, 50003 | — |
+| `usp_Proveedor_Listar` | `@solo_habilitados BIT = 1, @id_usuario_consulta INT, @texto NVARCHAR(120) = NULL, @pagina INT = 1, @tamano INT = 20` | COMPRAS_CONSULTAR, PROVEEDORES_GESTIONAR | no | no | 50001, 50003 | 1168 |
 | `usp_Proveedor_ConsultarSaldo` | `@id_proveedor INT, @id_usuario_consulta INT` | COMPRAS_CONSULTAR, PROVEEDORES_GESTIONAR | no | no | 50003 | 1172 |
 | `usp_Cliente_Registrar` | `@nombre NVARCHAR(120), @documento NVARCHAR(20), @limite_credito DECIMAL(12,2) = 0, @id_usuario INT` | CLIENTES_GESTIONAR | no | no | 50001, 50003 | 1184 |
 | `usp_Cliente_Modificar` | `@id_cliente INT, @nombre NVARCHAR(120), @documento NVARCHAR(20), @limite_credito DECIMAL(12,2), @id_usuario INT` | CLIENTES_GESTIONAR | no | no | 50001, 50003 | 1194 |
