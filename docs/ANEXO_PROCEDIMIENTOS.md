@@ -74,6 +74,7 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 | `usp_Categoria_Registrar` | `@nombre NVARCHAR(80), @id_usuario INT` | PRODUCTOS_GESTIONAR | no | no | 50001, 50003 | 979 |
 | `usp_Categoria_Modificar` | `@id_categoria INT, @nombre NVARCHAR(80), @id_usuario INT` | PRODUCTOS_GESTIONAR | no | no | 50001, 50003 | 988 |
 | `usp_Categoria_Deshabilitar` | `@id_categoria INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | no | no | 50001, 50003 | 997 |
+| `usp_Categoria_Habilitar` | `@id_categoria INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | sí | sí | 50001, 50003 | — |
 | `usp_Categoria_Listar` | `@solo_habilitadas BIT = 1, @id_usuario_consulta INT` | PRODUCTOS_CONSULTAR | no | no | 50003 | 1005 |
 | `usp_Producto_Registrar` | `@nombre NVARCHAR(150), @marca NVARCHAR(100), @presentacion NVARCHAR(100), @precio_costo DECIMAL(12,4), @precio_venta DECIMAL(12,2), @controla_lote BIT, @stock_minimo INT, @id_categoria INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | sí | no | 50001, 50003 | 1010 |
 | `usp_Producto_Modificar` | `@id_producto INT, @nombre NVARCHAR(150), @marca NVARCHAR(100), @presentacion NVARCHAR(100), @precio_costo DECIMAL(12,4), @precio_venta DECIMAL(12,2), @controla_lote BIT, @stock_minimo INT, @id_categoria INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | sí | no | 50001, 50003 | 1027 |
