@@ -25,6 +25,7 @@ export const env = {
     user: process.env.DB_PROCESS_USER || '',
     password: process.env.DB_PROCESS_PASSWORD || '',
   },
+  adminPassword: process.env.ADMIN_PASSWORD || '',
 };
 
 export function validateEnv() {
