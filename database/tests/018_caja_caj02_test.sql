@@ -281,9 +281,12 @@ BEGIN TRY
         IF NOT EXISTS (SELECT 1 FROM dbo.MovimientoCaja WHERE id_sesion=@ses AND concepto LIKE N'Gasto:%CAJ02%' AND estado=N'Activo')
             THROW 51000, N'FALLO CAJ-02 12b: Gasto no creo movimiento compatible.', 1;
 
-        -- CostoAdicional Propio requiere mercaderia en compra; crear detalle minimo
-        SET @producto = (SELECT TOP 1 id_producto FROM dbo.Producto WHERE estado=N'Habilitado' ORDER BY id_producto);
-        IF @producto IS NULL THROW 51000, N'FALLO CAJ-02 12d: falta producto habilitado.', 1;
+        -- CostoAdicional Propio requiere mercaderia en compra; crear detalle minimo propio de la prueba
+        DECLARE @cat_caj02 INT = (SELECT TOP 1 id_categoria FROM dbo.Categoria WHERE estado=N'Habilitada' ORDER BY id_categoria);
+        IF @cat_caj02 IS NULL BEGIN INSERT dbo.Categoria(nombre,estado) VALUES(N'CAJ02CAT',N'Habilitada'); SET @cat_caj02=SCOPE_IDENTITY(); END;
+        INSERT dbo.Producto(nombre,marca,presentacion,precio_costo,precio_venta,controla_lote,stock_minimo,estado,id_categoria,es_fraccionable,tipo_dispensacion,cadena_frio,es_medicamento)
+        VALUES (N'CAJ02PROD',N'M',N'U',1,2,0,0,N'Habilitado',@cat_caj02,0,N'OTC',0,0);
+        SET @producto = SCOPE_IDENTITY();
         INSERT dbo.DetalleCompra(id_compra,id_producto,cantidad,costo_unitario,destino,costo_ajustado)
         VALUES (@compra, @producto, 1, 100, N'Mercaderia', 100);
         EXEC dbo.usp_CostoAdicional_Registrar @id_compra=@compra, @tipo=N'CAJ02 flete', @importe=3, @fecha=@fecha_caj02, @id_usuario=@admin, @cobrado_por=N'Propio', @id_proveedor=NULL, @id_medio=@medio_efectivo, @id_sesion=@ses, @respaldo=N'CAJ02';
