@@ -456,19 +456,53 @@ Si además hay que cambiar la clave:
   -CambiarClave -Nueva "OtraClaveSegura123"
 ```
 
-### Configuración inicial (una sola vez)
+### Configuración inicial (automática)
 
 La base se siembra con `admin` y el texto
-`REEMPLAZAR_POR_HASH_GENERADO_POR_LA_APLICACION`. Hay que ponerle una clave real:
+`REEMPLAZAR_POR_HASH_GENERADO_POR_LA_APLICACION`. **No hay que ejecutar nada manual:**
 
+1. Pon `ADMIN_PASSWORD=<clave-acordada>` en tu `backend/.env`.
+2. Arranca el backend (`npm run dev`).
+3. Si el admin tiene la contraseña pendiente, el backend la fija solo y deja
+   `debe_cambiar_clave = 0`. Es **idempotente**: si ya está configurada, no hace nada.
+
+Así la clave sobrevive a cualquier `rebuild.ps1 -Force`: tras reconstruir, basta
+con arrancar el backend. Los compañeros **no crean usuarios ni contraseñas nuevas**.
+
+Si prefieres hacerlo manual, el script sigue disponible:
 ```powershell
 cd C:\Users\shirley\Desktop\ProyFarmacia\backend
 $env:ADMIN_PASSWORD="MiClave12345"
 node scripts\crear-admin.js
 ```
-
 > La clave debe tener entre 8 y 128 caracteres. Usa solo ASCII (sin tildes/ñ).
-> El script pone `debe_cambiar_clave = 1`, así que el primer login exigirá cambio.
+
+### Acceso rápido desde el navegador (solo desarrollo)
+
+Pon `VITE_DEV_ADMIN_PASSWORD=<clave-acordada>` en tu `frontend/.env`. Aparece un
+botón **«Entrar como admin (desarrollo)»** que inicia sesión con un clic, sin
+escribir usuario ni contraseña. El botón **no existe en producción**
+(`import.meta.env.DEV`).
+
+> `ADMIN_PASSWORD` y `VITE_DEV_ADMIN_PASSWORD` van solo en `.env` locales
+> (ignorados por Git). No son la contraseña de SQL Server (`farmacia_app`).
+
+#### ⚠️ Después de un `rebuild.ps1 -Force` hay que reaplicar el script 08
+
+`rebuild.ps1` borra la base y la recrea, por lo que **también se borran** los roles
+`rol_farmacia_app` / `rol_farmacia_procesos`, sus membresías y los usuarios de BD
+`farmacia_app` / `farmacia_procesos` (los *logins* de servidor sí sobreviven).
+Tras cada rebuild, ejecuta **una vez**:
+
+```powershell
+cd C:\Users\shirley\Desktop\ProyFarmacia
+sqlcmd.exe -S localhost -E -C -d FarmaciaMaman -i database\install\08_seguridad_roles_sql.sql -b
+sqlcmd.exe -S localhost -E -C -d FarmaciaMaman -Q "IF NOT EXISTS(SELECT 1 FROM sys.database_principals WHERE name=N'farmacia_app') CREATE USER farmacia_app FOR LOGIN farmacia_app; IF NOT EXISTS(SELECT 1 FROM sys.database_principals WHERE name=N'farmacia_procesos') CREATE USER farmacia_procesos FOR LOGIN farmacia_procesos; ALTER ROLE rol_farmacia_app ADD MEMBER farmacia_app; ALTER ROLE rol_farmacia_procesos ADD MEMBER farmacia_procesos;" -b
+```
+
+Luego arranca el backend: el auto-bootstrap configura la clave del admin solo.
+(Esto es temporal: lo ideal sería que `rebuild.ps1` aplicara el 08 automáticamente,
+pero ese script es compartido y no se modifica sin coordinación.)
 
 ### Login manual (sin script) — ojo con PowerShell
 
