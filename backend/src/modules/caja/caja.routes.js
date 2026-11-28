@@ -3,6 +3,7 @@ import {
   getCajas, postCaja, putCaja, postDeshabilitarCaja, postHabilitarCaja, deleteCaja,
   getSesionActual, postAbrirSesion, postCerrarSesion, postCerrarSesionForzado,
   postMovimiento, getMovimientos, putMovimiento, postAnularMovimiento,
+  getSaldoSugerido, getAlertasSesionesAbiertas, getSesionesCerradas, getResumenMedios, getComprobanteSesion,
 } from './caja.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -19,8 +20,8 @@ router.get('/caja/sesion-actual', requirePermission('CAJA_OPERAR', 'CAJA_CONSULT
 router.post('/caja/sesiones/abrir', requirePermission('CAJA_OPERAR'), postAbrirSesion);
 router.post('/caja/sesiones/:id/cerrar', requirePermission('CAJA_OPERAR'), postCerrarSesion);
 router.post('/caja/sesiones/:id/cerrar-forzado', requirePermission('CAJA_GESTIONAR'), postCerrarSesionForzado);
-router.get('/caja/sesiones/saldo-sugerido', requirePermission('CAJA_OPERAR'), getSaldoInicialSugerido);
-router.get('/caja/sesiones/alertas-abiertas', requirePermission('CAJA_OPERAR', 'CAJA_GESTIONAR'), getAlertasSesiones);
+router.get('/caja/sesiones/saldo-sugerido', requirePermission('CAJA_OPERAR'), getSaldoSugerido);
+router.get('/caja/sesiones/alertas-abiertas', requirePermission('CAJA_OPERAR', 'CAJA_GESTIONAR'), getAlertasSesionesAbiertas);
 router.get('/caja/sesiones/cerradas', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getSesionesCerradas);
 router.get('/caja/sesiones/:id/resumen-medios', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getResumenMedios);
 router.get('/caja/sesiones/:id/comprobante', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getComprobanteSesion);

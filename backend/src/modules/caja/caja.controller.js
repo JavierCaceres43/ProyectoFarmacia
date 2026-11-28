@@ -178,7 +178,7 @@ export async function postAnularMovimiento(req, res, next) {
 }
 
 
-export async function getSaldoInicialSugerido(req, res, next) {
+export async function getSaldoSugerido(req, res, next) {
   try {
     const idCaja = validarId(req.query?.id_caja, 'id de caja');
     const data = await obtenerSaldoInicialSugerido({ idCaja, user: req.user });
@@ -194,7 +194,7 @@ export async function getResumenMedios(req, res, next) {
   } catch (err) { next(err); }
 }
 
-export async function getAlertasSesiones(req, res, next) {
+export async function getAlertasSesionesAbiertas(req, res, next) {
   try {
     const data = await listarAlertasSesionesAbiertas({ user: req.user });
     res.json({ ok: true, data });
