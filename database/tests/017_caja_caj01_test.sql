@@ -10,7 +10,7 @@
         nombre recortado.
      3. Registrar como Personal de atencion -> 50003.
      4. Registrar con nombre vacio/solo espacios -> 50001.
-     5. Registrar duplicado -> 50001; el estado de la caja no cambia.
+     5. Registrar duplicado -> 50001 con su mensaje.
      6. Listar como admin y como cajero (CAJA_OPERAR): devuelve la caja
         con sesion_abierta = 0.
      7. Listar con un rol sin permisos -> 50003.
