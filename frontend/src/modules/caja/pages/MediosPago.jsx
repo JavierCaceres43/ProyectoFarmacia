@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import ConfirmDialog from '../components/ConfirmTesoreria.jsx';
 import { mediosPagoApi } from "../services/mediosPagoApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
