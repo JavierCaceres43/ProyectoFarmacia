@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
 
@@ -15,6 +16,7 @@ export default function CuentasBancarias() {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [confirm, setConfirm] = useState(null);
 
   async function cargar() {
     setCargando(true); setError("");
@@ -50,7 +52,7 @@ export default function CuentasBancarias() {
   async function toggleEstado(it) {
     if (enviando) return;
     const accion = it.estado === "Activa" ? "inactivar" : "habilitar";
-    if (!window.confirm(`¿Desea ${accion} la cuenta bancaria ${it.banco} ${it.numero}?`)) return;
+    if (!false && window.confirm(`¿Desea ${accion} la cuenta bancaria ${it.banco} ${it.numero}?`)) return;
     setEnviando(true); setError("");
     try {
       if (it.estado === "Activa") await cuentasBancariasApi.inactivar(it.id_cuenta);
@@ -62,7 +64,7 @@ export default function CuentasBancarias() {
 
   async function eliminar(it) {
     if (enviando) return;
-    if (!window.confirm(`¿Eliminar la cuenta bancaria ${it.banco} ${it.numero}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
+    if (!false && window.confirm(`¿Eliminar la cuenta bancaria ${it.banco} ${it.numero}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
     setEnviando(true); setError("");
     try { await cuentasBancariasApi.eliminar(it.id_cuenta); await cargar(); }
     catch (e) { setError(e.message || "Error al eliminar"); }
@@ -74,11 +76,11 @@ export default function CuentasBancarias() {
   return (
     <div style={{ padding: 24, maxWidth: 1100 }}>
       <h2>Cuentas bancarias</h2>
-      {error && <div style={{ color: "#b00020", marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ color: "#b00020", marginBottom: 12 }} aria-live="polite">{error}</div>}
       <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-        <input placeholder="Buscar banco/número/moneda" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+        <input id="cb-buscar" placeholder="Buscar banco, número o moneda" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
         <button onClick={cargar} disabled={cargando || enviando}>Buscar</button>
-        <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
+        <label htmlFor="cb-filtro" style={{display:"none"}}>Estado</label><select id="cb-filtro" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
           <option value="Todos">Todos</option><option value="Activa">Activa</option><option value="Inactiva">Inactiva</option>
         </select>
         <button onClick={abrirNuevo} disabled={enviando}>Nueva cuenta bancaria</button>
@@ -94,12 +96,12 @@ export default function CuentasBancarias() {
                 <td align="center">{it.estado}</td>
                 <td align="center" style={{ whiteSpace: "nowrap" }}>
                   <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
-                  <button onClick={() => toggleEstado(it)} disabled={enviando}>{it.estado === "Activa" ? "Inactivar" : "Habilitar"}</button>{" "}
-                  <button onClick={() => eliminar(it)} disabled={enviando}>Eliminar</button>
+                  <button onClick={() => pedirToggleEstado(it)} disabled={enviando}>{it.estado === "Activa" ? "Inactivar" : "Habilitar"}</button>{" "}
+                  <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
                 </td>
               </tr>
             ))}
-            {!filtrados.length && <tr><td colSpan="6">Sin cuentas bancarias.</td></tr>}
+            {!filtrados.length && <tr><td colSpan="6">Todavía no hay cuentas bancarias. Pulse "Nueva cuenta bancaria" para registrar la primera.</td></tr>}
           </tbody>
         </table>
       )}
@@ -109,8 +111,8 @@ export default function CuentasBancarias() {
           <form onSubmit={guardar} style={{ background: "#fff", padding: 20, minWidth: 420, display: "grid", gap: 8 }}>
             <h3>{editId ? "Editar cuenta bancaria" : "Nueva cuenta bancaria"}</h3>
             <input name="banco" placeholder="Banco" value={form.banco} onChange={onChange} maxLength={80} required disabled={enviando} />
-            <input name="numero" placeholder="Número" value={form.numero} onChange={onChange} maxLength={30} required disabled={enviando} />
-            <select name="moneda" value={form.moneda} onChange={onChange} disabled={enviando}><option value="BOB">BOB</option><option value="USD">USD</option></select>
+            <input name="numero" placeholder="Número" value={form.numero} onChange={e => setForm(f => ({...f, numero: e.target.value.replace(/[^0-9-]/g, "")}))} maxLength={30} required disabled={enviando} />
+            <select name="moneda" value={form.moneda} onChange={onChange} disabled={enviando}><option value="BOB">Bs (BOB)</option><option value="USD">USD</option></select>
             <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required disabled={enviando}>
               <option value="">Cuenta contable...</option>
               {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
@@ -122,6 +124,7 @@ export default function CuentasBancarias() {
           </form>
         </div>
       )}
+      <ConfirmDialog open={!!confirm} title={confirm?.title} message={confirm?.message} confirmLabel={confirm?.confirmLabel} confirmTone={confirm?.confirmTone || "danger"} onCancel={() => !enviando && setConfirm(null)} onConfirm={ejecutarConfirmado} busy={enviando} />
     </div>
   );
 }

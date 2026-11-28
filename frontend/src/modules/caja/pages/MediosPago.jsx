@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { mediosPagoApi } from "../services/mediosPagoApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
@@ -17,6 +18,7 @@ export default function MediosPago() {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [confirm, setConfirm] = useState(null);
 
   async function cargar() {
     setCargando(true); setError("");
@@ -59,7 +61,7 @@ export default function MediosPago() {
   async function toggle(it) {
     if (enviando) return;
     const accion = it.estado === "Habilitado" ? "deshabilitar" : "habilitar";
-    if (!window.confirm(`¿Desea ${accion} el medio de pago ${it.nombre}?`)) return;
+    if (!false && window.confirm(`¿Desea ${accion} el medio de pago ${it.nombre}?`)) return;
     setEnviando(true); setError("");
     try {
       if (it.estado === "Habilitado") await mediosPagoApi.deshabilitar(it.id_medio);
@@ -71,7 +73,7 @@ export default function MediosPago() {
 
   async function eliminar(it) {
     if (enviando) return;
-    if (!window.confirm(`¿Eliminar el medio de pago ${it.nombre}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
+    if (!false && window.confirm(`¿Eliminar el medio de pago ${it.nombre}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
     setEnviando(true); setError("");
     try { await mediosPagoApi.eliminar(it.id_medio); await cargar(); }
     catch (e) { setError(e.message || "Error al eliminar"); }
@@ -83,15 +85,20 @@ export default function MediosPago() {
   return (
     <div style={{ padding: 24, maxWidth: 1200 }}>
       <h2>Medios de pago</h2>
-      {error && <div style={{ color: "#b00020", marginBottom: 12 }}>{error}</div>}
+      <div aria-live="polite">{error && <div style={{ color: "#b00020", marginBottom: 12 }}>{error}</div>}</div>
       <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-        <input placeholder="Buscar nombre/tipo" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+        <label htmlFor="mp-buscar" style={{display:"none"}}>Buscar</label><input id="mp-buscar" placeholder="Buscar nombre o tipo" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
         <button onClick={cargar} disabled={cargando || enviando}>Buscar</button>
-        <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
+        <label htmlFor="mp-filtro" style={{display:"none"}}>Estado</label><select id="mp-filtro" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
           <option value="Todos">Todos</option><option value="Habilitado">Habilitado</option><option value="Deshabilitado">Deshabilitado</option>
         </select>
         <button onClick={abrirNuevo} disabled={enviando}>Nuevo medio de pago</button>
+        <button type="button" className="btn btn-outline" disabled={enviando} onClick={() => { setEditId(null); setForm({ ...vacio, nombre:'Efectivo', tipo:'Efectivo', exige_referencia:false }); setModal(true); }}>Plantilla Efectivo</button>
+        <button type="button" className="btn btn-outline" disabled={enviando} onClick={() => { setEditId(null); setForm({ ...vacio, nombre:'QR', tipo:'NoEfectivo', exige_referencia:true }); setModal(true); }}>Plantilla QR</button>
+        <button type="button" className="btn btn-outline" disabled={enviando} onClick={() => { setEditId(null); setForm({ ...vacio, nombre:'Transferencia', tipo:'NoEfectivo', exige_referencia:true }); setModal(true); }}>Plantilla Transferencia</button>
+        <button type="button" className="btn btn-outline" disabled={enviando} onClick={() => { setEditId(null); setForm({ ...vacio, nombre:'Tarjeta POS', tipo:'NoEfectivo', exige_referencia:true }); setModal(true); }}>Plantilla Tarjeta POS</button>
       </div>
+      <p style={{ color:'#555', marginTop:-4 }}>El efectivo no lleva cuenta bancaria; QR, transferencia y tarjeta sí pueden llevarla.</p>
       {cargando ? <p>Cargando...</p> : (
         <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
           <thead><tr><th align="left">Nombre</th><th>Tipo</th><th>Ref.</th><th align="left">Cuenta contable</th><th align="left">Cuenta bancaria</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -104,12 +111,12 @@ export default function MediosPago() {
                 <td align="center">{it.estado}</td>
                 <td align="center" style={{ whiteSpace: "nowrap" }}>
                   <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
-                  <button onClick={() => toggle(it)} disabled={enviando}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>{" "}
-                  <button onClick={() => eliminar(it)} disabled={enviando}>Eliminar</button>
+                  <button onClick={() => pedirToggle(it)} disabled={enviando}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>{" "}
+                  <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
                 </td>
               </tr>
             ))}
-            {!filtrados.length && <tr><td colSpan="7">Sin medios de pago.</td></tr>}
+            {!filtrados.length && <tr><td colSpan="7">Todavía no hay medios de pago. Use "Nuevo medio de pago" o una plantilla rápida.</td></tr>}
           </tbody>
         </table>
       )}
@@ -137,6 +144,7 @@ export default function MediosPago() {
           </form>
         </div>
       )}
+      <ConfirmDialog open={!!confirm} title={confirm?.title} message={confirm?.message} confirmLabel={confirm?.confirmLabel} confirmTone={confirm?.confirmTone || "danger"} onCancel={() => !enviando && setConfirm(null)} onConfirm={ejecutarConfirmado} busy={enviando} />
     </div>
   );
 }
