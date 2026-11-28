@@ -1,4 +1,4 @@
-import { listarCajas, registrarCaja, deshabilitarCaja, habilitarCaja } from './caja.service.js';
+import { listarCajas, registrarCaja, deshabilitarCaja, habilitarCaja, listarCuentasBancarias, registrarCuentaBancaria, modificarCuentaBancaria, inactivarCuentaBancaria, habilitarCuentaBancaria, eliminarCuentaBancaria, listarMediosPago, registrarMedioPago, modificarMedioPago, habilitarMedioPago, eliminarMedioPago, listarCuentasContables } from './caja.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 const INT_MAX = 2147483647;
@@ -14,15 +14,21 @@ function validarNombre(nombre) {
   return limpio;
 }
 
-function validarId(id) {
+function validarId(id, label='id') {
   if (!/^\d+$/.test(id)) {
-    throw new HttpError(422, 'El id de la caja debe ser un número entero positivo.', 'VALIDATION_ERROR');
+    throw new HttpError(422, `El ${label} debe ser un número entero positivo.`, 'VALIDATION_ERROR');
   }
   const numero = Number(id);
   if (!Number.isSafeInteger(numero) || numero < 1 || numero > INT_MAX) {
-    throw new HttpError(422, 'El id de la caja está fuera del rango permitido.', 'VALIDATION_ERROR');
+    throw new HttpError(422, `El ${label} está fuera del rango permitido.`, 'VALIDATION_ERROR');
   }
   return numero;
+}
+function validarTexto(valor, nombre, max) {
+  if (typeof valor !== 'string' || !valor.trim()) throw new HttpError(422, `${nombre} es obligatorio.`, 'VALIDATION_ERROR');
+  const v = valor.trim();
+  if (v.length > max) throw new HttpError(422, `${nombre} supera el máximo de ${max} caracteres.`, 'VALIDATION_ERROR');
+  return v;
 }
 
 export async function getCajas(req, res, next) {
@@ -263,3 +269,27 @@ export async function getCuentasContables(req, res, next) {
 
 }
 
+
+export async function postHabilitarCuentaBancaria(req, res, next) {
+  try {
+    const id = validarId(req.params.id, 'id de cuenta bancaria');
+    await habilitarCuentaBancaria({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function deleteCuentaBancaria(req, res, next) {
+  try {
+    const id = validarId(req.params.id, 'id de cuenta bancaria');
+    await eliminarCuentaBancaria({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function deleteMedioPago(req, res, next) {
+  try {
+    const id = validarId(req.params.id, 'id de medio de pago');
+    await eliminarMedioPago({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
