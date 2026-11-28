@@ -1,16 +1,28 @@
 import { Router } from 'express';
 import {
-  getCajas,
-  postCaja,
-  postDeshabilitarCaja,
-  postHabilitarCaja,
+  getCajas, postCaja, putCaja, postDeshabilitarCaja, postHabilitarCaja, deleteCaja,
+  getSesionActual, postAbrirSesion, postCerrarSesion, postCerrarSesionForzado,
+  postMovimiento, getMovimientos, putMovimiento, postAnularMovimiento,
 } from './caja.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
 const router = Router();
+
 router.get('/cajas', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getCajas);
 router.post('/cajas', requirePermission('CAJA_GESTIONAR'), postCaja);
+router.put('/cajas/:id', requirePermission('CAJA_GESTIONAR'), putCaja);
 router.post('/cajas/:id/deshabilitar', requirePermission('CAJA_GESTIONAR'), postDeshabilitarCaja);
 router.post('/cajas/:id/habilitar', requirePermission('CAJA_GESTIONAR'), postHabilitarCaja);
+router.delete('/cajas/:id', requirePermission('CAJA_GESTIONAR'), deleteCaja);
+
+router.get('/caja/sesion-actual', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getSesionActual);
+router.post('/caja/sesiones/abrir', requirePermission('CAJA_OPERAR'), postAbrirSesion);
+router.post('/caja/sesiones/:id/cerrar', requirePermission('CAJA_OPERAR'), postCerrarSesion);
+router.post('/caja/sesiones/:id/cerrar-forzado', requirePermission('CAJA_GESTIONAR'), postCerrarSesionForzado);
+
+router.post('/caja/movimientos', requirePermission('CAJA_OPERAR'), postMovimiento);
+router.get('/caja/sesiones/:idSesion/movimientos', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getMovimientos);
+router.put('/caja/movimientos/:id', requirePermission('CAJA_OPERAR', 'CAJA_GESTIONAR'), putMovimiento);
+router.post('/caja/movimientos/:id/anular', requirePermission('CAJA_OPERAR', 'CAJA_GESTIONAR'), postAnularMovimiento);
 
 export default router;

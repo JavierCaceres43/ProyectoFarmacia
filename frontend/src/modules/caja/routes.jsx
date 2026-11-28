@@ -1,14 +1,6 @@
-// Rutas del módulo "caja".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'caja/listado', element: <Listado /> },
-//   ]
-//
 import Cajas from './pages/Cajas.jsx'
+import SesionCaja from './pages/SesionCaja.jsx'
+import MovimientosCaja from './pages/MovimientosCaja.jsx'
 import RequireAuth from '../../components/RequireAuth.jsx'
 
 export default [
@@ -17,6 +9,22 @@ export default [
     element: (
       <RequireAuth permiso="CAJA_GESTIONAR">
         <Cajas />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'caja/sesiones',
+    element: (
+      <RequireAuth permiso="CAJA_OPERAR">
+        <SesionCaja />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'caja/movimientos',
+    element: (
+      <RequireAuth permiso="CAJA_CONSULTAR">
+        <MovimientosCaja />
       </RequireAuth>
     ),
   },
