@@ -9,76 +9,118 @@ export default function CuentasBancarias() {
   const [cuentas, setCuentas] = useState([]);
   const [form, setForm] = useState(vacio);
   const [editId, setEditId] = useState(null);
+  const [modal, setModal] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("Todos");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
 
   async function cargar() {
     setCargando(true); setError("");
     try {
-      const [r1, r2] = await Promise.all([cuentasBancariasApi.listar(), cuentasContablesApi.listar({ todas: false })]);
+      const [r1, r2] = await Promise.all([
+        cuentasBancariasApi.listar({ busqueda: busqueda.trim() }),
+        cuentasContablesApi.listar({ todas: false }),
+      ]);
       setItems(r1?.data || []);
       setCuentas(r2?.data || []);
     } catch (e) { setError(e.message || "Error al cargar"); }
     finally { setCargando(false); }
   }
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => { cargar(); }, []); // eslint-disable-line
 
+  function abrirNuevo() { setEditId(null); setForm(vacio); setModal(true); setError(""); }
+  function editar(it) { setEditId(it.id_cuenta); setForm({ banco: it.banco, numero: it.numero, moneda: it.moneda, id_cuenta_contable: String(it.id_cuenta_contable || "") }); setModal(true); setError(""); }
+  function cerrar() { if (enviando) return; setModal(false); setEditId(null); setForm(vacio); }
   function onChange(e) { setForm(f => ({ ...f, [e.target.name]: e.target.value })); }
-  function editar(it) { setEditId(it.id_cuenta); setForm({ banco: it.banco, numero: it.numero, moneda: it.moneda, id_cuenta_contable: String(it.id_cuenta_contable || "") }); }
-  function cancelar() { setEditId(null); setForm(vacio); }
 
   async function guardar(e) {
-    e.preventDefault(); setError("");
+    e.preventDefault(); if (enviando) return;
+    setEnviando(true); setError("");
     const payload = { banco: form.banco.trim(), numero: form.numero.trim(), moneda: form.moneda, id_cuenta_contable: Number(form.id_cuenta_contable) };
     try {
       if (editId) await cuentasBancariasApi.modificar(editId, payload);
       else await cuentasBancariasApi.crear(payload);
-      cancelar(); await cargar();
+      cerrar(); await cargar();
     } catch (e2) { setError(e2.message || "Error al guardar"); }
+    finally { setEnviando(false); }
   }
 
-  async function inactivar(id) {
-    if (!window.confirm("¿Inactivar esta cuenta bancaria?")) return;
-    setError("");
-    try { await cuentasBancariasApi.inactivar(id); await cargar(); }
-    catch (e) { setError(e.message || "Error al inactivar"); }
+  async function toggleEstado(it) {
+    if (enviando) return;
+    const accion = it.estado === "Activa" ? "inactivar" : "habilitar";
+    if (!window.confirm(`¿Desea ${accion} la cuenta bancaria ${it.banco} ${it.numero}?`)) return;
+    setEnviando(true); setError("");
+    try {
+      if (it.estado === "Activa") await cuentasBancariasApi.inactivar(it.id_cuenta);
+      else await cuentasBancariasApi.habilitar(it.id_cuenta);
+      await cargar();
+    } catch (e) { setError(e.message || "Error al cambiar estado"); }
+    finally { setEnviando(false); }
   }
+
+  async function eliminar(it) {
+    if (enviando) return;
+    if (!window.confirm(`¿Eliminar la cuenta bancaria ${it.banco} ${it.numero}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
+    setEnviando(true); setError("");
+    try { await cuentasBancariasApi.eliminar(it.id_cuenta); await cargar(); }
+    catch (e) { setError(e.message || "Error al eliminar"); }
+    finally { setEnviando(false); }
+  }
+
+  const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
 
   return (
     <div style={{ padding: 24, maxWidth: 1100 }}>
       <h2>Cuentas bancarias</h2>
       {error && <div style={{ color: "#b00020", marginBottom: 12 }}>{error}</div>}
-      <form onSubmit={guardar} style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(5, minmax(0,1fr))", marginBottom: 16 }}>
-        <input name="banco" placeholder="Banco" value={form.banco} onChange={onChange} maxLength={80} required />
-        <input name="numero" placeholder="Número" value={form.numero} onChange={onChange} maxLength={30} required />
-        <select name="moneda" value={form.moneda} onChange={onChange}><option value="BOB">BOB</option><option value="USD">USD</option></select>
-        <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required>
-          <option value="">Cuenta contable...</option>
-          {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
+      <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+        <input placeholder="Buscar banco/número/moneda" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+        <button onClick={cargar} disabled={cargando || enviando}>Buscar</button>
+        <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
+          <option value="Todos">Todos</option><option value="Activa">Activa</option><option value="Inactiva">Inactiva</option>
         </select>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button type="submit">{editId ? "Guardar" : "Registrar"}</button>
-          {editId && <button type="button" onClick={cancelar}>Cancelar</button>}
-        </div>
-      </form>
+        <button onClick={abrirNuevo} disabled={enviando}>Nueva cuenta bancaria</button>
+      </div>
       {cargando ? <p>Cargando...</p> : (
         <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
           <thead><tr><th align="left">Banco</th><th align="left">Número</th><th>Moneda</th><th align="left">Cuenta contable</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
-            {items.map(it => (
+            {filtrados.map(it => (
               <tr key={it.id_cuenta} style={{ borderTop: "1px solid #ddd" }}>
                 <td>{it.banco}</td><td>{it.numero}</td><td align="center">{it.moneda}</td>
                 <td>{it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable}</td>
                 <td align="center">{it.estado}</td>
-                <td align="center">
-                  <button onClick={() => editar(it)}>Editar</button>{" "}
-                  {it.estado === "Activa" && <button onClick={() => inactivar(it.id_cuenta)}>Inactivar</button>}
+                <td align="center" style={{ whiteSpace: "nowrap" }}>
+                  <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
+                  <button onClick={() => toggleEstado(it)} disabled={enviando}>{it.estado === "Activa" ? "Inactivar" : "Habilitar"}</button>{" "}
+                  <button onClick={() => eliminar(it)} disabled={enviando}>Eliminar</button>
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan="6">Sin cuentas bancarias.</td></tr>}
+            {!filtrados.length && <tr><td colSpan="6">Sin cuentas bancarias.</td></tr>}
           </tbody>
         </table>
+      )}
+
+      {modal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <form onSubmit={guardar} style={{ background: "#fff", padding: 20, minWidth: 420, display: "grid", gap: 8 }}>
+            <h3>{editId ? "Editar cuenta bancaria" : "Nueva cuenta bancaria"}</h3>
+            <input name="banco" placeholder="Banco" value={form.banco} onChange={onChange} maxLength={80} required disabled={enviando} />
+            <input name="numero" placeholder="Número" value={form.numero} onChange={onChange} maxLength={30} required disabled={enviando} />
+            <select name="moneda" value={form.moneda} onChange={onChange} disabled={enviando}><option value="BOB">BOB</option><option value="USD">USD</option></select>
+            <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required disabled={enviando}>
+              <option value="">Cuenta contable...</option>
+              {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
+            </select>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" onClick={cerrar} disabled={enviando}>Cancelar</button>
+              <button type="submit" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

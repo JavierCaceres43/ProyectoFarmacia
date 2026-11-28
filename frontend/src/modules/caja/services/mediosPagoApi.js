@@ -4,6 +4,7 @@ export const mediosPagoApi = {
   listar: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.todos) qs.set('todos', 'true');
+    if (params.busqueda) qs.set('busqueda', params.busqueda);
     const q = qs.toString();
     return apiFetch(`/caja/medios-pago${q ? '?' + q : ''}`);
   },
@@ -11,4 +12,5 @@ export const mediosPagoApi = {
   modificar: (id, payload) => apiFetch(`/caja/medios-pago/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   habilitar: (id) => apiFetch(`/caja/medios-pago/${id}/habilitar`, { method: 'POST' }),
   deshabilitar: (id) => apiFetch(`/caja/medios-pago/${id}/deshabilitar`, { method: 'POST' }),
+  eliminar: (id) => apiFetch(`/caja/medios-pago/${id}`, { method: 'DELETE' }),
 };

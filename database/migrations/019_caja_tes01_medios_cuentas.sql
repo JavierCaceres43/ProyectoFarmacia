@@ -76,16 +76,44 @@ AS BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Habilitar
+    @id_cuenta INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta)
+        THROW 50001, N'La cuenta bancaria no existe.', 1;
+    UPDATE dbo.CuentaBancaria SET estado = N'Activa' WHERE id_cuenta = @id_cuenta;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Eliminar
+    @id_cuenta INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta)
+        THROW 50001, N'La cuenta bancaria no existe.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_cuenta_bancaria = @id_cuenta)
+        THROW 50001, N'No se puede eliminar: la cuenta bancaria tiene medios de pago asociados.', 1;
+    DELETE FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta;
+END;
+GO
+
 CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Listar
-    @id_usuario_consulta INT
+    @id_usuario_consulta INT, @busqueda NVARCHAR(80) = NULL
 AS BEGIN
     SET NOCOUNT ON;
     IF dbo.fn_TieneAlgunPermiso(@id_usuario_consulta, N'MEDIOS_PAGO_GESTIONAR', N'CONTABILIDAD_CONSULTAR') = 0
         THROW 50003, N'No tiene permiso para consultar cuentas bancarias.', 1;
+    SET @busqueda = NULLIF(LTRIM(RTRIM(@busqueda)), N'');
     SELECT cb.id_cuenta, cb.banco, cb.numero, cb.moneda, cb.estado, cb.id_cuenta_contable,
            cc.codigo AS cuenta_codigo, cc.nombre AS cuenta_nombre
     FROM dbo.CuentaBancaria cb
     LEFT JOIN dbo.CuentaContable cc ON cc.id_cuenta = cb.id_cuenta_contable
+    WHERE @busqueda IS NULL OR cb.banco LIKE N'%' + @busqueda + N'%' OR cb.numero LIKE N'%' + @busqueda + N'%' OR cb.moneda LIKE N'%' + @busqueda + N'%'
     ORDER BY cb.banco, cb.numero;
 END;
 GO
@@ -143,24 +171,52 @@ AS BEGIN
     SET NOCOUNT ON;
     IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
         THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    DECLARE @tipo NVARCHAR(12), @estado NVARCHAR(15);
+    SELECT @tipo = tipo, @estado = estado FROM dbo.MedioPago WHERE id_medio = @id_medio;
+    IF @tipo IS NULL THROW 50001, N'El medio de pago no existe.', 1;
+    IF @habilitar = 0 AND @tipo = N'Efectivo' AND @estado = N'Habilitado'
+       AND NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE tipo = N'Efectivo' AND estado = N'Habilitado' AND id_medio <> @id_medio)
+        THROW 50001, N'No se puede deshabilitar el �ltimo medio de pago de tipo Efectivo habilitado.', 1;
     UPDATE dbo.MedioPago SET estado = CASE WHEN @habilitar = 1 THEN N'Habilitado' ELSE N'Deshabilitado' END WHERE id_medio = @id_medio;
-    IF @@ROWCOUNT = 0 THROW 50001, N'El medio de pago no existe.', 1;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Eliminar
+    @id_medio INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    DECLARE @tipo NVARCHAR(12), @estado NVARCHAR(15);
+    SELECT @tipo = tipo, @estado = estado FROM dbo.MedioPago WHERE id_medio = @id_medio;
+    IF @tipo IS NULL THROW 50001, N'El medio de pago no existe.', 1;
+    IF @tipo = N'Efectivo' AND @estado = N'Habilitado'
+       AND NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE tipo = N'Efectivo' AND estado = N'Habilitado' AND id_medio <> @id_medio)
+        THROW 50001, N'No se puede eliminar el �ltimo medio de pago de tipo Efectivo habilitado.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.Cobro WHERE id_medio = @id_medio)
+        OR EXISTS (SELECT 1 FROM dbo.PagoProveedor WHERE id_medio = @id_medio)
+        OR EXISTS (SELECT 1 FROM dbo.Gasto WHERE id_medio = @id_medio)
+        OR EXISTS (SELECT 1 FROM dbo.CostoAdicional WHERE id_medio = @id_medio)
+        THROW 50001, N'No se puede eliminar: el medio de pago ya fue utilizado.', 1;
+    DELETE FROM dbo.MedioPago WHERE id_medio = @id_medio;
 END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Listar
-    @solo_habilitados BIT = 1, @id_usuario_consulta INT
+    @solo_habilitados BIT = 1, @id_usuario_consulta INT, @busqueda NVARCHAR(50) = NULL
 AS BEGIN
     SET NOCOUNT ON;
     IF dbo.fn_TieneAlgunPermiso(@id_usuario_consulta, N'CAJA_OPERAR', N'MEDIOS_PAGO_GESTIONAR') = 0
         THROW 50003, N'No tiene permiso para consultar los medios de pago.', 1;
+    SET @busqueda = NULLIF(LTRIM(RTRIM(@busqueda)), N'');
     SELECT mp.id_medio, mp.nombre, mp.tipo, mp.exige_referencia, mp.estado, mp.id_cuenta_bancaria, mp.id_cuenta_contable,
            cc.codigo AS cuenta_codigo, cc.nombre AS cuenta_nombre,
            cb.banco AS banco, cb.numero AS cuenta_bancaria_numero
     FROM dbo.MedioPago mp
     LEFT JOIN dbo.CuentaContable cc ON cc.id_cuenta = mp.id_cuenta_contable
     LEFT JOIN dbo.CuentaBancaria cb ON cb.id_cuenta = mp.id_cuenta_bancaria
-    WHERE @solo_habilitados = 0 OR mp.estado = N'Habilitado'
+    WHERE (@solo_habilitados = 0 OR mp.estado = N'Habilitado')
+      AND (@busqueda IS NULL OR mp.nombre LIKE N'%' + @busqueda + N'%' OR mp.tipo LIKE N'%' + @busqueda + N'%')
     ORDER BY mp.nombre;
 END;
 GO

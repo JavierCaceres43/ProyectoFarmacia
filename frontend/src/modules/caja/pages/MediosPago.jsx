@@ -11,15 +11,18 @@ export default function MediosPago() {
   const [bancos, setBancos] = useState([]);
   const [form, setForm] = useState(vacio);
   const [editId, setEditId] = useState(null);
-  const [mostrarTodos, setMostrarTodos] = useState(true);
+  const [modal, setModal] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("Todos");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
 
   async function cargar() {
     setCargando(true); setError("");
     try {
       const [r1, r2, r3] = await Promise.all([
-        mediosPagoApi.listar({ todos: mostrarTodos }),
+        mediosPagoApi.listar({ todos: true, busqueda: busqueda.trim() }),
         cuentasContablesApi.listar({ todas: false }),
         cuentasBancariasApi.listar(),
       ]);
@@ -27,24 +30,19 @@ export default function MediosPago() {
     } catch (e) { setError(e.message || "Error al cargar"); }
     finally { setCargando(false); }
   }
-  useEffect(() => { cargar(); }, [mostrarTodos]);
+  useEffect(() => { cargar(); }, []); // eslint-disable-line
 
+  function abrirNuevo() { setEditId(null); setForm(vacio); setModal(true); setError(""); }
+  function editar(it) { setEditId(it.id_medio); setForm({ nombre: it.nombre, tipo: it.tipo, exige_referencia: !!it.exige_referencia, id_cuenta_contable: String(it.id_cuenta_contable || ""), id_cuenta_bancaria: it.id_cuenta_bancaria ? String(it.id_cuenta_bancaria) : "" }); setModal(true); setError(""); }
+  function cerrar() { if (enviando) return; setModal(false); setEditId(null); setForm(vacio); }
   function onChange(e) {
     const { name, value, type, checked } = e.target;
-    setForm(f => {
-      const next = { ...f, [name]: type === "checkbox" ? checked : value };
-      if (name === "tipo" && value === "Efectivo") next.id_cuenta_bancaria = "";
-      return next;
-    });
+    setForm(f => { const next = { ...f, [name]: type === "checkbox" ? checked : value }; if (name === "tipo" && value === "Efectivo") next.id_cuenta_bancaria = ""; return next; });
   }
-  function editar(it) {
-    setEditId(it.id_medio);
-    setForm({ nombre: it.nombre, tipo: it.tipo, exige_referencia: !!it.exige_referencia, id_cuenta_contable: String(it.id_cuenta_contable || ""), id_cuenta_bancaria: it.id_cuenta_bancaria ? String(it.id_cuenta_bancaria) : "" });
-  }
-  function cancelar() { setEditId(null); setForm(vacio); }
 
   async function guardar(e) {
-    e.preventDefault(); setError("");
+    e.preventDefault(); if (enviando) return;
+    setEnviando(true); setError("");
     const payload = {
       nombre: form.nombre.trim(), tipo: form.tipo, exige_referencia: !!form.exige_referencia,
       id_cuenta_contable: Number(form.id_cuenta_contable),
@@ -53,61 +51,91 @@ export default function MediosPago() {
     try {
       if (editId) await mediosPagoApi.modificar(editId, { nombre: payload.nombre, id_cuenta_contable: payload.id_cuenta_contable });
       else await mediosPagoApi.crear(payload);
-      cancelar(); await cargar();
+      cerrar(); await cargar();
     } catch (e2) { setError(e2.message || "Error al guardar"); }
+    finally { setEnviando(false); }
   }
 
   async function toggle(it) {
-    setError("");
+    if (enviando) return;
+    const accion = it.estado === "Habilitado" ? "deshabilitar" : "habilitar";
+    if (!window.confirm(`¿Desea ${accion} el medio de pago ${it.nombre}?`)) return;
+    setEnviando(true); setError("");
     try {
       if (it.estado === "Habilitado") await mediosPagoApi.deshabilitar(it.id_medio);
       else await mediosPagoApi.habilitar(it.id_medio);
       await cargar();
     } catch (e) { setError(e.message || "Error al cambiar estado"); }
+    finally { setEnviando(false); }
   }
+
+  async function eliminar(it) {
+    if (enviando) return;
+    if (!window.confirm(`¿Eliminar el medio de pago ${it.nombre}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
+    setEnviando(true); setError("");
+    try { await mediosPagoApi.eliminar(it.id_medio); await cargar(); }
+    catch (e) { setError(e.message || "Error al eliminar"); }
+    finally { setEnviando(false); }
+  }
+
+  const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
 
   return (
     <div style={{ padding: 24, maxWidth: 1200 }}>
       <h2>Medios de pago</h2>
       {error && <div style={{ color: "#b00020", marginBottom: 12 }}>{error}</div>}
-      <label style={{ display: "block", marginBottom: 12 }}><input type="checkbox" checked={mostrarTodos} onChange={e => setMostrarTodos(e.target.checked)} /> Mostrar deshabilitados</label>
-      <form onSubmit={guardar} style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(6, minmax(0,1fr))", marginBottom: 16 }}>
-        <input name="nombre" placeholder="Nombre" value={form.nombre} onChange={onChange} maxLength={50} required />
-        <select name="tipo" value={form.tipo} onChange={onChange} disabled={!!editId}><option value="Efectivo">Efectivo</option><option value="NoEfectivo">NoEfectivo</option></select>
-        <label style={{ display: "flex", alignItems: "center", gap: 6 }}><input type="checkbox" name="exige_referencia" checked={form.exige_referencia} onChange={onChange} disabled={!!editId} /> Exige ref.</label>
-        <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required>
-          <option value="">Cuenta contable...</option>
-          {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
+      <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+        <input placeholder="Buscar nombre/tipo" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+        <button onClick={cargar} disabled={cargando || enviando}>Buscar</button>
+        <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
+          <option value="Todos">Todos</option><option value="Habilitado">Habilitado</option><option value="Deshabilitado">Deshabilitado</option>
         </select>
-        <select name="id_cuenta_bancaria" value={form.id_cuenta_bancaria} onChange={onChange} disabled={!!editId || form.tipo === "Efectivo"}>
-          <option value="">Cuenta bancaria...</option>
-          {bancos.map(b => <option key={b.id_cuenta} value={b.id_cuenta}>{b.banco} {b.numero} ({b.moneda})</option>)}
-        </select>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button type="submit">{editId ? "Guardar" : "Registrar"}</button>
-          {editId && <button type="button" onClick={cancelar}>Cancelar</button>}
-        </div>
-      </form>
-      {editId && <p style={{ color: "#555" }}>En edición solo se permite cambiar nombre y cuenta contable (regla TES-01).</p>}
+        <button onClick={abrirNuevo} disabled={enviando}>Nuevo medio de pago</button>
+      </div>
       {cargando ? <p>Cargando...</p> : (
         <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
           <thead><tr><th align="left">Nombre</th><th>Tipo</th><th>Ref.</th><th align="left">Cuenta contable</th><th align="left">Cuenta bancaria</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
-            {items.map(it => (
+            {filtrados.map(it => (
               <tr key={it.id_medio} style={{ borderTop: "1px solid #ddd" }}>
                 <td>{it.nombre}</td><td align="center">{it.tipo}</td><td align="center">{it.exige_referencia ? "Sí" : "No"}</td>
                 <td>{it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable}</td>
                 <td>{it.banco ? `${it.banco} ${it.cuenta_bancaria_numero || ""}` : "-"}</td>
                 <td align="center">{it.estado}</td>
-                <td align="center">
-                  <button onClick={() => editar(it)}>Editar</button>{" "}
-                  <button onClick={() => toggle(it)}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>
+                <td align="center" style={{ whiteSpace: "nowrap" }}>
+                  <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
+                  <button onClick={() => toggle(it)} disabled={enviando}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>{" "}
+                  <button onClick={() => eliminar(it)} disabled={enviando}>Eliminar</button>
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan="7">Sin medios de pago.</td></tr>}
+            {!filtrados.length && <tr><td colSpan="7">Sin medios de pago.</td></tr>}
           </tbody>
         </table>
+      )}
+
+      {modal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <form onSubmit={guardar} style={{ background: "#fff", padding: 20, minWidth: 460, display: "grid", gap: 8 }}>
+            <h3>{editId ? "Editar medio de pago" : "Nuevo medio de pago"}</h3>
+            <input name="nombre" placeholder="Nombre" value={form.nombre} onChange={onChange} maxLength={50} required disabled={enviando} />
+            <select name="tipo" value={form.tipo} onChange={onChange} disabled={!!editId || enviando}><option value="Efectivo">Efectivo</option><option value="NoEfectivo">NoEfectivo</option></select>
+            <label style={{ display: "flex", gap: 6, alignItems: "center" }}><input type="checkbox" name="exige_referencia" checked={form.exige_referencia} onChange={onChange} disabled={!!editId || enviando} /> Exige referencia</label>
+            <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required disabled={enviando}>
+              <option value="">Cuenta contable...</option>
+              {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
+            </select>
+            <select name="id_cuenta_bancaria" value={form.id_cuenta_bancaria} onChange={onChange} disabled={!!editId || enviando || form.tipo === "Efectivo"}>
+              <option value="">Cuenta bancaria (solo NoEfectivo)...</option>
+              {bancos.map(b => <option key={b.id_cuenta} value={b.id_cuenta}>{b.banco} {b.numero} ({b.moneda})</option>)}
+            </select>
+            {editId && <small style={{ color: "#555" }}>En edición solo se permite cambiar nombre y cuenta contable.</small>}
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" onClick={cerrar} disabled={enviando}>Cancelar</button>
+              <button type="submit" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

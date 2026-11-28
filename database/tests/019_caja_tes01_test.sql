@@ -150,6 +150,69 @@ BEGIN TRY
     EXEC dbo.usp_MedioPago_Listar @solo_habilitados=1,@id_usuario_consulta=@u;
     EXEC dbo.usp_CuentaBancaria_Listar @id_usuario_consulta=@u;
 
+    /* 8. Búsqueda opcional */
+    CREATE TABLE #mpb (id_medio INT,nombre NVARCHAR(50),tipo NVARCHAR(12),exige_referencia BIT,estado NVARCHAR(15),id_cuenta_bancaria INT,id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100),banco NVARCHAR(80),cuenta_bancaria_numero NVARCHAR(30));
+    INSERT #mpb EXEC dbo.usp_MedioPago_Listar @solo_habilitados=0,@id_usuario_consulta=@u,@busqueda=N'QR2';
+    IF NOT EXISTS (SELECT 1 FROM #mpb WHERE id_medio=@mp2) THROW 51000, N'FALLO 019 8a: busqueda medio pago.', 1;
+    DROP TABLE #mpb;
+    CREATE TABLE #cbb (id_cuenta INT,banco NVARCHAR(80),numero NVARCHAR(30),moneda NVARCHAR(3),estado NVARCHAR(10),id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100));
+    INSERT #cbb EXEC dbo.usp_CuentaBancaria_Listar @id_usuario_consulta=@u,@busqueda=N'001-019';
+    IF NOT EXISTS (SELECT 1 FROM #cbb WHERE id_cuenta=@cb) THROW 51000, N'FALLO 019 8b: busqueda cuenta bancaria.', 1;
+    DROP TABLE #cbb;
+
+    /* 9. Habilitar cuenta bancaria */
+    EXEC dbo.usp_CuentaBancaria_Habilitar @id_cuenta=@cb2,@id_usuario=@u;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb2 AND estado=N'Activa')
+        THROW 51000, N'FALLO 019 9a: habilitar cuenta bancaria.', 1;
+
+    /* 10. Regla último Efectivo habilitado */
+    DECLARE @mpEf2 INT;
+    -- Aislar: deshabilitar otros Efectivo habilitados para probar regla determinísticamente
+    UPDATE dbo.MedioPago SET estado=N'Deshabilitado' WHERE tipo=N'Efectivo' AND estado=N'Habilitado' AND nombre NOT IN (N'MP019 Efectivo');
+    EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp,@habilitar=1,@id_usuario=@u;
+    EXEC dbo.usp_MedioPago_Registrar @nombre=N'MP019 Efectivo2',@tipo=N'Efectivo',@exige_referencia=0,@id_cuenta_contable=@cta_ok,@id_cuenta_bancaria=NULL,@id_usuario=@u;
+    SELECT @mpEf2=id_medio FROM dbo.MedioPago WHERE nombre=N'MP019 Efectivo2';
+    EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp,@habilitar=0,@id_usuario=@u; -- deshabilitar uno de dos OK
+    BEGIN TRY
+        EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mpEf2,@habilitar=0,@id_usuario=@u; -- último efectivo habilitado
+        THROW 51000, N'FALLO 019 10a: permitió deshabilitar último efectivo.', 1;
+    END TRY BEGIN CATCH
+        IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
+        IF XACT_STATE() = -1 ROLLBACK TRAN;
+    END CATCH;
+    IF XACT_STATE() = 0 BEGIN TRAN;
+    SET @u=@admin;
+    BEGIN TRY
+        EXEC dbo.usp_MedioPago_Eliminar @id_medio=@mpEf2,@id_usuario=@u;
+        THROW 51000, N'FALLO 019 10b: permitió eliminar último efectivo habilitado.', 1;
+    END TRY BEGIN CATCH
+        IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
+        IF XACT_STATE() = -1 ROLLBACK TRAN;
+    END CATCH;
+    IF XACT_STATE() = 0 BEGIN TRAN;
+    SET @u=@admin;
+    -- habilitar el otro y eliminar el deshabilitado OK
+    EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp,@habilitar=1,@id_usuario=@u;
+    EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mpEf2,@habilitar=0,@id_usuario=@u;
+    EXEC dbo.usp_MedioPago_Eliminar @id_medio=@mpEf2,@id_usuario=@u;
+    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mpEf2) THROW 51000, N'FALLO 019 10c: no eliminó medio pago no usado.', 1;
+
+    /* 11. Eliminar cuenta bancaria: con FK asociada rechaza, sin uso elimina */
+    BEGIN TRY
+        EXEC dbo.usp_CuentaBancaria_Eliminar @id_cuenta=@cb,@id_usuario=@u; -- cb usada por mp2
+        THROW 51000, N'FALLO 019 11a: permitió eliminar cuenta con medio asociado.', 1;
+    END TRY BEGIN CATCH
+        IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
+        IF XACT_STATE() = -1 ROLLBACK TRAN;
+    END CATCH;
+    IF XACT_STATE() = 0 BEGIN TRAN;
+    SET @u=@admin;
+    DECLARE @cb3 INT;
+    EXEC dbo.usp_CuentaBancaria_Registrar @banco=N'Banco019C',@numero=N'003-019',@moneda=N'BOB',@id_cuenta_contable=@cta_ok,@id_usuario=@u;
+    SELECT @cb3=id_cuenta FROM dbo.CuentaBancaria WHERE banco=N'Banco019C' AND numero=N'003-019';
+    EXEC dbo.usp_CuentaBancaria_Eliminar @id_cuenta=@cb3,@id_usuario=@u;
+    IF EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb3) THROW 51000, N'FALLO 019 11b: no eliminó cuenta bancaria sin uso.', 1;
+
     ROLLBACK TRAN;
     PRINT N'PRUEBAS COMPLETADAS TES-01';
 END TRY
