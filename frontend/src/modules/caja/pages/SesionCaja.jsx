@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cajasApi } from '../services/cajasApi.js';
-import { sesionesCajaApi } from '../services/sesionesCajaApi.js';
+import { sesionOperativaApi } from '../services/sesionOperativaApi.js';
 
 function fmtMonto(v) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : '0.00'; }
 
@@ -19,7 +19,7 @@ export default function SesionCaja() {
   async function cargar() {
     setCargando(true); setError('');
     try {
-      const [cajasRes, sesionRes] = await Promise.all([cajasApi.listar({ todas: false }), sesionesCajaApi.actual()]);
+      const [cajasRes, sesionRes] = await Promise.all([cajasApi.listar({ todas: false }), sesionOperativaApi.actual()]);
       setCajas(cajasRes?.data || []);
       setSesion(sesionRes?.data || null);
     } catch (err) { setError(err.message || 'Error al cargar sesión de caja'); }
@@ -30,7 +30,7 @@ export default function SesionCaja() {
   async function onAbrir(e) {
     e.preventDefault(); setBusy(true); setError(''); setOkMsg('');
     try {
-      await sesionesCajaApi.abrir(Number(abrir.id_caja), Number(abrir.saldo_inicial));
+      await sesionOperativaApi.abrir(Number(abrir.id_caja), Number(abrir.saldo_inicial));
       setOkMsg('Caja abierta correctamente.'); setAbrir({ id_caja: '', saldo_inicial: '0' }); await cargar();
     } catch (err) { setError(err.message || 'Error al abrir caja'); }
     finally { setBusy(false); }
@@ -40,7 +40,7 @@ export default function SesionCaja() {
     e.preventDefault(); if (!sesion) return;
     setBusy(true); setError(''); setOkMsg('');
     try {
-      const res = await sesionesCajaApi.cerrar(sesion.id_sesion, Number(cerrar.saldo_contado), cerrar.explicacion);
+      const res = await sesionOperativaApi.cerrar(sesion.id_sesion, Number(cerrar.saldo_contado), cerrar.explicacion);
       const d = res?.data;
       setOkMsg(`Caja cerrada. Esperado: ${fmtMonto(d?.saldo_esperado)} | Contado: ${fmtMonto(d?.saldo_contado)} | Diferencia: ${fmtMonto(d?.diferencia)}`);
       setCerrar({ saldo_contado: '', explicacion: '' }); await cargar();
@@ -53,7 +53,7 @@ export default function SesionCaja() {
     if (!window.confirm('¿Forzar cierre de esta sesión? Esta acción queda registrada.')) return;
     setBusy(true); setError(''); setOkMsg('');
     try {
-      const res = await sesionesCajaApi.cerrarForzado(sesion.id_sesion, Number(forzar.saldo_contado), forzar.motivo);
+      const res = await sesionOperativaApi.cerrarForzado(sesion.id_sesion, Number(forzar.saldo_contado), forzar.motivo);
       const d = res?.data;
       setOkMsg(`Cierre forzado realizado. Diferencia: ${fmtMonto(d?.diferencia)}`);
       setForzar({ saldo_contado: '', motivo: '' }); setShowForzar(false); await cargar();

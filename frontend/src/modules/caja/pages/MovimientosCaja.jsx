@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { sesionesCajaApi } from '../services/sesionesCajaApi.js';
+import { sesionOperativaApi } from '../services/sesionOperativaApi.js';
 import { movimientosCajaApi } from '../services/movimientosCajaApi.js';
 import { useAuth } from '../../../services/AuthProvider.jsx';
 
@@ -23,7 +23,7 @@ export default function MovimientosCaja() {
   async function cargar() {
     setCargando(true); setError('');
     try {
-      const ses = await sesionesCajaApi.actual();
+      const ses = await sesionOperativaApi.actual();
       const s = ses?.data || null;
       setSesion(s);
       if (s?.id_sesion) {
