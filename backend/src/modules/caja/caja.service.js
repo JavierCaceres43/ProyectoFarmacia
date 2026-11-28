@@ -33,13 +33,11 @@ export async function habilitarCaja({ id, user }) {
   return null;
 }
 
-export async function listarCuentasBancarias({ user }) {
+export async function listarCuentasBancarias({ busqueda, user }) {
 
-  const recordsets = await callProc('usp_CuentaBancaria_Listar', {
-
-    id_usuario_consulta: [sql.Int, user.id_usuario],
-
-  }, { user });
+  const params = { id_usuario_consulta: [sql.Int, user.id_usuario] };
+  if (busqueda !== undefined) params.busqueda = [sql.NVarChar(100), busqueda || null];
+  const recordsets = await callProc('usp_CuentaBancaria_Listar', params, { user });
 
   return firstRecordset(recordsets);
 
@@ -109,15 +107,14 @@ export async function inactivarCuentaBancaria({ id, user }) {
 
 
 
-export async function listarMediosPago({ soloHabilitados, user }) {
+export async function listarMediosPago({ soloHabilitados, busqueda, user }) {
 
-  const recordsets = await callProc('usp_MedioPago_Listar', {
-
+  const params = {
     solo_habilitados: [sql.Bit, soloHabilitados ? 1 : 0],
-
     id_usuario_consulta: [sql.Int, user.id_usuario],
-
-  }, { user });
+  };
+  if (busqueda !== undefined) params.busqueda = [sql.NVarChar(100), busqueda || null];
+  const recordsets = await callProc('usp_MedioPago_Listar', params, { user });
 
   return firstRecordset(recordsets);
 

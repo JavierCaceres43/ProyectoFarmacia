@@ -79,7 +79,10 @@ export async function postHabilitarCaja(req, res, next) {
 
 export async function getCuentasBancarias(req, res, next) {
 
-  try { res.json({ ok: true, data: await listarCuentasBancarias({ user: req.user }) }); }
+  try {
+    const busqueda = typeof req.query?.busqueda === 'string' ? req.query.busqueda.trim() : undefined;
+    res.json({ ok: true, data: await listarCuentasBancarias({ busqueda, user: req.user }) });
+  }
 
   catch (err) { next(err); }
 
@@ -157,11 +160,11 @@ export async function getMediosPago(req, res, next) {
 
   try {
 
-    const { todos } = req.query;
+    const { todos, busqueda } = req.query;
 
     if (todos !== undefined && !['true', 'false'].includes(todos)) throw new HttpError(422, 'todos debe ser true o false.', 'VALIDATION_ERROR');
 
-    const data = await listarMediosPago({ soloHabilitados: todos !== 'true', user: req.user });
+    const data = await listarMediosPago({ soloHabilitados: todos !== 'true', busqueda: typeof busqueda === 'string' ? busqueda.trim() : undefined, user: req.user });
 
     res.json({ ok: true, data });
 
