@@ -1,23 +1,10 @@
-// Rutas del módulo "caja".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'caja/listado', element: <Listado /> },
-//   ]
-//
 import Cajas from './pages/Cajas.jsx'
+import MediosPago from './pages/MediosPago.jsx'
+import CuentasBancarias from './pages/CuentasBancarias.jsx'
 import RequireAuth from '../../components/RequireAuth.jsx'
 
 export default [
-  {
-    path: 'caja/cajas',
-    element: (
-      <RequireAuth permiso="CAJA_GESTIONAR">
-        <Cajas />
-      </RequireAuth>
-    ),
-  },
+  { path: 'caja/cajas', element: (<RequireAuth permiso="CAJA_GESTIONAR"><Cajas /></RequireAuth>) },
+  { path: 'caja/medios-pago', element: (<RequireAuth permiso="MEDIOS_PAGO_GESTIONAR"><MediosPago /></RequireAuth>) },
+  { path: 'caja/cuentas-bancarias', element: (<RequireAuth permiso="MEDIOS_PAGO_GESTIONAR"><CuentasBancarias /></RequireAuth>) },
 ]

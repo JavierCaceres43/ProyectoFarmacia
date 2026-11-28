@@ -1,0 +1,166 @@
+﻿USE FarmaciaMaman;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+/*
+    Migración 019 — TES-01: Medios de pago y cuentas bancarias
+    - CuentaBancaria: usp_CuentaBancaria_Modificar, usp_CuentaBancaria_Inactivar
+    - MedioPago: usp_MedioPago_Modificar
+    - Listados mantienen misma firma; columnas nuevas solo al final.
+    Idempotente: CREATE OR ALTER / IF NOT EXISTS.
+*/
+
+-- ================= CUENTA BANCARIA =================
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Registrar
+    @banco NVARCHAR(80), @numero NVARCHAR(30), @moneda NVARCHAR(3),
+    @id_cuenta_contable INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NULLIF(LTRIM(RTRIM(@banco)), N'') IS NULL OR LEN(LTRIM(RTRIM(@banco))) > 80
+        THROW 50001, N'El banco es obligatorio y no debe exceder 80 caracteres.', 1;
+    IF NULLIF(LTRIM(RTRIM(@numero)), N'') IS NULL OR LEN(LTRIM(RTRIM(@numero))) > 30
+        THROW 50001, N'El número de cuenta es obligatorio y no debe exceder 30 caracteres.', 1;
+    SET @banco = LTRIM(RTRIM(@banco));
+    SET @numero = LTRIM(RTRIM(@numero));
+    SET @moneda = UPPER(LTRIM(RTRIM(@moneda)));
+    IF @moneda NOT IN (N'BOB',N'USD') THROW 50001, N'La moneda debe ser BOB o USD.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE banco = @banco AND numero = @numero)
+        THROW 50001, N'Esa cuenta bancaria ya está registrada.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaContable WHERE id_cuenta = @id_cuenta_contable AND estado = N'Activa')
+        THROW 50001, N'La cuenta contable no existe o está bloqueada.', 1;
+    INSERT dbo.CuentaBancaria(banco,numero,moneda,id_cuenta_contable)
+    VALUES (@banco,@numero,@moneda,@id_cuenta_contable);
+    SELECT SCOPE_IDENTITY() AS id_cuenta;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Modificar
+    @id_cuenta INT, @banco NVARCHAR(80), @numero NVARCHAR(30), @moneda NVARCHAR(3),
+    @id_cuenta_contable INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta)
+        THROW 50001, N'La cuenta bancaria no existe.', 1;
+    IF NULLIF(LTRIM(RTRIM(@banco)), N'') IS NULL OR LEN(LTRIM(RTRIM(@banco))) > 80
+        THROW 50001, N'El banco es obligatorio y no debe exceder 80 caracteres.', 1;
+    IF NULLIF(LTRIM(RTRIM(@numero)), N'') IS NULL OR LEN(LTRIM(RTRIM(@numero))) > 30
+        THROW 50001, N'El número de cuenta es obligatorio y no debe exceder 30 caracteres.', 1;
+    SET @banco = LTRIM(RTRIM(@banco));
+    SET @numero = LTRIM(RTRIM(@numero));
+    SET @moneda = UPPER(LTRIM(RTRIM(@moneda)));
+    IF @moneda NOT IN (N'BOB',N'USD') THROW 50001, N'La moneda debe ser BOB o USD.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE banco = @banco AND numero = @numero AND id_cuenta <> @id_cuenta)
+        THROW 50001, N'Esa cuenta bancaria ya está registrada.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaContable WHERE id_cuenta = @id_cuenta_contable AND estado = N'Activa')
+        THROW 50001, N'La cuenta contable no existe o está bloqueada.', 1;
+    UPDATE dbo.CuentaBancaria
+    SET banco = @banco, numero = @numero, moneda = @moneda, id_cuenta_contable = @id_cuenta_contable
+    WHERE id_cuenta = @id_cuenta;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Inactivar
+    @id_cuenta INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta)
+        THROW 50001, N'La cuenta bancaria no existe.', 1;
+    UPDATE dbo.CuentaBancaria SET estado = N'Inactiva' WHERE id_cuenta = @id_cuenta;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CuentaBancaria_Listar
+    @id_usuario_consulta INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TieneAlgunPermiso(@id_usuario_consulta, N'MEDIOS_PAGO_GESTIONAR', N'CONTABILIDAD_CONSULTAR') = 0
+        THROW 50003, N'No tiene permiso para consultar cuentas bancarias.', 1;
+    SELECT cb.id_cuenta, cb.banco, cb.numero, cb.moneda, cb.estado, cb.id_cuenta_contable,
+           cc.codigo AS cuenta_codigo, cc.nombre AS cuenta_nombre
+    FROM dbo.CuentaBancaria cb
+    LEFT JOIN dbo.CuentaContable cc ON cc.id_cuenta = cb.id_cuenta_contable
+    ORDER BY cb.banco, cb.numero;
+END;
+GO
+
+-- ================= MEDIO PAGO =================
+CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Registrar
+    @nombre NVARCHAR(50), @tipo NVARCHAR(12), @exige_referencia BIT,
+    @id_cuenta_contable INT, @id_cuenta_bancaria INT = NULL, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NULLIF(LTRIM(RTRIM(@nombre)), N'') IS NULL OR LEN(LTRIM(RTRIM(@nombre))) > 50
+        THROW 50001, N'El nombre es obligatorio y no debe exceder 50 caracteres.', 1;
+    SET @nombre = LTRIM(RTRIM(@nombre));
+    IF @tipo NOT IN (N'Efectivo',N'NoEfectivo') THROW 50001, N'El tipo debe ser Efectivo o NoEfectivo.', 1;
+    IF @tipo = N'Efectivo' AND @id_cuenta_bancaria IS NOT NULL
+        THROW 50001, N'El efectivo no tiene cuenta bancaria de destino.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE nombre = @nombre)
+        THROW 50001, N'Ya existe un medio de pago con ese nombre.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaContable WHERE id_cuenta = @id_cuenta_contable AND estado = N'Activa')
+        THROW 50001, N'La cuenta contable no existe o está bloqueada.', 1;
+    IF @id_cuenta_bancaria IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta = @id_cuenta_bancaria AND estado = N'Activa')
+        THROW 50001, N'La cuenta bancaria no existe o está inactiva.', 1;
+    INSERT dbo.MedioPago(nombre,tipo,exige_referencia,id_cuenta_contable,id_cuenta_bancaria)
+    VALUES (@nombre,@tipo,COALESCE(@exige_referencia,0),@id_cuenta_contable,@id_cuenta_bancaria);
+    SELECT SCOPE_IDENTITY() AS id_medio;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Modificar
+    @id_medio INT, @nombre NVARCHAR(50), @id_cuenta_contable INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio = @id_medio)
+        THROW 50001, N'El medio de pago no existe.', 1;
+    IF NULLIF(LTRIM(RTRIM(@nombre)), N'') IS NULL OR LEN(LTRIM(RTRIM(@nombre))) > 50
+        THROW 50001, N'El nombre es obligatorio y no debe exceder 50 caracteres.', 1;
+    SET @nombre = LTRIM(RTRIM(@nombre));
+    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE nombre = @nombre AND id_medio <> @id_medio)
+        THROW 50001, N'Ya existe un medio de pago con ese nombre.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.CuentaContable WHERE id_cuenta = @id_cuenta_contable AND estado = N'Activa')
+        THROW 50001, N'La cuenta contable no existe o está bloqueada.', 1;
+    UPDATE dbo.MedioPago
+    SET nombre = @nombre, id_cuenta_contable = @id_cuenta_contable
+    WHERE id_medio = @id_medio;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Habilitar
+    @id_medio INT, @habilitar BIT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+    UPDATE dbo.MedioPago SET estado = CASE WHEN @habilitar = 1 THEN N'Habilitado' ELSE N'Deshabilitado' END WHERE id_medio = @id_medio;
+    IF @@ROWCOUNT = 0 THROW 50001, N'El medio de pago no existe.', 1;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Listar
+    @solo_habilitados BIT = 1, @id_usuario_consulta INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TieneAlgunPermiso(@id_usuario_consulta, N'CAJA_OPERAR', N'MEDIOS_PAGO_GESTIONAR') = 0
+        THROW 50003, N'No tiene permiso para consultar los medios de pago.', 1;
+    SELECT mp.id_medio, mp.nombre, mp.tipo, mp.exige_referencia, mp.estado, mp.id_cuenta_bancaria, mp.id_cuenta_contable,
+           cc.codigo AS cuenta_codigo, cc.nombre AS cuenta_nombre,
+           cb.banco AS banco, cb.numero AS cuenta_bancaria_numero
+    FROM dbo.MedioPago mp
+    LEFT JOIN dbo.CuentaContable cc ON cc.id_cuenta = mp.id_cuenta_contable
+    LEFT JOIN dbo.CuentaBancaria cb ON cb.id_cuenta = mp.id_cuenta_bancaria
+    WHERE @solo_habilitados = 0 OR mp.estado = N'Habilitado'
+    ORDER BY mp.nombre;
+END;
+GO
