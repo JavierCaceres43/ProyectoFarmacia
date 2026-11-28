@@ -160,7 +160,7 @@ BEGIN TRY
         INSERT dbo.MovimientoCaja(id_sesion,tipo,monto,concepto,id_usuario_registro,estado)
         VALUES (@ses,N'Egreso',5,N'CAJ02 egr',@cajero,N'Activo');
         CREATE TABLE #actual(id_sesion INT, id_caja INT, caja NVARCHAR(50), apertura DATETIME2(0), saldo_inicial DECIMAL(14,2),
-            cobros_efectivo DECIMAL(14,2), cobros_no_efectivo DECIMAL(14,2), ingresos DECIMAL(14,2), egresos DECIMAL(14,2), saldo_esperado DECIMAL(14,2));
+            cobros_efectivo DECIMAL(14,2), cobros_no_efectivo DECIMAL(14,2), ingresos DECIMAL(14,2), egresos DECIMAL(14,2), saldo_esperado DECIMAL(14,2), apertura_dias_anteriores BIT);
         INSERT #actual EXEC dbo.usp_SesionCaja_Actual @id_usuario=@cajero;
         IF NOT EXISTS (SELECT 1 FROM #actual WHERE id_sesion=@ses AND saldo_inicial=100 AND ingresos=20 AND egresos=5 AND saldo_esperado=115)
             THROW 51000, N'FALLO CAJ-02 4a: resumen sesion actual incorrecto.', 1;
@@ -289,6 +289,50 @@ BEGIN TRY
         EXEC dbo.usp_CostoAdicional_Registrar @id_compra=@compra, @tipo=N'CAJ02 flete', @importe=3, @fecha=@fecha_caj02, @id_usuario=@admin, @cobrado_por=N'Propio', @id_proveedor=NULL, @id_medio=@medio_efectivo, @id_sesion=@ses, @respaldo=N'CAJ02';
         IF NOT EXISTS (SELECT 1 FROM dbo.MovimientoCaja WHERE id_sesion=@ses AND concepto LIKE N'Costo de compra%CAJ02%' AND estado=N'Activo')
             THROW 51000, N'FALLO CAJ-02 12e: CostoAdicional Propio no creo movimiento compatible.', 1;
+
+        /* 12f. Movimiento generado por otro módulo no se edita/anula desde Caja */
+        DECLARE @mov_ext INT = (SELECT TOP 1 id_movimiento FROM dbo.MovimientoCaja WHERE id_sesion=@ses AND concepto LIKE N'Pago a proveedor - compra%' AND estado=N'Activo' ORDER BY id_movimiento DESC);
+        IF @mov_ext IS NULL THROW 51000, N'FALLO CAJ-02 12f0: falta movimiento externo.', 1;
+        SET @n=0; SET @msg=NULL;
+        BEGIN TRY EXEC dbo.usp_MovimientoCaja_Actualizar @id_movimiento=@mov_ext, @monto=1, @concepto=N'intento', @id_usuario=@admin; END TRY
+        BEGIN CATCH SET @n=ERROR_NUMBER(); SET @msg=ERROR_MESSAGE(); END CATCH
+        IF XACT_STATE() = -1 ROLLBACK TRAN;
+        IF XACT_STATE() = 0 BEGIN; BEGIN TRAN; END;
+        IF @n<>50001 THROW 51000, N'FALLO CAJ-02 12f1: permitió editar movimiento generado por otro módulo.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Proveedor WHERE id_proveedor=@proveedor)
+        BEGIN
+            INSERT dbo.Proveedor(nombre, nit, estado) VALUES (N'CAJ02 provR', N'CAJ02NITR', N'Habilitado');
+            SET @proveedor=SCOPE_IDENTITY();
+        END
+        IF NOT EXISTS (SELECT 1 FROM dbo.Caja WHERE id_caja=@caja)
+        BEGIN
+            INSERT dbo.Caja(nombre) VALUES (N'CAJ02 compR');
+            SET @caja=SCOPE_IDENTITY();
+        END
+        IF NOT EXISTS (SELECT 1 FROM dbo.SesionCaja WHERE id_sesion=@ses)
+        BEGIN
+            INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,500,N'Abierta');
+            SET @ses=SCOPE_IDENTITY();
+        END
+        IF NOT EXISTS (SELECT 1 FROM dbo.Compra WHERE id_compra=@compra)
+        BEGIN
+            INSERT dbo.Compra(fecha,documento_ref,condicion_pago,total,saldo_por_pagar,estado,id_proveedor,id_usuario)
+            VALUES (@fecha_caj02, N'CAJ02-COMP-001R', N'Credito', 100, 100, N'Registrada', @proveedor, @admin);
+            SET @compra=SCOPE_IDENTITY();
+        END
+        IF NOT EXISTS (SELECT 1 FROM dbo.MovimientoCaja WHERE id_movimiento=@mov_ext)
+        BEGIN
+            INSERT dbo.MovimientoCaja(id_sesion,tipo,monto,concepto,id_usuario_registro,estado) VALUES (@ses,N'Egreso',10,N'Pago a proveedor - compra CAJ02 ext',@admin,N'Activo');
+            SET @mov_ext=SCOPE_IDENTITY();
+        END
+        IF NOT EXISTS (SELECT 1 FROM dbo.PagoProveedor WHERE id_movimiento_caja=@mov_ext)
+            INSERT dbo.PagoProveedor(id_compra,id_medio,monto,fecha,referencia,id_movimiento_caja) VALUES (@compra,@medio_efectivo,10,@fecha_caj02,N'CAJ02-EXT-REL',@mov_ext);
+        SET @n=0; SET @msg=NULL;
+        BEGIN TRY EXEC dbo.usp_MovimientoCaja_Anular @id_movimiento=@mov_ext, @motivo=N'intento', @id_usuario=@admin; END TRY
+        BEGIN CATCH SET @n=ERROR_NUMBER(); SET @msg=ERROR_MESSAGE(); END CATCH
+        IF XACT_STATE() = -1 ROLLBACK TRAN;
+        IF XACT_STATE() = 0 BEGIN; BEGIN TRAN; END;
+        IF @n<>50001 THROW 51000, N'FALLO CAJ-02 12f2: permitió anular movimiento generado por otro módulo.', 1;
     IF XACT_STATE() <> 0 ROLLBACK TRAN;
 
     PRINT N'PRUEBAS COMPLETADAS CAJ-02';

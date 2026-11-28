@@ -238,7 +238,8 @@ AS BEGIN
                   WHERE cb.id_sesion = s.id_sesion AND v.estado <> N'Anulada' AND mp.tipo <> N'Efectivo'), 0) AS cobros_no_efectivo,
         COALESCE((SELECT SUM(m.monto) FROM dbo.MovimientoCaja m WHERE m.id_sesion = s.id_sesion AND m.tipo = N'Ingreso' AND m.estado = N'Activo'), 0) AS ingresos,
         COALESCE((SELECT SUM(m.monto) FROM dbo.MovimientoCaja m WHERE m.id_sesion = s.id_sesion AND m.tipo = N'Egreso' AND m.estado = N'Activo'), 0) AS egresos,
-        dbo.fn_SaldoEsperadoCaja(s.id_sesion) AS saldo_esperado
+        dbo.fn_SaldoEsperadoCaja(s.id_sesion) AS saldo_esperado,
+        CASE WHEN CAST(s.apertura AS date) < CAST(SYSDATETIME() AS date) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS apertura_dias_anteriores
     FROM dbo.SesionCaja s
     JOIN dbo.Caja c ON c.id_caja = s.id_caja
     WHERE s.id_usuario = @id_usuario AND s.estado = N'Abierta'
@@ -277,7 +278,19 @@ AS BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.SesionCaja WHERE id_sesion = @id_sesion AND id_usuario = @id_usuario_consulta) THROW 50003, N'Solo puede consultar sus propias sesiones de caja.', 1;
     END
     SELECT m.id_movimiento, m.fecha, m.tipo, m.monto, m.concepto,
-           m.id_usuario_registro, m.estado, m.anulado_por, m.fecha_anulacion, m.motivo_anulacion
+           m.id_usuario_registro, m.estado, m.anulado_por, m.fecha_anulacion, m.motivo_anulacion,
+           CASE
+             WHEN EXISTS (SELECT 1 FROM dbo.PagoProveedor pp WHERE pp.id_movimiento_caja=m.id_movimiento) THEN N'Pago a proveedor'
+             WHEN EXISTS (SELECT 1 FROM dbo.Gasto g WHERE g.id_movimiento_caja=m.id_movimiento) THEN N'Gasto'
+             WHEN EXISTS (SELECT 1 FROM dbo.CostoAdicional ca WHERE ca.id_movimiento_caja=m.id_movimiento) THEN N'Costo adicional'
+             ELSE N'Manual'
+           END AS origen,
+           CASE
+             WHEN EXISTS (SELECT 1 FROM dbo.PagoProveedor pp WHERE pp.id_movimiento_caja=m.id_movimiento)
+               OR EXISTS (SELECT 1 FROM dbo.Gasto g WHERE g.id_movimiento_caja=m.id_movimiento)
+               OR EXISTS (SELECT 1 FROM dbo.CostoAdicional ca WHERE ca.id_movimiento_caja=m.id_movimiento)
+             THEN CAST(1 AS bit) ELSE CAST(0 AS bit)
+           END AS solo_lectura
     FROM dbo.MovimientoCaja m
     WHERE m.id_sesion = @id_sesion
     ORDER BY m.fecha, m.id_movimiento;
@@ -305,6 +318,10 @@ AS BEGIN
         WHERE m.id_movimiento = @id_movimiento;
         IF @id_sesion IS NULL THROW 50001, N'El movimiento no existe.', 1;
         IF @estado <> N'Activo' THROW 50001, N'El movimiento no está activo.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.PagoProveedor WHERE id_movimiento_caja=@id_movimiento)
+           OR EXISTS (SELECT 1 FROM dbo.Gasto WHERE id_movimiento_caja=@id_movimiento)
+           OR EXISTS (SELECT 1 FROM dbo.CostoAdicional WHERE id_movimiento_caja=@id_movimiento)
+            THROW 50001, N'Este movimiento fue generado por otro módulo; corríjalo desde su módulo.', 1;
 
         SELECT @sesion_estado=s.estado, @sesion_usuario=s.id_usuario
         FROM dbo.SesionCaja s WITH (UPDLOCK, HOLDLOCK)
@@ -344,6 +361,10 @@ AS BEGIN
         WHERE m.id_movimiento=@id_movimiento;
         IF @id_sesion IS NULL THROW 50001, N'El movimiento no existe.', 1;
         IF @estado <> N'Activo' THROW 50001, N'El movimiento ya está anulado.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.PagoProveedor WHERE id_movimiento_caja=@id_movimiento)
+           OR EXISTS (SELECT 1 FROM dbo.Gasto WHERE id_movimiento_caja=@id_movimiento)
+           OR EXISTS (SELECT 1 FROM dbo.CostoAdicional WHERE id_movimiento_caja=@id_movimiento)
+            THROW 50001, N'Este movimiento fue generado por otro módulo; corríjalo desde su módulo.', 1;
 
         SELECT @sesion_estado=s.estado, @sesion_usuario=s.id_usuario
         FROM dbo.SesionCaja s WITH (UPDLOCK, HOLDLOCK)
@@ -361,3 +382,111 @@ AS BEGIN
     COMMIT;
 END;
 GO
+
+
+-- ---------- CAJ-02 v2: saldo inicial sugerido ----------
+CREATE OR ALTER PROCEDURE dbo.usp_SesionCaja_SaldoInicialSugerido @id_caja INT, @id_usuario INT
+AS BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_TienePermiso(@id_usuario, N'CAJA_OPERAR') = 0 THROW 50003, N'No tiene permiso para operar la caja.', 1;
+    SELECT TOP 1 ISNULL(s.saldo_final, 0) AS saldo_sugerido, s.id_sesion, s.cierre
+    FROM dbo.SesionCaja s
+    WHERE s.id_caja = @id_caja AND s.estado = N'Cerrada'
+    ORDER BY s.cierre DESC, s.id_sesion DESC;
+END;
+GO
+
+-- ---------- CAJ-02 v2: resumen por medio de pago ----------
+CREATE OR ALTER PROCEDURE dbo.usp_SesionCaja_ResumenMedios @id_sesion INT, @id_usuario_consulta INT
+AS BEGIN
+    SET NOCOUNT ON;
+    DECLARE @ses_usuario INT;
+    SELECT @ses_usuario = id_usuario FROM dbo.SesionCaja WHERE id_sesion=@id_sesion;
+    IF @ses_usuario IS NULL THROW 50001, N'La sesión de caja no existe.', 1;
+    IF dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_CONSULTAR') = 0
+       AND dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_GESTIONAR') = 0
+    BEGIN
+        IF dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_OPERAR') = 0 OR @ses_usuario <> @id_usuario_consulta
+            THROW 50003, N'No tiene permiso para consultar esta sesión.', 1;
+    END
+    SELECT mp.id_medio, mp.nombre, mp.tipo,
+           COUNT(c.id_cobro) AS cantidad_cobros,
+           COALESCE(SUM(c.monto),0) AS total
+    FROM dbo.Cobro c
+    JOIN dbo.Venta v ON v.id_venta=c.id_venta
+    JOIN dbo.MedioPago mp ON mp.id_medio=c.id_medio
+    WHERE c.id_sesion=@id_sesion AND v.estado <> N'Anulada'
+    GROUP BY mp.id_medio, mp.nombre, mp.tipo
+    ORDER BY mp.tipo DESC, mp.nombre;
+END;
+GO
+
+-- ---------- CAJ-02 v2: alertas sesiones abiertas de días anteriores ----------
+CREATE OR ALTER PROCEDURE dbo.usp_SesionCaja_AlertasAbiertas @id_usuario_consulta INT
+AS BEGIN
+    SET NOCOUNT ON;
+    DECLARE @esGestor BIT = CASE WHEN dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_GESTIONAR')=1 THEN 1 ELSE 0 END;
+    IF @esGestor = 0 AND dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_OPERAR')=0
+        THROW 50003, N'No tiene permiso para consultar sesiones.', 1;
+    SELECT s.id_sesion, s.id_caja, c.nombre AS caja, s.id_usuario, u.nombre AS cajero,
+           s.apertura, s.saldo_inicial
+    FROM dbo.SesionCaja s
+    JOIN dbo.Caja c ON c.id_caja=s.id_caja
+    JOIN dbo.Usuario u ON u.id_usuario=s.id_usuario
+    WHERE s.estado=N'Abierta'
+      AND CAST(s.apertura AS date) < CAST(SYSDATETIME() AS date)
+      AND (@esGestor=1 OR s.id_usuario=@id_usuario_consulta)
+    ORDER BY s.apertura;
+END;
+GO
+
+-- ---------- CAJ-02 v2: sesiones cerradas para reimpresión ----------
+CREATE OR ALTER PROCEDURE dbo.usp_SesionCaja_Cerradas @id_usuario_consulta INT, @top INT = 20
+AS BEGIN
+    SET NOCOUNT ON;
+    DECLARE @esGestor BIT = CASE WHEN dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_GESTIONAR')=1 THEN 1 ELSE 0 END;
+    IF @esGestor = 0 AND dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_OPERAR')=0
+        THROW 50003, N'No tiene permiso para consultar sesiones.', 1;
+    IF @top IS NULL OR @top < 1 SET @top = 20;
+    IF @top > 100 SET @top = 100;
+    SELECT TOP (@top) s.id_sesion, s.id_caja, c.nombre AS caja, s.id_usuario, u.nombre AS cajero,
+           s.apertura, s.cierre, s.saldo_inicial, s.saldo_final, s.diferencia, s.estado
+    FROM dbo.SesionCaja s
+    JOIN dbo.Caja c ON c.id_caja=s.id_caja
+    JOIN dbo.Usuario u ON u.id_usuario=s.id_usuario
+    WHERE s.estado=N'Cerrada'
+      AND (@esGestor=1 OR s.id_usuario=@id_usuario_consulta)
+    ORDER BY s.cierre DESC, s.id_sesion DESC;
+END;
+GO
+
+-- ---------- CAJ-02 v2: comprobante de cierre ----------
+CREATE OR ALTER PROCEDURE dbo.usp_SesionCaja_Comprobante @id_sesion INT, @id_usuario_consulta INT
+AS BEGIN
+    SET NOCOUNT ON;
+    DECLARE @ses_usuario INT, @estado NVARCHAR(10);
+    SELECT @ses_usuario=id_usuario, @estado=estado FROM dbo.SesionCaja WHERE id_sesion=@id_sesion;
+    IF @ses_usuario IS NULL THROW 50001, N'La sesión de caja no existe.', 1;
+    IF @estado <> N'Cerrada' THROW 50001, N'La sesión no está cerrada.', 1;
+    IF dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_CONSULTAR') = 0
+       AND dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_GESTIONAR') = 0
+    BEGIN
+        IF dbo.fn_TienePermiso(@id_usuario_consulta, N'CAJA_OPERAR') = 0 OR @ses_usuario <> @id_usuario_consulta
+            THROW 50003, N'No tiene permiso para consultar esta sesión.', 1;
+    END
+    SELECT s.id_sesion, s.id_caja, c.nombre AS caja, s.id_usuario, u.nombre AS cajero,
+           s.apertura, s.cierre, s.saldo_inicial, s.saldo_final, s.diferencia,
+           dbo.fn_SaldoEsperadoCaja(s.id_sesion) AS saldo_esperado,
+           COALESCE((SELECT SUM(cb.monto) FROM dbo.Cobro cb JOIN dbo.Venta v ON v.id_venta=cb.id_venta JOIN dbo.MedioPago mp ON mp.id_medio=cb.id_medio WHERE cb.id_sesion=s.id_sesion AND v.estado<>N'Anulada' AND mp.tipo=N'Efectivo'),0) AS cobros_efectivo,
+           COALESCE((SELECT SUM(cb.monto) FROM dbo.Cobro cb JOIN dbo.Venta v ON v.id_venta=cb.id_venta JOIN dbo.MedioPago mp ON mp.id_medio=cb.id_medio WHERE cb.id_sesion=s.id_sesion AND v.estado<>N'Anulada' AND mp.tipo<>N'Efectivo'),0) AS cobros_no_efectivo,
+           COALESCE((SELECT SUM(m.monto) FROM dbo.MovimientoCaja m WHERE m.id_sesion=s.id_sesion AND m.tipo=N'Ingreso' AND m.estado=N'Activo'),0) AS ingresos,
+           COALESCE((SELECT SUM(m.monto) FROM dbo.MovimientoCaja m WHERE m.id_sesion=s.id_sesion AND m.tipo=N'Egreso' AND m.estado=N'Activo'),0) AS egresos
+    FROM dbo.SesionCaja s
+    JOIN dbo.Caja c ON c.id_caja=s.id_caja
+    JOIN dbo.Usuario u ON u.id_usuario=s.id_usuario
+    WHERE s.id_sesion=@id_sesion;
+
+    EXEC dbo.usp_SesionCaja_ResumenMedios @id_sesion=@id_sesion, @id_usuario_consulta=@id_usuario_consulta;
+END;
+GO
+

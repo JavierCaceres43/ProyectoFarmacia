@@ -2,6 +2,7 @@ import {
   listarCajas, registrarCaja, renombrarCaja, deshabilitarCaja, habilitarCaja, eliminarCaja,
   obtenerSesionActual, abrirSesion, cerrarSesion, cerrarSesionForzado,
   registrarMovimiento, consultarMovimientos, actualizarMovimiento, anularMovimiento,
+  obtenerSaldoInicialSugerido, obtenerResumenMedios, listarAlertasSesionesAbiertas, listarSesionesCerradas, obtenerComprobanteSesion,
 } from './caja.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
@@ -173,5 +174,46 @@ export async function postAnularMovimiento(req, res, next) {
     const motivo = validarTexto(req.body?.motivo, 'El motivo', 200);
     await anularMovimiento({ idMovimiento, motivo, user: req.user });
     res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+
+export async function getSaldoInicialSugerido(req, res, next) {
+  try {
+    const idCaja = validarId(req.query?.id_caja, 'id de caja');
+    const data = await obtenerSaldoInicialSugerido({ idCaja, user: req.user });
+    res.json({ ok: true, data: data || { saldo_sugerido: 0 } });
+  } catch (err) { next(err); }
+}
+
+export async function getResumenMedios(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const data = await obtenerResumenMedios({ idSesion, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getAlertasSesiones(req, res, next) {
+  try {
+    const data = await listarAlertasSesionesAbiertas({ user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getSesionesCerradas(req, res, next) {
+  try {
+    const topRaw = req.query?.top;
+    const top = topRaw === undefined ? 20 : validarId(topRaw, 'top');
+    const data = await listarSesionesCerradas({ top, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getComprobanteSesion(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const data = await obtenerComprobanteSesion({ idSesion, user: req.user });
+    res.json({ ok: true, data });
   } catch (err) { next(err); }
 }

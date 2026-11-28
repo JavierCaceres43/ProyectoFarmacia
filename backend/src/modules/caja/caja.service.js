@@ -126,3 +126,43 @@ export async function anularMovimiento({ idMovimiento, motivo, user }) {
   }, { user });
   return null;
 }
+
+
+export async function obtenerSaldoInicialSugerido({ idCaja, user }) {
+  const recordsets = await callProc('usp_SesionCaja_SaldoInicialSugerido', {
+    id_caja: [sql.Int, idCaja],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function obtenerResumenMedios({ idSesion, user }) {
+  const recordsets = await callProc('usp_SesionCaja_ResumenMedios', {
+    id_sesion: [sql.Int, idSesion],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function listarAlertasSesionesAbiertas({ user }) {
+  const recordsets = await callProc('usp_SesionCaja_AlertasAbiertas', {
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function listarSesionesCerradas({ top, user }) {
+  const recordsets = await callProc('usp_SesionCaja_Cerradas', {
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+    top: [sql.Int, top ?? 20],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function obtenerComprobanteSesion({ idSesion, user }) {
+  const recordsets = await callProc('usp_SesionCaja_Comprobante', {
+    id_sesion: [sql.Int, idSesion],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return { sesion: firstRecord(recordsets), medios: recordsets?.[1] || [] };
+}

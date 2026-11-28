@@ -19,6 +19,11 @@ router.get('/caja/sesion-actual', requirePermission('CAJA_OPERAR', 'CAJA_CONSULT
 router.post('/caja/sesiones/abrir', requirePermission('CAJA_OPERAR'), postAbrirSesion);
 router.post('/caja/sesiones/:id/cerrar', requirePermission('CAJA_OPERAR'), postCerrarSesion);
 router.post('/caja/sesiones/:id/cerrar-forzado', requirePermission('CAJA_GESTIONAR'), postCerrarSesionForzado);
+router.get('/caja/sesiones/saldo-sugerido', requirePermission('CAJA_OPERAR'), getSaldoInicialSugerido);
+router.get('/caja/sesiones/alertas-abiertas', requirePermission('CAJA_OPERAR', 'CAJA_GESTIONAR'), getAlertasSesiones);
+router.get('/caja/sesiones/cerradas', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getSesionesCerradas);
+router.get('/caja/sesiones/:id/resumen-medios', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getResumenMedios);
+router.get('/caja/sesiones/:id/comprobante', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getComprobanteSesion);
 
 router.post('/caja/movimientos', requirePermission('CAJA_OPERAR'), postMovimiento);
 router.get('/caja/sesiones/:idSesion/movimientos', requirePermission('CAJA_OPERAR', 'CAJA_CONSULTAR', 'CAJA_GESTIONAR'), getMovimientos);
