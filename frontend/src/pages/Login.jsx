@@ -15,6 +15,9 @@ export default function Login() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
 
+  // Solo desarrollo: acceso rapido con el admin compartido del equipo.
+  const devPassword = import.meta.env.DEV ? import.meta.env.VITE_DEV_ADMIN_PASSWORD : ''
+
   if (loading) return <div className="login-page"><div className="login-card">Cargando sesión...</div></div>
   if (usuario) return <Navigate to={usuario.debe_cambiar_clave ? '/dashboard/seguridad/cambiar-contrasena' : destino} replace />
 
@@ -24,6 +27,19 @@ export default function Login() {
     setEnviando(true)
     try {
       const sesion = await login(nombreUsuario, contrasena)
+      navigate(sesion.usuario.debe_cambiar_clave ? '/dashboard/seguridad/cambiar-contrasena' : destino, { replace: true })
+    } catch (err) {
+      setError(err.message || 'No se pudo iniciar sesión')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const entrarComoAdmin = async () => {
+    setError('')
+    setEnviando(true)
+    try {
+      const sesion = await login('admin', devPassword)
       navigate(sesion.usuario.debe_cambiar_clave ? '/dashboard/seguridad/cambiar-contrasena' : destino, { replace: true })
     } catch (err) {
       setError(err.message || 'No se pudo iniciar sesión')
@@ -58,6 +74,12 @@ export default function Login() {
         <button type="submit" className="btn btn-primary btn-block" disabled={enviando}>
           {enviando ? 'Ingresando...' : 'Ingresar'}
         </button>
+
+        {devPassword && (
+          <button type="button" className="btn btn-outline btn-block" onClick={entrarComoAdmin} disabled={enviando}>
+            Entrar como admin (desarrollo)
+          </button>
+        )}
 
         <Link to="/" className="login-back">Volver al inicio</Link>
       </form>
