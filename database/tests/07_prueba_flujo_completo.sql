@@ -145,7 +145,7 @@ SET @rec = (SELECT id_recepcion FROM dbo.Recepcion WHERE id_compra = @c1);
 EXEC dbo.usp_Recepcion_Confirmar @id_recepcion = @rec, @id_usuario = @admin;
 IF (SELECT COALESCE(SUM(cantidad),0) FROM dbo.Lote WHERE id_producto = @p1) <> 100 THROW 51000, N'FALLÓ 5f: el stock del producto 1 debía ser 100.', 1;
 IF ABS((SELECT precio_costo FROM dbo.Producto WHERE id_producto = @p1) - 1.6966) > 0.0002 THROW 51000, N'FALLÓ 5f2: el costo del producto debía quedar en 1.6966 (con 4 decimales).', 1;
-CREATE TABLE #sp(id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_costo DECIMAL(12,4), precio_venta DECIMAL(12,2), margen_actual_porc DECIMAL(8,2), precio_sugerido DECIMAL(12,2), cubre_costo BIT);
+CREATE TABLE #sp(id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_costo DECIMAL(12,4), precio_venta DECIMAL(12,2), recargo_sobre_costo_porc DECIMAL(8,2), margen_real_porc DECIMAL(8,2), precio_sugerido DECIMAL(12,2), cubre_costo BIT, sin_costo BIT);
 INSERT #sp EXEC dbo.usp_Producto_SugerirPrecios @margen_porc = 20, @id_usuario_consulta = @admin;
 IF (SELECT precio_sugerido FROM #sp WHERE id_producto = @p1) <> 2.04 THROW 51000, N'FALLÓ 5f3: el precio sugerido del producto 1 con 20% de margen debía ser 2.04.', 1;
 IF (SELECT COALESCE(SUM(cantidad),0) FROM dbo.Lote WHERE id_producto = @p2) <> 48 THROW 51000, N'FALLÓ 5g: el stock del producto 2 debía ser 48 (50 menos 2 dañadas).', 1;
