@@ -1,10 +1,14 @@
-import Cajas from './pages/Cajas.jsx'
+﻿import Cajas from './pages/Cajas.jsx'
 import MediosPago from './pages/MediosPago.jsx'
 import CuentasBancarias from './pages/CuentasBancarias.jsx'
+import SesionCaja from './pages/SesionCaja.jsx'
+import MovimientosCaja from './pages/MovimientosCaja.jsx'
 import RequireAuth from '../../components/RequireAuth.jsx'
 
 export default [
   { path: 'caja/cajas', element: (<RequireAuth permiso="CAJA_GESTIONAR"><Cajas /></RequireAuth>) },
   { path: 'caja/medios-pago', element: (<RequireAuth permiso="MEDIOS_PAGO_GESTIONAR"><MediosPago /></RequireAuth>) },
   { path: 'caja/cuentas-bancarias', element: (<RequireAuth permiso="MEDIOS_PAGO_GESTIONAR"><CuentasBancarias /></RequireAuth>) },
+  { path: 'caja/sesiones', element: (<RequireAuth permiso="CAJA_OPERAR"><SesionCaja /></RequireAuth>) },
+  { path: 'caja/movimientos', element: (<RequireAuth permiso="CAJA_CONSULTAR"><MovimientosCaja /></RequireAuth>) },
 ]
