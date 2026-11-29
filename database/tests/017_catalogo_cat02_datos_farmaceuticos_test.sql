@@ -323,7 +323,7 @@ BEGIN TRY
             @precio_costo = 1, @precio_venta = 2, @controla_lote = 0, @stock_minimo = 0,
             @id_categoria = @cat, @id_usuario = @admin, @principio_activo = N'Ibuprofeno';
         SET @prod = (SELECT TOP 1 id_producto FROM @id_result);
-        DECLARE @busq TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), categoria NVARCHAR(80), precio_venta DECIMAL(12,2), stock_minimo INT, estado NVARCHAR(12), stock_disponible INT, stock_reservado INT, id_categoria INT, tipo_dispensacion NVARCHAR(20), principio_activo NVARCHAR(120), concentracion NVARCHAR(60), forma_farmaceutica NVARCHAR(60), es_fraccionable BIT, cadena_frio BIT, es_medicamento BIT);
+        DECLARE @busq TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), categoria NVARCHAR(80), precio_venta DECIMAL(12,2), stock_minimo INT, estado NVARCHAR(12), stock_disponible INT, stock_reservado INT, id_categoria INT, tipo_dispensacion NVARCHAR(20), principio_activo NVARCHAR(120), concentracion NVARCHAR(60), forma_farmaceutica NVARCHAR(60), es_fraccionable BIT, cadena_frio BIT, es_medicamento BIT, precio_costo DECIMAL(12,4));
         DELETE @busq;
         INSERT INTO @busq
         EXEC dbo.usp_Producto_Buscar @texto = N'Ibuprofeno', @id_categoria = NULL, @solo_habilitados = 0, @id_usuario_consulta = @admin;
