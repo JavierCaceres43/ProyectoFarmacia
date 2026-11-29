@@ -1,0 +1,28 @@
+.pc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.pc-pagination-info {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.pc-pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.pc-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-saldo-alto {
+  color: var(--azul);
+  font-weight: 600;
+}
