@@ -167,38 +167,107 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Habilitar
     @id_medio INT, @habilitar BIT, @id_usuario INT
-AS BEGIN
-    SET NOCOUNT ON;
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
     IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
         THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+
+    DECLARE @tran_iniciada BIT = 0;
+    DECLARE @sp SYSNAME = N'sp_MedioPago_Habilitar';
+    IF @@TRANCOUNT = 0 BEGIN BEGIN TRAN; SET @tran_iniciada = 1; END
+    ELSE SAVE TRAN @sp;
+
+    DECLARE @lock INT;
+    EXEC @lock = sys.sp_getapplock
+        @Resource = N'MedioPago_Efectivo',
+        @LockMode = N'Exclusive',
+        @LockOwner = N'Transaction',
+        @LockTimeout = 10000;
+    IF @lock < 0
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'No se pudo obtener el bloqueo para validar medios de pago Efectivo.', 1;
+    END
+
     DECLARE @tipo NVARCHAR(12), @estado NVARCHAR(15);
     SELECT @tipo = tipo, @estado = estado FROM dbo.MedioPago WHERE id_medio = @id_medio;
-    IF @tipo IS NULL THROW 50001, N'El medio de pago no existe.', 1;
+    IF @tipo IS NULL
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'El medio de pago no existe.', 1;
+    END
     IF @habilitar = 0 AND @tipo = N'Efectivo' AND @estado = N'Habilitado'
        AND NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE tipo = N'Efectivo' AND estado = N'Habilitado' AND id_medio <> @id_medio)
-        THROW 50001, N'No se puede deshabilitar el �ltimo medio de pago de tipo Efectivo habilitado.', 1;
-    UPDATE dbo.MedioPago SET estado = CASE WHEN @habilitar = 1 THEN N'Habilitado' ELSE N'Deshabilitado' END WHERE id_medio = @id_medio;
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'No se puede deshabilitar el último medio de pago de tipo Efectivo habilitado.', 1;
+    END
+
+    UPDATE dbo.MedioPago
+    SET estado = CASE WHEN @habilitar = 1 THEN N'Habilitado' ELSE N'Deshabilitado' END
+    WHERE id_medio = @id_medio;
+
+    IF @tran_iniciada = 1 COMMIT;
 END;
 GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_MedioPago_Eliminar
     @id_medio INT, @id_usuario INT
-AS BEGIN
-    SET NOCOUNT ON;
+AS
+BEGIN
+    SET NOCOUNT ON; SET XACT_ABORT ON;
     IF dbo.fn_TienePermiso(@id_usuario, N'MEDIOS_PAGO_GESTIONAR') = 0
         THROW 50003, N'No tiene permiso para gestionar medios de pago.', 1;
+
+    DECLARE @tran_iniciada BIT = 0;
+    DECLARE @sp SYSNAME = N'sp_MedioPago_Eliminar';
+    IF @@TRANCOUNT = 0 BEGIN BEGIN TRAN; SET @tran_iniciada = 1; END
+    ELSE SAVE TRAN @sp;
+
+    DECLARE @lock INT;
+    EXEC @lock = sys.sp_getapplock
+        @Resource = N'MedioPago_Efectivo',
+        @LockMode = N'Exclusive',
+        @LockOwner = N'Transaction',
+        @LockTimeout = 10000;
+    IF @lock < 0
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'No se pudo obtener el bloqueo para validar medios de pago Efectivo.', 1;
+    END
+
     DECLARE @tipo NVARCHAR(12), @estado NVARCHAR(15);
     SELECT @tipo = tipo, @estado = estado FROM dbo.MedioPago WHERE id_medio = @id_medio;
-    IF @tipo IS NULL THROW 50001, N'El medio de pago no existe.', 1;
+    IF @tipo IS NULL
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'El medio de pago no existe.', 1;
+    END
     IF @tipo = N'Efectivo' AND @estado = N'Habilitado'
        AND NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE tipo = N'Efectivo' AND estado = N'Habilitado' AND id_medio <> @id_medio)
-        THROW 50001, N'No se puede eliminar el �ltimo medio de pago de tipo Efectivo habilitado.', 1;
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
+        THROW 50001, N'No se puede eliminar el último medio de pago de tipo Efectivo habilitado.', 1;
+    END
     IF EXISTS (SELECT 1 FROM dbo.Cobro WHERE id_medio = @id_medio)
         OR EXISTS (SELECT 1 FROM dbo.PagoProveedor WHERE id_medio = @id_medio)
         OR EXISTS (SELECT 1 FROM dbo.Gasto WHERE id_medio = @id_medio)
         OR EXISTS (SELECT 1 FROM dbo.CostoAdicional WHERE id_medio = @id_medio)
+    BEGIN
+        IF @tran_iniciada = 1 ROLLBACK TRAN;
+        ELSE BEGIN ROLLBACK TRAN @sp; SET XACT_ABORT OFF; END;
         THROW 50001, N'No se puede eliminar: el medio de pago ya fue utilizado.', 1;
+    END
     DELETE FROM dbo.MedioPago WHERE id_medio = @id_medio;
+
+    IF @tran_iniciada = 1 COMMIT;
 END;
 GO
 
