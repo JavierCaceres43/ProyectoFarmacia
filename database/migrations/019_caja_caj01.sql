@@ -4,7 +4,7 @@ SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON;
 GO
 
 -- ============================================================
--- Migracion 017: CAJ-01 - administracion de cajas
+-- Migracion 019: CAJ-01 - administracion de cajas
 -- Permiso CAJA_GESTIONAR, listar, registrar, deshabilitar y
 -- habilitar cajas. No modifica tablas existentes.
 --
