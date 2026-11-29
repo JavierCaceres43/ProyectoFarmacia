@@ -351,7 +351,7 @@ BEGIN TRY
              @contrasena_cifrada = N'hash', @id_rol = @rol_personal, @id_usuario_admin = @admin;
         SET @personal = (SELECT id_usuario FROM dbo.Usuario WHERE usuario = N'CAT02_personal');
 
-        DECLARE @obt TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), controla_lote BIT, stock_minimo INT, estado NVARCHAR(12), id_categoria INT, categoria NVARCHAR(80), es_fraccionable BIT, unidad_base NVARCHAR(30), tipo_dispensacion NVARCHAR(20), principio_activo NVARCHAR(120), concentracion NVARCHAR(60), forma_farmaceutica NVARCHAR(60), laboratorio NVARCHAR(100), registro_sanitario NVARCHAR(40), cadena_frio BIT, es_medicamento BIT, precio_costo DECIMAL(12,4), precio_minimo_venta DECIMAL(12,2));
+        DECLARE @obt TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), controla_lote BIT, stock_minimo INT, estado NVARCHAR(12), id_categoria INT, categoria NVARCHAR(80), es_fraccionable BIT, unidad_base NVARCHAR(30), tipo_dispensacion NVARCHAR(20), principio_activo NVARCHAR(120), concentracion NVARCHAR(60), forma_farmaceutica NVARCHAR(60), laboratorio NVARCHAR(100), registro_sanitario NVARCHAR(40), cadena_frio BIT, es_medicamento BIT, precio_costo DECIMAL(12,4), precio_minimo_venta DECIMAL(12,2), costo_editable BIT);
         DELETE @obt;
         INSERT INTO @obt EXEC dbo.usp_Producto_Obtener @id_producto = @prod, @id_usuario_consulta = @admin;
         IF (SELECT precio_costo FROM @obt) IS NULL
