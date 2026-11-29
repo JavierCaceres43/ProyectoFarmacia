@@ -8,6 +8,16 @@
 //     { path: 'caja/listado', element: <Listado /> },
 //   ]
 //
-// Mientras el módulo esté vacío se muestra "Módulo en construcción".
+import Cajas from './pages/Cajas.jsx'
+import RequireAuth from '../../components/RequireAuth.jsx'
 
-export default []
+export default [
+  {
+    path: 'caja/cajas',
+    element: (
+      <RequireAuth permiso="CAJA_GESTIONAR">
+        <Cajas />
+      </RequireAuth>
+    ),
+  },
+]

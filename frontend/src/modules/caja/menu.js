@@ -7,5 +7,6 @@ export default {
     { label: 'Movimientos de caja', to: '/dashboard/caja/movimientos', permiso: 'CAJA_CONSULTAR' },
     { label: 'Medios de pago', to: '/dashboard/caja/medios-pago', permiso: 'MEDIOS_PAGO_GESTIONAR' },
     { label: 'Cuentas bancarias', to: '/dashboard/caja/cuentas-bancarias', permiso: 'MEDIOS_PAGO_GESTIONAR' },
+    { label: 'Cajas', to: '/dashboard/caja/cajas', permiso: 'CAJA_GESTIONAR' },
   ],
 }
