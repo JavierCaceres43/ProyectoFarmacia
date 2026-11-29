@@ -81,6 +81,7 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 | `usp_Producto_Deshabilitar` | `@id_producto INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | sí | no | 50001, 50003 | 1045 |
 | `usp_Producto_Habilitar` | `@id_producto INT, @id_usuario INT` | PRODUCTOS_GESTIONAR | no | no | 50001, 50003 | 1054 |
 | `usp_Producto_Buscar` | `@texto NVARCHAR(150) = NULL, @id_categoria INT = NULL, @solo_habilitados BIT = 1, @id_usuario_consulta INT` | PRODUCTOS_CONSULTAR | no | no | 50003 | 1063 |
+| `usp_Producto_ObtenerPorCodigo` | `@codigo NVARCHAR(60), @id_usuario_consulta INT` | PRODUCTOS_CONSULTAR | no | no | 50003 | 1079 |
 | `usp_Producto_Obtener` | `@id_producto INT, @id_usuario_consulta INT` | PRODUCTOS_CONSULTAR | no | no | 50001, 50003 | — |
 | `usp_Producto_SugerirPrecios` | `@margen_porc DECIMAL(6,2) = NULL, @solo_problemas BIT = 0, @id_usuario_consulta INT` | PRODUCTOS_GESTIONAR, COMPRAS_CONSULTAR | no | no | 50003 | 1089 |
 | `usp_CodigoProducto_Asociar` | `@id_producto INT, @tipo NVARCHAR(20), @codigo NVARCHAR(60), @presentacion NVARCHAR(100) = NULL, @id_usuario INT` | PRODUCTOS_GESTIONAR | no | no | 50001, 50003 | 1104 |
