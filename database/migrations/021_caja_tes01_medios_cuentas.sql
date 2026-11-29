@@ -4,7 +4,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 /*
-    Migración 019 — TES-01: Medios de pago y cuentas bancarias
+    Migración 021 — TES-01: Medios de pago y cuentas bancarias
     - CuentaBancaria: usp_CuentaBancaria_Modificar, usp_CuentaBancaria_Inactivar
     - MedioPago: usp_MedioPago_Modificar
     - Listados mantienen misma firma; columnas nuevas solo al final.

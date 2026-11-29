@@ -4,7 +4,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 /*
-    Prueba 019 — TES-01: Medios de pago y cuentas bancarias
+    Prueba 021 — TES-01: Medios de pago y cuentas bancarias
     Ejecutar en: FarmaciaMaman_ensayo (copiar a temp y reemplazar USE).
     Casos:
       1. Registrar cuenta bancaria OK y duplicado (banco,numero) rechazado.
@@ -20,7 +20,7 @@ SET NOCOUNT ON;
 SET XACT_ABORT OFF;
 GO
 
-PRINT N'=== PRUEBA 019 TES-01 ===';
+PRINT N'=== PRUEBA 021 TES-01 ===';
 
 DECLARE @admin INT, @rol INT, @u INT;
 DECLARE @cta_ok INT, @cta_ok2 INT, @cta_bloq INT;
@@ -30,9 +30,9 @@ BEGIN TRY
     BEGIN TRAN;
 
     SELECT @admin = id_usuario FROM dbo.Usuario WHERE usuario = N'admin';
-    IF @admin IS NULL THROW 51000, N'FALLO 019: no existe admin.', 1;
+    IF @admin IS NULL THROW 51000, N'FALLO 021: no existe admin.', 1;
     SELECT TOP 1 @rol = id_rol FROM dbo.Rol WHERE nombre LIKE N'Personal%atenci%' ORDER BY id_rol;
-    IF @rol IS NULL THROW 51000, N'FALLO 019: no existe rol.', 1;
+    IF @rol IS NULL THROW 51000, N'FALLO 021: no existe rol.', 1;
 
     -- cuentas contables de prueba
     INSERT dbo.CuentaContable(codigo,nombre,tipo,naturaleza,estado) VALUES (N'T019A',N'T019A',N'Activo',N'Deudora',N'Activa');
@@ -48,10 +48,10 @@ BEGIN TRY
     /* 1. Cuenta bancaria registrar/duplicado */
     EXEC dbo.usp_CuentaBancaria_Registrar @banco=N'Banco019',@numero=N'001-019',@moneda=N'bob',@id_cuenta_contable=@cta_ok,@id_usuario=@u;
     SELECT @cb = id_cuenta FROM dbo.CuentaBancaria WHERE banco=N'Banco019' AND numero=N'001-019';
-    IF @cb IS NULL THROW 51000, N'FALLO 019 1a: no registró cuenta bancaria.', 1;
+    IF @cb IS NULL THROW 51000, N'FALLO 021 1a: no registró cuenta bancaria.', 1;
     BEGIN TRY
         EXEC dbo.usp_CuentaBancaria_Registrar @banco=N'Banco019',@numero=N'001-019',@moneda=N'BOB',@id_cuenta_contable=@cta_ok,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 1b: duplicado no rechazado.', 1;
+        THROW 51000, N'FALLO 021 1b: duplicado no rechazado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() NOT IN (50001,2601,2627) BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -64,10 +64,10 @@ BEGIN TRY
     SELECT @cb2 = id_cuenta FROM dbo.CuentaBancaria WHERE banco=N'Banco019B' AND numero=N'002-019';
     EXEC dbo.usp_CuentaBancaria_Modificar @id_cuenta=@cb2,@banco=N'Banco019B2',@numero=N'002-019X',@moneda=N'BOB',@id_cuenta_contable=@cta_ok2,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb2 AND banco=N'Banco019B2' AND numero=N'002-019X' AND moneda=N'BOB' AND id_cuenta_contable=@cta_ok2)
-        THROW 51000, N'FALLO 019 2a: modificar no persistió.', 1;
+        THROW 51000, N'FALLO 021 2a: modificar no persistió.', 1;
     BEGIN TRY
         EXEC dbo.usp_CuentaBancaria_Modificar @id_cuenta=@cb2,@banco=N'Banco019',@numero=N'001-019',@moneda=N'BOB',@id_cuenta_contable=@cta_ok2,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 2b: duplicado modificar no rechazado.', 1;
+        THROW 51000, N'FALLO 021 2b: duplicado modificar no rechazado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -76,7 +76,7 @@ BEGIN TRY
     SET @u = @admin;
     BEGIN TRY
         EXEC dbo.usp_CuentaBancaria_Modificar @id_cuenta=@cb,@banco=N'Banco019',@numero=N'001-019',@moneda=N'BOB',@id_cuenta_contable=@cta_bloq,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 2c: cuenta contable bloqueada no rechazada.', 1;
+        THROW 51000, N'FALLO 021 2c: cuenta contable bloqueada no rechazada.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -87,15 +87,15 @@ BEGIN TRY
     /* 3. Inactivar */
     EXEC dbo.usp_CuentaBancaria_Inactivar @id_cuenta=@cb2,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb2 AND estado=N'Inactiva')
-        THROW 51000, N'FALLO 019 3a: inactivar no persistió.', 1;
+        THROW 51000, N'FALLO 021 3a: inactivar no persistió.', 1;
 
     /* 4. Medio pago registrar */
     EXEC dbo.usp_MedioPago_Registrar @nombre=N'MP019 Efectivo',@tipo=N'Efectivo',@exige_referencia=0,@id_cuenta_contable=@cta_ok,@id_cuenta_bancaria=NULL,@id_usuario=@u;
     SELECT @mp = id_medio FROM dbo.MedioPago WHERE nombre=N'MP019 Efectivo';
-    IF @mp IS NULL THROW 51000, N'FALLO 019 4a: no registró medio pago.', 1;
+    IF @mp IS NULL THROW 51000, N'FALLO 021 4a: no registró medio pago.', 1;
     BEGIN TRY
         EXEC dbo.usp_MedioPago_Registrar @nombre=N'MP019 BadEf',@tipo=N'Efectivo',@exige_referencia=0,@id_cuenta_contable=@cta_ok,@id_cuenta_bancaria=@cb,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 4b: efectivo con banco no rechazado.', 1;
+        THROW 51000, N'FALLO 021 4b: efectivo con banco no rechazado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -104,7 +104,7 @@ BEGIN TRY
     SET @u = @admin;
     BEGIN TRY
         EXEC dbo.usp_MedioPago_Registrar @nombre=N'MP019 BadInact',@tipo=N'NoEfectivo',@exige_referencia=1,@id_cuenta_contable=@cta_ok,@id_cuenta_bancaria=@cb2,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 4c: cuenta bancaria inactiva no rechazada.', 1;
+        THROW 51000, N'FALLO 021 4c: cuenta bancaria inactiva no rechazada.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -117,10 +117,10 @@ BEGIN TRY
     /* 5. Modificar medio pago */
     EXEC dbo.usp_MedioPago_Modificar @id_medio=@mp2,@nombre=N'MP019 QR2',@id_cuenta_contable=@cta_ok2,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mp2 AND nombre=N'MP019 QR2' AND id_cuenta_contable=@cta_ok2)
-        THROW 51000, N'FALLO 019 5a: modificar medio pago no persistió.', 1;
+        THROW 51000, N'FALLO 021 5a: modificar medio pago no persistió.', 1;
     BEGIN TRY
         EXEC dbo.usp_MedioPago_Modificar @id_medio=@mp2,@nombre=N'MP019 Efectivo',@id_cuenta_contable=@cta_ok2,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 5b: duplicado nombre no rechazado.', 1;
+        THROW 51000, N'FALLO 021 5b: duplicado nombre no rechazado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -131,19 +131,19 @@ BEGIN TRY
     /* 6. Habilitar/deshabilitar firma y listar */
     EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp2,@habilitar=0,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mp2 AND estado=N'Deshabilitado')
-        THROW 51000, N'FALLO 019 6a: deshabilitar falló.', 1;
+        THROW 51000, N'FALLO 021 6a: deshabilitar falló.', 1;
     EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp2,@habilitar=1,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mp2 AND estado=N'Habilitado')
-        THROW 51000, N'FALLO 019 6b: habilitar falló.', 1;
+        THROW 51000, N'FALLO 021 6b: habilitar falló.', 1;
     CREATE TABLE #mpl (id_medio INT,nombre NVARCHAR(50),tipo NVARCHAR(12),exige_referencia BIT,estado NVARCHAR(15),id_cuenta_bancaria INT,id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100),banco NVARCHAR(80),cuenta_bancaria_numero NVARCHAR(30));
     INSERT #mpl EXEC dbo.usp_MedioPago_Listar @solo_habilitados=0,@id_usuario_consulta=@u;
     IF NOT EXISTS (SELECT 1 FROM #mpl WHERE id_medio=@mp2 AND cuenta_codigo=N'T019B')
-        THROW 51000, N'FALLO 019 6c: listar medios no devolvió columnas nuevas.', 1;
+        THROW 51000, N'FALLO 021 6c: listar medios no devolvió columnas nuevas.', 1;
     DROP TABLE #mpl;
     CREATE TABLE #cbl (id_cuenta INT,banco NVARCHAR(80),numero NVARCHAR(30),moneda NVARCHAR(3),estado NVARCHAR(10),id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100));
     INSERT #cbl EXEC dbo.usp_CuentaBancaria_Listar @id_usuario_consulta=@u;
     IF NOT EXISTS (SELECT 1 FROM #cbl WHERE id_cuenta=@cb AND cuenta_codigo=N'T019A')
-        THROW 51000, N'FALLO 019 6d: listar cuentas no devolvió columnas nuevas.', 1;
+        THROW 51000, N'FALLO 021 6d: listar cuentas no devolvió columnas nuevas.', 1;
     DROP TABLE #cbl;
 
     /* 7. firmas existentes */
@@ -153,17 +153,17 @@ BEGIN TRY
     /* 8. Búsqueda opcional */
     CREATE TABLE #mpb (id_medio INT,nombre NVARCHAR(50),tipo NVARCHAR(12),exige_referencia BIT,estado NVARCHAR(15),id_cuenta_bancaria INT,id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100),banco NVARCHAR(80),cuenta_bancaria_numero NVARCHAR(30));
     INSERT #mpb EXEC dbo.usp_MedioPago_Listar @solo_habilitados=0,@id_usuario_consulta=@u,@busqueda=N'QR2';
-    IF NOT EXISTS (SELECT 1 FROM #mpb WHERE id_medio=@mp2) THROW 51000, N'FALLO 019 8a: busqueda medio pago.', 1;
+    IF NOT EXISTS (SELECT 1 FROM #mpb WHERE id_medio=@mp2) THROW 51000, N'FALLO 021 8a: busqueda medio pago.', 1;
     DROP TABLE #mpb;
     CREATE TABLE #cbb (id_cuenta INT,banco NVARCHAR(80),numero NVARCHAR(30),moneda NVARCHAR(3),estado NVARCHAR(10),id_cuenta_contable INT,cuenta_codigo NVARCHAR(20),cuenta_nombre NVARCHAR(100));
     INSERT #cbb EXEC dbo.usp_CuentaBancaria_Listar @id_usuario_consulta=@u,@busqueda=N'001-019';
-    IF NOT EXISTS (SELECT 1 FROM #cbb WHERE id_cuenta=@cb) THROW 51000, N'FALLO 019 8b: busqueda cuenta bancaria.', 1;
+    IF NOT EXISTS (SELECT 1 FROM #cbb WHERE id_cuenta=@cb) THROW 51000, N'FALLO 021 8b: busqueda cuenta bancaria.', 1;
     DROP TABLE #cbb;
 
     /* 9. Habilitar cuenta bancaria */
     EXEC dbo.usp_CuentaBancaria_Habilitar @id_cuenta=@cb2,@id_usuario=@u;
     IF NOT EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb2 AND estado=N'Activa')
-        THROW 51000, N'FALLO 019 9a: habilitar cuenta bancaria.', 1;
+        THROW 51000, N'FALLO 021 9a: habilitar cuenta bancaria.', 1;
 
     /* 10. Regla último Efectivo habilitado */
     DECLARE @mpEf2 INT;
@@ -175,7 +175,7 @@ BEGIN TRY
     EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp,@habilitar=0,@id_usuario=@u; -- deshabilitar uno de dos OK
     BEGIN TRY
         EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mpEf2,@habilitar=0,@id_usuario=@u; -- último efectivo habilitado
-        THROW 51000, N'FALLO 019 10a: permitió deshabilitar último efectivo.', 1;
+        THROW 51000, N'FALLO 021 10a: permitió deshabilitar último efectivo.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -184,7 +184,7 @@ BEGIN TRY
     SET @u=@admin;
     BEGIN TRY
         EXEC dbo.usp_MedioPago_Eliminar @id_medio=@mpEf2,@id_usuario=@u;
-        THROW 51000, N'FALLO 019 10b: permitió eliminar último efectivo habilitado.', 1;
+        THROW 51000, N'FALLO 021 10b: permitió eliminar último efectivo habilitado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -195,12 +195,12 @@ BEGIN TRY
     EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mp,@habilitar=1,@id_usuario=@u;
     EXEC dbo.usp_MedioPago_Habilitar @id_medio=@mpEf2,@habilitar=0,@id_usuario=@u;
     EXEC dbo.usp_MedioPago_Eliminar @id_medio=@mpEf2,@id_usuario=@u;
-    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mpEf2) THROW 51000, N'FALLO 019 10c: no eliminó medio pago no usado.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.MedioPago WHERE id_medio=@mpEf2) THROW 51000, N'FALLO 021 10c: no eliminó medio pago no usado.', 1;
 
     /* 11. Eliminar cuenta bancaria: con FK asociada rechaza, sin uso elimina */
     BEGIN TRY
         EXEC dbo.usp_CuentaBancaria_Eliminar @id_cuenta=@cb,@id_usuario=@u; -- cb usada por mp2
-        THROW 51000, N'FALLO 019 11a: permitió eliminar cuenta con medio asociado.', 1;
+        THROW 51000, N'FALLO 021 11a: permitió eliminar cuenta con medio asociado.', 1;
     END TRY BEGIN CATCH
         IF ERROR_NUMBER() <> 50001 BEGIN IF XACT_STATE() <> 0 ROLLBACK TRAN; THROW; END
         IF XACT_STATE() = -1 ROLLBACK TRAN;
@@ -211,7 +211,7 @@ BEGIN TRY
     EXEC dbo.usp_CuentaBancaria_Registrar @banco=N'Banco019C',@numero=N'003-019',@moneda=N'BOB',@id_cuenta_contable=@cta_ok,@id_usuario=@u;
     SELECT @cb3=id_cuenta FROM dbo.CuentaBancaria WHERE banco=N'Banco019C' AND numero=N'003-019';
     EXEC dbo.usp_CuentaBancaria_Eliminar @id_cuenta=@cb3,@id_usuario=@u;
-    IF EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb3) THROW 51000, N'FALLO 019 11b: no eliminó cuenta bancaria sin uso.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.CuentaBancaria WHERE id_cuenta=@cb3) THROW 51000, N'FALLO 021 11b: no eliminó cuenta bancaria sin uso.', 1;
 
     ROLLBACK TRAN;
     PRINT N'PRUEBAS COMPLETADAS TES-01';
