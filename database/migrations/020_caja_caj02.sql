@@ -4,7 +4,7 @@ SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON;
 GO
 
 /* ============================================================
-   Migración 018: CAJ-02 - operación de caja
+   Migración 020: CAJ-02 - operación de caja
    - Renombrar/eliminar caja
    - Índice único de sesión abierta por usuario (con guarda)
    - Sesión actual, cierre con bloqueo, cierre forzado
