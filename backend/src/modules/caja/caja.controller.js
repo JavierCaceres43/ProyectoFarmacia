@@ -6,6 +6,9 @@
   listarCuentasBancarias, registrarCuentaBancaria, modificarCuentaBancaria, inactivarCuentaBancaria, habilitarCuentaBancaria, eliminarCuentaBancaria,
   listarMediosPago, registrarMedioPago, modificarMedioPago, habilitarMedioPago, eliminarMedioPago,
   listarCuentasContables,
+  reporteCajaDiario, reporteDiferenciasCaja, reporteResumenMediosPago,
+  listarMovimientosBancarios, registrarMovimientoBancario, depositarDesdeCaja,
+  anularMovimientoBancario, conciliarMovimientoBancario, saldoMovimientoBancario,
 } from './caja.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
@@ -437,5 +440,125 @@ export async function deleteMedioPago(req, res, next) {
     const id = validarId(req.params.id, 'id de medio de pago');
     await eliminarMedioPago({ id, user: req.user });
     res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+// ================= TES-02: Reportes =================
+function validarFecha(v, etiqueta) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new HttpError(422, `${etiqueta} debe tener formato AAAA-MM-DD.`, 'VALIDATION_ERROR');
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) throw new HttpError(422, `${etiqueta} no es una fecha válida.`, 'VALIDATION_ERROR');
+  return v;
+}
+function validarRango(desde, hasta) {
+  const d = validarFecha(desde, 'La fecha desde');
+  const h = validarFecha(hasta, 'La fecha hasta');
+  if (d > h) throw new HttpError(422, 'La fecha desde no puede ser mayor que hasta.', 'VALIDATION_ERROR');
+  return { desde: d, hasta: h };
+}
+function validarIdOpt(v, etiqueta) {
+  if (v === undefined || v === null || v === '') return null;
+  return validarId(v, etiqueta);
+}
+
+export async function getReporteCajaDiario(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const idCaja = validarIdOpt(req.query?.id_caja, 'id de caja');
+    const data = await reporteCajaDiario({ desde, hasta, idCaja, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getReporteDiferenciasCaja(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const idUsuario = validarIdOpt(req.query?.id_usuario, 'id de usuario');
+    const data = await reporteDiferenciasCaja({ desde, hasta, idUsuario, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getReporteResumenMediosPago(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const data = await reporteResumenMediosPago({ desde, hasta, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+// ================= TES-02: Movimientos bancarios =================
+const TIPOS_MOV_BANCARIO = ['Depósito', 'Retiro', 'Comisión', 'Transferencia', 'Ajuste'];
+function validarFechaOpt(v, etiqueta) { if (v === undefined || v === null || v === '') return null; return validarFecha(v, etiqueta); }
+
+export async function getMovimientosBancarios(req, res, next) {
+  try {
+    const idCuenta = validarIdOpt(req.query?.id_cuenta, 'id de cuenta');
+    const desde = validarFechaOpt(req.query?.desde, 'La fecha desde');
+    const hasta = validarFechaOpt(req.query?.hasta, 'La fecha hasta');
+    if (desde && hasta && desde > hasta) throw new HttpError(422, 'La fecha desde no puede ser mayor que hasta.', 'VALIDATION_ERROR');
+    const tipo = req.query?.tipo ? validarTexto(req.query.tipo, 'El tipo', 15) : null;
+    if (tipo && !TIPOS_MOV_BANCARIO.includes(tipo)) throw new HttpError(422, 'El tipo de movimiento bancario no es válido.', 'VALIDATION_ERROR');
+    const estado = req.query?.estado ? validarTexto(req.query.estado, 'El estado', 10) : null;
+    if (estado && !['Activo', 'Anulado'].includes(estado)) throw new HttpError(422, 'El estado no es válido.', 'VALIDATION_ERROR');
+    let conciliado = null;
+    if (req.query?.conciliado !== undefined && req.query?.conciliado !== '') {
+      if (!['true', 'false', '1', '0'].includes(String(req.query.conciliado))) throw new HttpError(422, 'conciliado debe ser true o false.', 'VALIDATION_ERROR');
+      conciliado = ['true', '1'].includes(String(req.query.conciliado));
+    }
+    const data = await listarMovimientosBancarios({ idCuenta, desde, hasta, tipo, estado, conciliado, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function postMovimientoBancario(req, res, next) {
+  try {
+    const idCuenta = validarId(req.body?.id_cuenta, 'id de cuenta');
+    const tipo = validarTexto(req.body?.tipo, 'El tipo', 15);
+    if (!TIPOS_MOV_BANCARIO.includes(tipo)) throw new HttpError(422, 'El tipo de movimiento bancario no es válido.', 'VALIDATION_ERROR');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
+    const fecha = validarFechaOpt(req.body?.fecha, 'La fecha');
+    const data = await registrarMovimientoBancario({ idCuenta, tipo, monto, referencia, fecha: fecha ? `${fecha}T00:00:00` : null, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postDepositoDesdeCaja(req, res, next) {
+  try {
+    const idCuenta = validarId(req.body?.id_cuenta, 'id de cuenta');
+    const idSesion = validarId(req.body?.id_sesion, 'id de sesión');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
+    const data = await depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postAnularMovimientoBancario(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento bancario');
+    const motivo = validarTexto(req.body?.motivo, 'El motivo', 200);
+    await anularMovimientoBancario({ idMovimiento, motivo, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function postConciliarMovimientoBancario(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento bancario');
+    const conciliar = req.body?.conciliar;
+    if (typeof conciliar !== 'boolean') throw new HttpError(422, 'conciliar debe ser true o false.', 'VALIDATION_ERROR');
+    await conciliarMovimientoBancario({ idMovimiento, conciliar, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function getSaldoMovimientoBancario(req, res, next) {
+  try {
+    const idCuenta = validarId(req.params.idCuenta, 'id de cuenta');
+    const data = await saldoMovimientoBancario({ idCuenta, user: req.user });
+    res.json({ ok: true, data: data || { saldo: 0 } });
   } catch (err) { next(err); }
 }

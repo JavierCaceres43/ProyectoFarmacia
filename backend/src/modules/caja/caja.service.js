@@ -359,3 +359,98 @@ export async function obtenerComprobanteSesion({ idSesion, user }) {
   }, { user });
   return { sesion: firstRecord(recordsets), medios: recordsets?.[1] || [] };
 }
+
+// ================= TES-02: Reportes de caja =================
+export async function reporteCajaDiario({ desde, hasta, idCaja, user }) {
+  const recordsets = await callProc('usp_Reporte_CajaDiario', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_caja: [sql.Int, idCaja ?? null],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return { resumen: recordsets?.[0] || [], medios: recordsets?.[1] || [] };
+}
+
+export async function reporteDiferenciasCaja({ desde, hasta, idUsuario, user }) {
+  const recordsets = await callProc('usp_Reporte_DiferenciasCaja', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, idUsuario ?? null],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function reporteResumenMediosPago({ desde, hasta, user }) {
+  const recordsets = await callProc('usp_Reporte_ResumenMediosPago', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+// ================= TES-02: Movimientos bancarios =================
+export async function listarMovimientosBancarios({ idCuenta, desde, hasta, tipo, estado, conciliado, user }) {
+  const recordsets = await callProc('usp_MovimientoBancario_Listar', {
+    id_cuenta: [sql.Int, idCuenta ?? null],
+    desde: [sql.Date, desde ?? null],
+    hasta: [sql.Date, hasta ?? null],
+    tipo: [sql.NVarChar(15), tipo ?? null],
+    estado: [sql.NVarChar(10), estado ?? null],
+    conciliado: [sql.Bit, conciliado === undefined || conciliado === null ? null : (conciliado ? 1 : 0)],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function registrarMovimientoBancario({ idCuenta, tipo, monto, referencia, fecha, user }) {
+  const recordsets = await callProc('usp_MovimientoBancario_Registrar', {
+    id_cuenta: [sql.Int, idCuenta],
+    tipo: [sql.NVarChar(15), tipo],
+    monto: [sql.Decimal(14, 2), monto],
+    referencia: [sql.NVarChar(60), referencia ?? null],
+    fecha: [sql.DateTime2(0), fecha ?? null],
+    id_sesion: [sql.Int, null],
+    id_movimiento_caja: [sql.Int, null],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, user }) {
+  const recordsets = await callProc('usp_MovimientoBancario_DepositoDesdeCaja', {
+    id_cuenta: [sql.Int, idCuenta],
+    id_sesion: [sql.Int, idSesion],
+    monto: [sql.Decimal(14, 2), monto],
+    referencia: [sql.NVarChar(60), referencia ?? null],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function anularMovimientoBancario({ idMovimiento, motivo, user }) {
+  await callProc('usp_MovimientoBancario_Anular', {
+    id_movimiento: [sql.Int, idMovimiento],
+    motivo: [sql.NVarChar(200), motivo],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
+export async function conciliarMovimientoBancario({ idMovimiento, conciliar, user }) {
+  await callProc('usp_MovimientoBancario_Conciliar', {
+    id_movimiento: [sql.Int, idMovimiento],
+    conciliar: [sql.Bit, conciliar ? 1 : 0],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
+export async function saldoMovimientoBancario({ idCuenta, user }) {
+  const recordsets = await callProc('usp_MovimientoBancario_Saldo', {
+    id_cuenta: [sql.Int, idCuenta],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}

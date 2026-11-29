@@ -7,6 +7,9 @@ import {
   getCuentasBancarias, postCuentaBancaria, putCuentaBancaria, postInactivarCuentaBancaria, postHabilitarCuentaBancaria, deleteCuentaBancaria,
   getMediosPago, postMedioPago, putMedioPago, postHabilitarMedioPago, postDeshabilitarMedioPago, deleteMedioPago,
   getCuentasContables,
+  getReporteCajaDiario, getReporteDiferenciasCaja, getReporteResumenMediosPago,
+  getMovimientosBancarios, postMovimientoBancario, postDepositoDesdeCaja,
+  postAnularMovimientoBancario, postConciliarMovimientoBancario, getSaldoMovimientoBancario,
 } from './caja.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -50,5 +53,18 @@ router.post('/caja/medios-pago/:id/deshabilitar', requirePermission('MEDIOS_PAGO
 router.delete('/caja/medios-pago/:id', requirePermission('MEDIOS_PAGO_GESTIONAR'), deleteMedioPago);
 
 router.get('/caja/cuentas-contables', requirePermission('MEDIOS_PAGO_GESTIONAR','CONTABILIDAD_CONSULTAR'), getCuentasContables);
+
+// TES-02: reportes
+router.get('/caja/reportes/diario', requirePermission('CAJA_CONSULTAR'), getReporteCajaDiario);
+router.get('/caja/reportes/diferencias', requirePermission('CAJA_CONSULTAR'), getReporteDiferenciasCaja);
+router.get('/caja/reportes/resumen-medios', requirePermission('CAJA_CONSULTAR'), getReporteResumenMediosPago);
+
+// TES-02: movimientos bancarios
+router.get('/caja/movimientos-bancarios', requirePermission('MEDIOS_PAGO_GESTIONAR','CAJA_CONSULTAR'), getMovimientosBancarios);
+router.post('/caja/movimientos-bancarios', requirePermission('MEDIOS_PAGO_GESTIONAR'), postMovimientoBancario);
+router.post('/caja/movimientos-bancarios/deposito-desde-caja', requirePermission('MEDIOS_PAGO_GESTIONAR'), postDepositoDesdeCaja);
+router.post('/caja/movimientos-bancarios/:id/anular', requirePermission('MEDIOS_PAGO_GESTIONAR'), postAnularMovimientoBancario);
+router.post('/caja/movimientos-bancarios/:id/conciliar', requirePermission('MEDIOS_PAGO_GESTIONAR'), postConciliarMovimientoBancario);
+router.get('/caja/movimientos-bancarios/saldo/:idCuenta', requirePermission('MEDIOS_PAGO_GESTIONAR','CAJA_CONSULTAR'), getSaldoMovimientoBancario);
 
 export default router;
