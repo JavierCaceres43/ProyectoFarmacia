@@ -1,13 +1,58 @@
-// Rutas del módulo "ventas".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'ventas/listado', element: <Listado /> },
-//   ]
-//
-// Mientras el módulo esté vacío se muestra "Módulo en construcción".
+import RequireAuth from '../../components/RequireAuth.jsx'
+import NuevaVenta from './pages/NuevaVenta.jsx'
+import ListarVentas from './pages/ListarVentas.jsx'
+import Cobros from './pages/Cobros.jsx'
+import Devoluciones from './pages/Devoluciones.jsx'
+import Anulaciones from './pages/Anulaciones.jsx'
+import CuentasPorCobrar from './pages/CuentasPorCobrar.jsx'
 
-export default []
+export default [
+  {
+    path: 'ventas/nueva',
+    element: (
+      <RequireAuth permiso="VENTAS_REGISTRAR">
+        <NuevaVenta />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'ventas/listar',
+    element: (
+      <RequireAuth permiso="VENTAS_CONSULTAR">
+        <ListarVentas />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'ventas/cobros',
+    element: (
+      <RequireAuth permiso="VENTAS_REGISTRAR">
+        <Cobros />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'ventas/devoluciones',
+    element: (
+      <RequireAuth permiso="VENTAS_DEVOLVER">
+        <Devoluciones />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'ventas/anulaciones',
+    element: (
+      <RequireAuth permiso="VENTAS_ANULAR">
+        <Anulaciones />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'ventas/cuentas-por-cobrar',
+    element: (
+      <RequireAuth permiso="CREDITO_GESTIONAR">
+        <CuentasPorCobrar />
+      </RequireAuth>
+    ),
+  },
+]
