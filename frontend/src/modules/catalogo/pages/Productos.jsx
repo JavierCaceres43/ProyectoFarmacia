@@ -49,7 +49,7 @@ export default function Productos() {
       const res = await productosApi.listar({
         texto: busqueda.trim() || undefined,
         idCategoria: idCategoriaFiltro || undefined,
-        soloHabilitados: mostrarDeshabilitadas ? false : true,
+        soloHabilitados: mostrarDeshabilitados ? false : true,
       });
       setProductos(res?.data || []);
     } catch (err) {
@@ -78,7 +78,7 @@ export default function Productos() {
   useEffect(() => {
     cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mostrarDeshabilitadas, idCategoriaFiltro]);
+  }, [mostrarDeshabilitados, idCategoriaFiltro]);
 
   useEffect(() => {
     if (!modalAbierto) return;
