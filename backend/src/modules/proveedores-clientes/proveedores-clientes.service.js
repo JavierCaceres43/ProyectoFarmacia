@@ -58,3 +58,61 @@ export async function habilitarProveedor({ id, user }) {
   }, { user });
   return null;
 }
+
+// ---------- Clientes ----------
+
+export async function listarClientes({ texto, solo_habilitados, user }) {
+  const recordsets = await callProc('usp_Cliente_Listar', {
+    solo_habilitados: [sql.Bit, solo_habilitados === 0 ? 0 : 1],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+    texto: [sql.NVarChar(120), texto || null],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function registrarCliente({ nombre, documento, limite_credito, user }) {
+  const recordsets = await callProc('usp_Cliente_Registrar', {
+    nombre: [sql.NVarChar(120), nombre],
+    documento: [sql.NVarChar(20), documento],
+    limite_credito: [sql.Decimal(12, 2), limite_credito ?? 0],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function modificarCliente({ id, nombre, documento, limite_credito, user }) {
+  await callProc('usp_Cliente_Modificar', {
+    id_cliente: [sql.Int, id],
+    nombre: [sql.NVarChar(120), nombre],
+    documento: [sql.NVarChar(20), documento],
+    limite_credito: [sql.Decimal(12, 2), limite_credito],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
+export async function deshabilitarCliente({ id, user }) {
+  await callProc('usp_Cliente_Deshabilitar', {
+    id_cliente: [sql.Int, id],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
+// ---------- Saldos ----------
+
+export async function consultarSaldoProveedor({ id, user }) {
+  const recordsets = await callProc('usp_Proveedor_ConsultarSaldo', {
+    id_proveedor: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function consultarSaldoCliente({ id, user }) {
+  const recordsets = await callProc('usp_Cliente_ConsultarSaldo', {
+    id_cliente: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}

@@ -1,8 +1,14 @@
 import {
+  deshabilitarCliente,
   deshabilitarProveedor,
   habilitarProveedor,
+  consultarSaldoCliente,
+  consultarSaldoProveedor,
+  listarClientes,
   listarProveedores,
+  modificarCliente,
   modificarProveedor,
+  registrarCliente,
   registrarProveedor,
 } from './proveedores-clientes.service.js';
 import { HttpError } from '../../shared/HttpError.js';
@@ -11,11 +17,11 @@ const INT_MAX = 2147483647;
 
 function validarId(id) {
   if (!/^\d+$/.test(id)) {
-    throw new HttpError(400, 'El id del proveedor debe ser un número entero positivo.', 'VALIDATION_ERROR');
+    throw new HttpError(400, 'El id debe ser un número entero positivo.', 'VALIDATION_ERROR');
   }
   const numero = Number(id);
   if (!Number.isSafeInteger(numero) || numero < 1 || numero > INT_MAX) {
-    throw new HttpError(400, 'El id del proveedor está fuera del rango permitido.', 'VALIDATION_ERROR');
+    throw new HttpError(400, 'El id está fuera del rango permitido.', 'VALIDATION_ERROR');
   }
   return numero;
 }
@@ -54,7 +60,7 @@ function correoValido(valor) {
   return true;
 }
 
-function validarDiasCredito(valor, obligatorio = false) {
+function validarDiasCredito(valor) {
   if (valor === undefined || valor === null || valor === '') return null;
   if (typeof valor === 'boolean') {
     throw new HttpError(400, 'dias_credito debe ser un número entero.', 'VALIDATION_ERROR');
@@ -71,6 +77,20 @@ function validarDiasCredito(valor, obligatorio = false) {
   }
   return numero;
 }
+
+function validarLimiteCredito(valor) {
+  if (valor === undefined || valor === null || valor === '') return 0;
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) {
+    throw new HttpError(400, 'límite de crédito debe ser un número.', 'VALIDATION_ERROR');
+  }
+  if (numero < 0) {
+    throw new HttpError(400, 'límite de crédito no puede ser negativo.', 'VALIDATION_ERROR');
+  }
+  return numero;
+}
+
+// ============ Proveedores ============
 
 export async function getProveedores(req, res, next) {
   try {
@@ -155,7 +175,6 @@ export async function putProveedor(req, res, next) {
     const id = validarId(req.params.id);
     const body = req.body || {};
 
-    // nombre y nit obligatorios si vienen; si ausentes -> error
     if (!Object.prototype.hasOwnProperty.call(body, 'nombre')) {
       throw new HttpError(400, 'nombre es obligatorio.', 'VALIDATION_ERROR');
     }
@@ -165,7 +184,6 @@ export async function putProveedor(req, res, next) {
     const nombre = textoObligatorio(body.nombre, 120, 'nombre');
     const nit = textoObligatorio(body.nit, 20, 'nit');
 
-    // ausente -> null (conservar); presente -> valor (posiblemente '')
     const contacto = Object.prototype.hasOwnProperty.call(body, 'contacto')
       ? textoOpcional(body.contacto, 100, 'contacto')
       : null;
@@ -218,6 +236,108 @@ export async function postHabilitarProveedor(req, res, next) {
     const id = validarId(req.params.id);
     await habilitarProveedor({ id, user: req.user });
     res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ============ Clientes ============
+
+export async function getClientes(req, res, next) {
+  try {
+    const { texto, incluirDeshabilitados } = req.query;
+
+    if (texto !== undefined && (typeof texto !== 'string' || texto.length > 150)) {
+      throw new HttpError(400, 'El texto de búsqueda debe tener hasta 150 caracteres.', 'VALIDATION_ERROR');
+    }
+
+    const solo_habilitados = incluirDeshabilitados === '1' ? 0 : 1;
+
+    const data = await listarClientes({
+      texto: texto || null,
+      solo_habilitados,
+      user: req.user,
+    });
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postCliente(req, res, next) {
+  try {
+    const body = req.body || {};
+    const nombre = textoObligatorio(body.nombre, 120, 'nombre');
+    const documento = textoObligatorio(body.documento, 20, 'documento');
+    const limite_credito = validarLimiteCredito(body.limite_credito);
+
+    const data = await registrarCliente({
+      nombre: nombre.trim(),
+      documento: documento.trim(),
+      limite_credito,
+      user: req.user,
+    });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function putCliente(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const body = req.body || {};
+
+    if (!Object.prototype.hasOwnProperty.call(body, 'nombre')) {
+      throw new HttpError(400, 'nombre es obligatorio.', 'VALIDATION_ERROR');
+    }
+    if (!Object.prototype.hasOwnProperty.call(body, 'documento')) {
+      throw new HttpError(400, 'documento es obligatorio.', 'VALIDATION_ERROR');
+    }
+    const nombre = textoObligatorio(body.nombre, 120, 'nombre');
+    const documento = textoObligatorio(body.documento, 20, 'documento');
+    const limite_credito = validarLimiteCredito(body.limite_credito);
+
+    await modificarCliente({
+      id,
+      nombre: nombre.trim(),
+      documento: documento.trim(),
+      limite_credito,
+      user: req.user,
+    });
+    res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postDeshabilitarCliente(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    await deshabilitarCliente({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ============ Saldos ============
+
+export async function getSaldoProveedor(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const data = await consultarSaldoProveedor({ id, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSaldoCliente(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const data = await consultarSaldoCliente({ id, user: req.user });
+    res.json({ ok: true, data });
   } catch (err) {
     next(err);
   }
