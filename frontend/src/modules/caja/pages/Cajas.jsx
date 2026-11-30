@@ -1,91 +1,358 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { cajasApi } from '../services/cajasApi.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+
+const NOMBRE_MAX = 50;
+
+function normalizar(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 export default function Cajas() {
   const [cajas, setCajas] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [recargando, setRecargando] = useState(false);
+  const [primeraCarga, setPrimeraCarga] = useState(true);
   const [error, setError] = useState('');
-  const [nombre, setNombre] = useState('');
-  const [editando, setEditando] = useState(null);
   const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('Todas');
-  const [busy, setBusy] = useState(false);
+  const [mostrarInactivas, setMostrarInactivas] = useState(false);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [editando, setEditando] = useState(null);
+  const [nombre, setNombre] = useState('');
+  const [errorNombre, setErrorNombre] = useState('');
+  const [errorModal, setErrorModal] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [accionId, setAccionId] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const inputNombreRef = useRef(null);
+
+  const ocupado = guardando || confirmBusy || accionId !== null || confirm !== null;
 
   async function cargar() {
-    setCargando(true); setError('');
-    try { const res = await cajasApi.listar({ todas: true }); setCajas(res?.data || []); }
-    catch (err) { setError(err.message || 'Error al cargar cajas'); }
-    finally { setCargando(false); }
-  }
-  useEffect(() => { cargar(); }, []);
-
-  async function onSubmit(e) {
-    e.preventDefault(); if (busy) return;
-    setBusy(true); setError('');
+    if (primeraCarga) setCargando(true);
+    else setRecargando(true);
+    setError('');
     try {
-      if (editando) { await cajasApi.renombrar(editando.id_caja, nombre.trim()); setEditando(null); }
-      else { await cajasApi.registrar(nombre.trim()); }
-      setNombre(''); await cargar();
-    } catch (err) { setError(err.message || 'No se pudo guardar'); }
-    finally { setBusy(false); }
+      const res = await cajasApi.listar({ todas: mostrarInactivas });
+      setCajas(res?.data || []);
+    } catch (err) {
+      setError(err.message || 'Error al consultar cajas');
+    } finally {
+      setCargando(false);
+      setRecargando(false);
+      setPrimeraCarga(false);
+    }
+  }
+
+  useEffect(() => {
+    cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mostrarInactivas]);
+
+  useEffect(() => {
+    if (!modalAbierto) return;
+    const timer = setTimeout(() => {
+      inputNombreRef.current?.focus();
+    }, 0);
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && !guardando) {
+        cerrarModal();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalAbierto, guardando]);
+
+  function abrirNueva() {
+    setEditando(null);
+    setNombre('');
+    setErrorNombre('');
+    setErrorModal('');
+    setModalAbierto(true);
+  }
+
+  function abrirRenombrar(caja) {
+    setEditando(caja);
+    setNombre(caja.nombre || '');
+    setErrorNombre('');
+    setErrorModal('');
+    setModalAbierto(true);
+  }
+
+  function cerrarModal() {
+    if (guardando) return;
+    setModalAbierto(false);
+    setEditando(null);
+    setNombre('');
+    setErrorNombre('');
+    setErrorModal('');
+  }
+
+  async function guardar(event) {
+    if (event) event.preventDefault();
+    if (guardando) return;
+    const limpio = nombre.trim();
+    if (limpio.length < 1 || limpio.length > NOMBRE_MAX) {
+      setErrorNombre('El nombre debe tener entre 1 y 50 caracteres.');
+      return;
+    }
+    setGuardando(true);
+    setErrorNombre('');
+    setErrorModal('');
+    try {
+      if (editando) {
+        await cajasApi.renombrar(editando.id_caja, limpio);
+      } else {
+        await cajasApi.crear(limpio);
+      }
+      setModalAbierto(false);
+      setEditando(null);
+      setNombre('');
+      await cargar();
+    } catch (err) {
+      if (err.status === 422) {
+        setErrorNombre(err.message || 'El nombre no es válido.');
+      } else {
+        setErrorModal(err.message || (editando ? 'Error al renombrar la caja' : 'Error al guardar la caja'));
+      }
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  function abrirConfirmacion({ title, message, confirmLabel, confirmTone, caja, action }) {
+    setConfirm({ title, message, confirmLabel, confirmTone, id_caja: caja.id_caja, action });
+  }
+
+  function confirmarDeshabilitar(caja) {
+    abrirConfirmacion({
+      title: 'Deshabilitar caja',
+      message: `Se deshabilitará la caja "${caja.nombre}". Podrá habilitarla después.`,
+      confirmLabel: 'Deshabilitar',
+      confirmTone: 'danger',
+      caja,
+      action: () => cajasApi.deshabilitar(caja.id_caja),
+    });
+  }
+
+  function confirmarHabilitar(caja) {
+    abrirConfirmacion({
+      title: 'Habilitar caja',
+      message: `Se habilitará la caja "${caja.nombre}".`,
+      confirmLabel: 'Habilitar',
+      confirmTone: 'primary',
+      caja,
+      action: () => cajasApi.habilitar(caja.id_caja),
+    });
+  }
+
+  function confirmarEliminar(caja) {
+    abrirConfirmacion({
+      title: 'Eliminar caja',
+      message: `Se eliminará la caja "${caja.nombre}". Esta acción no se puede deshacer y solo funciona si nunca se usó.`,
+      confirmLabel: 'Eliminar',
+      confirmTone: 'danger',
+      caja,
+      action: () => cajasApi.eliminar(caja.id_caja),
+    });
   }
 
   async function ejecutarConfirmado() {
-    if (!confirm || busy) return;
-    setBusy(true); setError('');
-    try { await confirm.action(); setConfirm(null); await cargar(); }
-    catch (err) { setError(err.message || 'No se pudo completar la acción'); }
-    finally { setBusy(false); }
+    if (!confirm || confirmBusy) return;
+    const idCaja = confirm.id_caja;
+    setConfirmBusy(true);
+    setAccionId(idCaja);
+    setError('');
+    try {
+      await confirm.action();
+      setConfirm(null);
+      await cargar();
+    } catch (err) {
+      setError(err.message || 'No se pudo completar la acción');
+    } finally {
+      setConfirmBusy(false);
+      setAccionId(null);
+    }
   }
 
-  const filtradas = cajas.filter(c => {
-    const q = busqueda.trim().toLowerCase();
-    const okQ = !q || String(c.nombre || '').toLowerCase().includes(q);
-    const okE = filtroEstado === 'Todas' ? true : c.estado === filtroEstado;
-    return okQ && okE;
-  });
+  const filtradas = cajas.filter((c) =>
+    normalizar(c.nombre).includes(normalizar(busqueda.trim()))
+  );
+
+  if (cargando) return <p>Cargando cajas...</p>;
+
+  let mensajeVacio = 'No hay cajas registradas.';
+  if (filtradas.length === 0) {
+    if (busqueda.trim()) mensajeVacio = 'Ninguna caja coincide con la búsqueda.';
+    else if (!mostrarInactivas) mensajeVacio = 'No hay cajas activas.';
+  }
+
+  const tituloModal = editando ? 'Renombrar caja' : 'Nueva caja';
+  const etiquetaGuardar = guardando ? 'Guardando...' : editando ? 'Guardar cambios' : 'Guardar';
 
   return (
     <div className="module-page">
-      <div className="module-header"><div><p className="module-kicker">Caja y tesorería</p><h1>Cajas</h1><p className="module-subtitle">Cree, renombre, habilite, deshabilite o elimine cajas.</p></div></div>
-      <div aria-live="polite">{error && <p style={{ color: '#b00020' }}>Error: {error}</p>}</div>
-      <div className="card" style={{ marginBottom: 16, maxWidth: 640 }}>
-        <h2 style={{ marginTop: 0 }}>{editando ? 'Renombrar caja' : 'Nueva caja'}</h2>
-        <form onSubmit={onSubmit}>
-          <div className="form-group"><label htmlFor="caja-nombre">Nombre de la caja</label><input id="caja-nombre" type="text" maxLength={50} value={nombre} onChange={e => setNombre(e.target.value)} required disabled={busy} /></div>
-          <div className="cell-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Guardando...' : editando ? 'Guardar cambios' : 'Crear caja'}</button>
-            {editando && <button type="button" className="btn btn-outline" disabled={busy} onClick={() => { setEditando(null); setNombre(''); }}>Cancelar</button>}
-          </div>
-        </form>
-      </div>
-      <div className="card table-card">
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-          <div className="form-group" style={{ margin: 0 }}><label htmlFor="caja-buscar">Buscar</label><input id="caja-buscar" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Nombre de caja" /></div>
-          <div className="form-group" style={{ margin: 0 }}><label htmlFor="caja-estado">Estado</label><select id="caja-estado" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}><option>Todas</option><option>Activa</option><option>Inactiva</option></select></div>
+      <div className="module-header">
+        <div>
+          <p className="module-kicker">Caja y tesorería</p>
+          <h1>Cajas</h1>
+          <p className="module-subtitle">Administra las cajas de la farmacia.</p>
         </div>
-        {cargando ? <p>Cargando...</p> : (
-          <div className="table-scroll"><table className="data-table"><thead><tr><th>Nombre</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-            {filtradas.length === 0 && <tr><td colSpan={3}>Todavía no hay cajas. Pulse “Nueva caja” para crear la primera.</td></tr>}
-            {filtradas.map(c => (
-              <tr key={c.id_caja}>
-                <td>{c.nombre}</td>
-                <td><span style={{ padding: '2px 8px', borderRadius: 12, background: c.estado==='Activa'?'#e7f5ec':'#f5e7e7', color: c.estado==='Activa'?'#1b7f3a':'#8a1c1c' }}>{c.estado}</span></td>
-                <td className="cell-actions">
-                  <button type="button" className="btn btn-outline" disabled={busy} onClick={() => { setEditando(c); setNombre(c.nombre); }}>Renombrar</button>
-                  {c.estado === 'Activa'
-                    ? <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setConfirm({ title: 'Deshabilitar caja', message: `Se deshabilitará la caja "${c.nombre}". Podrá habilitarla después.`, confirmLabel: 'Deshabilitar', action: () => cajasApi.deshabilitar(c.id_caja) })}>Deshabilitar</button>
-                    : <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setConfirm({ title: 'Habilitar caja', message: `Se habilitará la caja "${c.nombre}".`, confirmLabel: 'Habilitar', confirmTone: 'primary', action: () => cajasApi.habilitar(c.id_caja) })}>Habilitar</button>}
-                  <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setConfirm({ title: 'Eliminar caja', message: `Se eliminará la caja "${c.nombre}". Esta acción no se puede deshacer y solo funciona si nunca se usó.`, confirmLabel: 'Eliminar', action: () => cajasApi.eliminar(c.id_caja) })}>Eliminar</button>
-                </td>
-              </tr>
-            ))}
-          </tbody></table></div>
-        )}
+        <button type="button" className="btn btn-primary" onClick={abrirNueva} disabled={ocupado}>
+          Nueva caja
+        </button>
       </div>
-      <ConfirmDialog open={!!confirm} title={confirm?.title} message={confirm?.message} confirmLabel={confirm?.confirmLabel} confirmTone={confirm?.confirmTone || 'danger'} onCancel={() => !busy && setConfirm(null)} onConfirm={ejecutarConfirmado} busy={busy} />
+
+      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      {recargando && <p style={{ color: '#8a5a44' }}>Actualizando...</p>}
+
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <div className="form-group">
+            <label htmlFor="busqueda-caja">Buscar</label>
+            <input
+              id="busqueda-caja"
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Nombre de la caja"
+            />
+          </div>
+          <div className="form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={mostrarInactivas}
+                onChange={(e) => setMostrarInactivas(e.target.checked)}
+                disabled={ocupado}
+              />{' '}
+              Mostrar inactivas
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="card table-card" style={{ opacity: recargando ? 0.6 : 1 }}>
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Estado</th>
+                <th>Sesión abierta</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtradas.length === 0 && (
+                <tr>
+                  <td colSpan={4}>{mensajeVacio}</td>
+                </tr>
+              )}
+              {filtradas.map((c) => (
+                <tr key={c.id_caja}>
+                  <td>{c.nombre}</td>
+                  <td>{c.estado}</td>
+                  <td>{c.sesion_abierta ? 'Sí' : 'No'}</td>
+                  <td className="cell-actions">
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => abrirRenombrar(c)}
+                      disabled={ocupado}
+                    >
+                      Renombrar
+                    </button>
+                    {c.estado === 'Activa' ? (
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => confirmarDeshabilitar(c)}
+                        disabled={ocupado || c.sesion_abierta}
+                        title={c.sesion_abierta ? 'Cierre la sesión de caja antes de deshabilitarla.' : undefined}
+                      >
+                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Deshabilitar'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => confirmarHabilitar(c)}
+                        disabled={ocupado}
+                      >
+                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Habilitar'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => confirmarEliminar(c)}
+                      disabled={ocupado}
+                    >
+                      {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Eliminar'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {modalAbierto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <div className="card" style={{ width: '100%', maxWidth: 480 }}>
+            <h2>{tituloModal}</h2>
+            <form onSubmit={guardar}>
+              <div className="form-group">
+                <label htmlFor="nombre-caja">Nombre</label>
+                <input
+                  ref={inputNombreRef}
+                  id="nombre-caja"
+                  type="text"
+                  maxLength={NOMBRE_MAX}
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  disabled={guardando}
+                />
+                {errorNombre && <span className="field-help" style={{ color: 'red' }}>{errorNombre}</span>}
+                {errorModal && <span className="field-help" style={{ color: 'red' }}>{errorModal}</span>}
+              </div>
+              <div className="cell-actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+                <button type="button" className="btn btn-outline" onClick={cerrarModal} disabled={guardando}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={guardando}>
+                  {etiquetaGuardar}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        confirmTone={confirm?.confirmTone || 'danger'}
+        onCancel={() => !confirmBusy && setConfirm(null)}
+        onConfirm={ejecutarConfirmado}
+        busy={confirmBusy}
+      />
     </div>
   );
 }

@@ -1,0 +1,135 @@
+/* Estilos propios del módulo Compras. No se editan estilos globales. */
+
+.compras-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.compras-saldo {
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.compras-bloque {
+  margin-bottom: 16px;
+}
+
+.compras-bloque-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 0;
+  flex-wrap: wrap;
+}
+
+.compras-titulo {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.compras-lineas select,
+.compras-lineas input {
+  min-width: 110px;
+  width: 100%;
+}
+
+.compras-resumen {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--gris-borde);
+}
+
+.compras-resumen strong {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.compras-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.compras-etiqueta {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--azul);
+}
+
+.compras-nota {
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.compras-nota-error {
+  color: #b91c1c;
+}
+
+.compras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.compras-dato {
+  padding: 10px 12px;
+  background: var(--gris-fondo);
+  border-radius: 8px;
+}
+
+.compras-dato span {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.76rem;
+  margin-bottom: 2px;
+}
+
+.compras-dato strong {
+  font-size: 0.96rem;
+}
+
+.compras-panel {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--gris-borde);
+}
+
+.compras-panel h3 {
+  font-size: 0.98rem;
+  margin-bottom: 10px;
+}
+
+.compras-panel .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.compras-panel-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.compras-alerta {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 720px) {
+  .compras-acciones,
+  .compras-resumen {
+    justify-content: flex-start;
+  }
+}
