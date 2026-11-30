@@ -1,15 +1,17 @@
-// Rutas del módulo "ventas".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-
 import RequireAuth from '../../components/RequireAuth.jsx'
-import ModuleSection from '../../pages/ModuleSection.jsx'
+import NuevaVenta from './pages/NuevaVenta.jsx'
+import ListarVentas from './pages/ListarVentas.jsx'
+import Cobros from './pages/Cobros.jsx'
+import Devoluciones from './pages/Devoluciones.jsx'
+import Anulaciones from './pages/Anulaciones.jsx'
+import CuentasPorCobrar from './pages/CuentasPorCobrar.jsx'
 
 export default [
   {
     path: 'ventas/nueva',
     element: (
       <RequireAuth permiso="VENTAS_REGISTRAR">
-        <ModuleSection titulo="Nueva venta" />
+        <NuevaVenta />
       </RequireAuth>
     ),
   },
@@ -17,7 +19,7 @@ export default [
     path: 'ventas/listar',
     element: (
       <RequireAuth permiso="VENTAS_CONSULTAR">
-        <ModuleSection titulo="Listar ventas" />
+        <ListarVentas />
       </RequireAuth>
     ),
   },
@@ -25,7 +27,7 @@ export default [
     path: 'ventas/cobros',
     element: (
       <RequireAuth permiso="VENTAS_REGISTRAR">
-        <ModuleSection titulo="Cobros" />
+        <Cobros />
       </RequireAuth>
     ),
   },
@@ -33,7 +35,7 @@ export default [
     path: 'ventas/devoluciones',
     element: (
       <RequireAuth permiso="VENTAS_DEVOLVER">
-        <ModuleSection titulo="Devoluciones" />
+        <Devoluciones />
       </RequireAuth>
     ),
   },
@@ -41,7 +43,7 @@ export default [
     path: 'ventas/anulaciones',
     element: (
       <RequireAuth permiso="VENTAS_ANULAR">
-        <ModuleSection titulo="Anulaciones" />
+        <Anulaciones />
       </RequireAuth>
     ),
   },
@@ -49,7 +51,7 @@ export default [
     path: 'ventas/cuentas-por-cobrar',
     element: (
       <RequireAuth permiso="CREDITO_GESTIONAR">
-        <ModuleSection titulo="Cuentas por cobrar" />
+        <CuentasPorCobrar />
       </RequireAuth>
     ),
   },

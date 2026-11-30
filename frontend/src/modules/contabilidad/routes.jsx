@@ -1,15 +1,19 @@
-// Rutas del módulo "contabilidad".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-
 import RequireAuth from '../../components/RequireAuth.jsx'
-import ModuleSection from '../../pages/ModuleSection.jsx'
+import PlanCuentas from './pages/PlanCuentas.jsx'
+import ModelosContables from './pages/ModelosContables.jsx'
+import Periodos from './pages/Periodos.jsx'
+import Asientos from './pages/Asientos.jsx'
+import ActivosFijos from './pages/ActivosFijos.jsx'
+import LibroDiario from './pages/LibroDiario.jsx'
+import LibroMayor from './pages/LibroMayor.jsx'
+import BalanceComprobacion from './pages/BalanceComprobacion.jsx'
 
 export default [
   {
     path: 'contabilidad/plan-cuentas',
     element: (
       <RequireAuth permiso="CONTABILIDAD_CONSULTAR">
-        <ModuleSection titulo="Plan de cuentas" />
+        <PlanCuentas />
       </RequireAuth>
     ),
   },
@@ -17,7 +21,7 @@ export default [
     path: 'contabilidad/modelos',
     element: (
       <RequireAuth permiso="CONTABILIDAD_GESTIONAR">
-        <ModuleSection titulo="Modelos contables" />
+        <ModelosContables />
       </RequireAuth>
     ),
   },
@@ -25,7 +29,7 @@ export default [
     path: 'contabilidad/periodos',
     element: (
       <RequireAuth permiso="PERIODOS_GESTIONAR">
-        <ModuleSection titulo="Periodos" />
+        <Periodos />
       </RequireAuth>
     ),
   },
@@ -33,7 +37,7 @@ export default [
     path: 'contabilidad/asientos',
     element: (
       <RequireAuth permiso="CONTABILIDAD_CONSULTAR">
-        <ModuleSection titulo="Asientos" />
+        <Asientos />
       </RequireAuth>
     ),
   },
@@ -41,7 +45,7 @@ export default [
     path: 'contabilidad/activos',
     element: (
       <RequireAuth permiso="ACTIVOS_GESTIONAR">
-        <ModuleSection titulo="Activos fijos" />
+        <ActivosFijos />
       </RequireAuth>
     ),
   },
@@ -49,7 +53,7 @@ export default [
     path: 'contabilidad/libro-diario',
     element: (
       <RequireAuth permiso="CONTABILIDAD_CONSULTAR">
-        <ModuleSection titulo="Libro diario" />
+        <LibroDiario />
       </RequireAuth>
     ),
   },
@@ -57,7 +61,7 @@ export default [
     path: 'contabilidad/libro-mayor',
     element: (
       <RequireAuth permiso="CONTABILIDAD_CONSULTAR">
-        <ModuleSection titulo="Libro mayor" />
+        <LibroMayor />
       </RequireAuth>
     ),
   },
@@ -65,7 +69,7 @@ export default [
     path: 'contabilidad/balance',
     element: (
       <RequireAuth permiso="CONTABILIDAD_CONSULTAR">
-        <ModuleSection titulo="Balance de comprobación" />
+        <BalanceComprobacion />
       </RequireAuth>
     ),
   },

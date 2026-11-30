@@ -1,15 +1,15 @@
-// Rutas del módulo "promociones".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-
 import RequireAuth from '../../components/RequireAuth.jsx'
-import ModuleSection from '../../pages/ModuleSection.jsx'
+import Campanas from './pages/Campanas.jsx'
+import Promociones from './pages/Promociones.jsx'
+import HistorialCampanas from './pages/HistorialCampanas.jsx'
+import ReporteDescuentos from './pages/ReporteDescuentos.jsx'
 
 export default [
   {
     path: 'promociones/campanas',
     element: (
       <RequireAuth permiso="PROMOCIONES_GESTIONAR">
-        <ModuleSection titulo="Campañas" />
+        <Campanas />
       </RequireAuth>
     ),
   },
@@ -17,7 +17,7 @@ export default [
     path: 'promociones/promociones',
     element: (
       <RequireAuth permiso="PROMOCIONES_GESTIONAR">
-        <ModuleSection titulo="Promociones" />
+        <Promociones />
       </RequireAuth>
     ),
   },
@@ -25,7 +25,7 @@ export default [
     path: 'promociones/historial',
     element: (
       <RequireAuth permiso="PROMOCIONES_GESTIONAR">
-        <ModuleSection titulo="Historial de campañas" />
+        <HistorialCampanas />
       </RequireAuth>
     ),
   },
@@ -33,7 +33,7 @@ export default [
     path: 'promociones/reporte-descuentos',
     element: (
       <RequireAuth permiso="REPORTES_VER">
-        <ModuleSection titulo="Reporte de descuentos" />
+        <ReporteDescuentos />
       </RequireAuth>
     ),
   },
