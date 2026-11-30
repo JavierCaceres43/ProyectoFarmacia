@@ -1,11 +1,37 @@
 import { useEffect, useState } from 'react';
 import { resumenFinancieroApi } from '../services/resumenFinancieroApi.js';
+import TablaDatos from '../components/TablaDatos.jsx';
 
 const fmt = (v) => new Intl.NumberFormat('es-BO', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 }).format(Number(v ?? 0));
 const fmtFecha = (v) => v ? String(v).replace('T', ' ').slice(0, 16) : '-';
+
+const COLUMNAS_CUENTAS = [
+  { clave: 'nombre', titulo: 'Banco' },
+  { clave: 'detalle', titulo: 'Número', valor: c => c.detalle || '-' },
+  { clave: 'moneda', titulo: 'Moneda', alinear: 'centro', valor: c => c.moneda || '-' },
+  { clave: 'estado', titulo: 'Estado', alinear: 'centro', valor: c => c.estado || '-' },
+  { clave: 'saldo_inicial', titulo: 'Saldo inicial', alinear: 'num', valor: c => Number(c.saldo_inicial || 0), render: c => fmt(c.saldo_inicial) },
+  { clave: 'saldo_actual', titulo: 'Saldo actual', alinear: 'num', valor: c => Number(c.saldo_actual || 0), render: c => <strong>{fmt(c.saldo_actual)}</strong> },
+  { clave: 'movimientos_activos', titulo: 'Mov. activos', alinear: 'num', valor: c => Number(c.movimientos_activos || 0) },
+  { clave: 'movimientos_conciliados', titulo: 'Conciliados', alinear: 'num', valor: c => Number(c.movimientos_conciliados || 0) },
+];
+
+const COLUMNAS_CAJAS = [
+  { clave: 'nombre', titulo: 'Caja' },
+  { clave: 'estado', titulo: 'Estado', alinear: 'centro', valor: c => c.estado || 'Sin sesión' },
+  { clave: 'id_sesion', titulo: 'Sesión', alinear: 'centro', valor: c => c.id_sesion ?? '-' },
+  { clave: 'apertura', titulo: 'Apertura', valor: c => fmtFecha(c.apertura) },
+  { clave: 'cierre', titulo: 'Cierre', valor: c => fmtFecha(c.cierre) },
+  { clave: 'saldo_inicial', titulo: 'Saldo inicial', alinear: 'num', valor: c => Number(c.saldo_inicial || 0), render: c => fmt(c.saldo_inicial) },
+  {
+    clave: 'saldo_esperado', titulo: 'Saldo esperado', alinear: 'num',
+    valor: c => c.saldo_esperado == null ? 0 : Number(c.saldo_esperado),
+    render: c => c.saldo_esperado == null ? '-' : <strong>{fmt(c.saldo_esperado)}</strong>,
+  },
+];
 
 export default function ResumenFinanciero() {
   const [data, setData] = useState({ cuentas: [], cajas: [] });
@@ -30,48 +56,35 @@ export default function ResumenFinanciero() {
         <button className="px-3 py-2 rounded border" onClick={cargar} disabled={loading}>Actualizar</button>
       </div>
       {error && <div className="mb-3 p-3 rounded bg-red-50 text-red-700 border border-red-200">{error}</div>}
-      {loading && <div className="mb-3 text-sm text-slate-500">Cargando...</div>}
 
-      <section className="bg-white border rounded p-4 mb-4 overflow-auto">
+      <section className="bg-white border rounded p-4 mb-4">
         <h2 className="font-medium mb-3">Cuentas bancarias</h2>
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50"><tr>
-            <th className="p-2 text-left">Banco</th><th className="p-2 text-left">Número</th>
-            <th className="p-2 text-center">Moneda</th><th className="p-2 text-center">Estado</th>
-            <th className="p-2 text-right">Saldo inicial</th><th className="p-2 text-right">Saldo actual</th>
-            <th className="p-2 text-right">Mov. activos</th><th className="p-2 text-right">Conciliados</th>
-          </tr></thead>
-          <tbody>
-            {data.cuentas.map(c => <tr key={c.id_registro} className="border-t">
-              <td className="p-2">{c.nombre}</td><td className="p-2">{c.detalle || '-'}</td>
-              <td className="p-2 text-center">{c.moneda || '-'}</td><td className="p-2 text-center">{c.estado || '-'}</td>
-              <td className="p-2 text-right">{fmt(c.saldo_inicial)}</td><td className="p-2 text-right font-semibold">{fmt(c.saldo_actual)}</td>
-              <td className="p-2 text-right">{c.movimientos_activos ?? 0}</td><td className="p-2 text-right">{c.movimientos_conciliados ?? 0}</td>
-            </tr>)}
-            {!loading && data.cuentas.length === 0 && <tr><td className="p-4 text-center text-slate-500" colSpan={8}>Sin cuentas bancarias.</td></tr>}
-          </tbody>
-        </table>
+        <TablaDatos
+          columnas={COLUMNAS_CUENTAS}
+          filas={data.cuentas}
+          idFila={c => c.id_registro}
+          titulo="cuentas bancarias"
+          archivo="resumen-cuentas-bancarias"
+          cargando={loading}
+          vacio="Sin cuentas bancarias."
+          meta={{ Fuente: 'Resumen financiero', Montos: 'Bs' }}
+          imprimir
+        />
       </section>
 
-      <section className="bg-white border rounded p-4 overflow-auto">
+      <section className="bg-white border rounded p-4">
         <h2 className="font-medium mb-3">Cajas con sesión abierta</h2>
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50"><tr>
-            <th className="p-2 text-left">Caja</th><th className="p-2 text-center">Estado</th>
-            <th className="p-2 text-center">Sesión</th><th className="p-2 text-left">Apertura</th>
-            <th className="p-2 text-left">Cierre</th><th className="p-2 text-right">Saldo inicial</th>
-            <th className="p-2 text-right">Saldo esperado</th>
-          </tr></thead>
-          <tbody>
-            {data.cajas.map(c => <tr key={c.id_registro} className="border-t">
-              <td className="p-2">{c.nombre}</td><td className="p-2 text-center">{c.estado || 'Sin sesión'}</td>
-              <td className="p-2 text-center">{c.id_sesion ?? '-'}</td><td className="p-2">{fmtFecha(c.apertura)}</td>
-              <td className="p-2">{fmtFecha(c.cierre)}</td><td className="p-2 text-right">{fmt(c.saldo_inicial)}</td>
-              <td className="p-2 text-right font-semibold">{c.saldo_esperado == null ? '-' : fmt(c.saldo_esperado)}</td>
-            </tr>)}
-            {!loading && data.cajas.length === 0 && <tr><td className="p-4 text-center text-slate-500" colSpan={7}>Sin cajas activas.</td></tr>}
-          </tbody>
-        </table>
+        <TablaDatos
+          columnas={COLUMNAS_CAJAS}
+          filas={data.cajas}
+          idFila={c => c.id_registro}
+          titulo="cajas"
+          archivo="resumen-cajas"
+          cargando={loading}
+          vacio="Sin cajas activas."
+          meta={{ Fuente: 'Resumen financiero', Montos: 'Bs' }}
+          imprimir
+        />
       </section>
     </div>
   );

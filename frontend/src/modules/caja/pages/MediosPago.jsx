@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ConfirmDialog from '../components/ConfirmTesoreria.jsx';
+import TablaDatos from '../components/TablaDatos.jsx';
 import { mediosPagoApi } from "../services/mediosPagoApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
@@ -108,6 +109,33 @@ export default function MediosPago() {
 
   const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
 
+  const columnas = [
+    { clave: 'nombre', titulo: 'Nombre' },
+    { clave: 'tipo', titulo: 'Tipo', alinear: 'centro' },
+    { clave: 'exige_referencia', titulo: 'Ref.', alinear: 'centro', valor: it => it.exige_referencia ? 'Sí' : 'No' },
+    {
+      clave: 'cuenta_contable', titulo: 'Cuenta contable',
+      valor: it => it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable,
+    },
+    {
+      clave: 'cuenta_bancaria', titulo: 'Cuenta bancaria',
+      valor: it => it.banco ? `${it.banco} ${it.cuenta_bancaria_numero || ''}`.trim() : '-',
+    },
+    { clave: 'estado', titulo: 'Estado', alinear: 'centro' },
+    {
+      clave: 'acciones', titulo: 'Acciones', ocultar: true,
+      render: it => (
+        <div className="cell-actions">
+          <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
+          <button onClick={() => pedirToggle(it)} disabled={enviando}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>{" "}
+          <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
+        </div>
+      ),
+    },
+  ];
+
+  const meta = { Estado: filtroEstado, Búsqueda: busqueda.trim() || '-' };
+
   return (
     <div style={{ padding: 24, maxWidth: 1200 }}>
       <h2>Medios de pago</h2>
@@ -125,27 +153,19 @@ export default function MediosPago() {
         <button type="button" className="btn btn-outline" disabled={enviando} onClick={() => { setEditId(null); setForm({ ...vacio, nombre:'Tarjeta POS', tipo:'NoEfectivo', exige_referencia:true }); setModal(true); }}>Plantilla Tarjeta POS</button>
       </div>
       <p style={{ color:'#555', marginTop:-4 }}>El efectivo no lleva cuenta bancaria; QR, transferencia y tarjeta sí pueden llevarla.</p>
-      {cargando ? <p>Cargando...</p> : (
-        <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
-          <thead><tr><th align="left">Nombre</th><th>Tipo</th><th>Ref.</th><th align="left">Cuenta contable</th><th align="left">Cuenta bancaria</th><th>Estado</th><th>Acciones</th></tr></thead>
-          <tbody>
-            {filtrados.map(it => (
-              <tr key={it.id_medio} style={{ borderTop: "1px solid #ddd" }}>
-                <td>{it.nombre}</td><td align="center">{it.tipo}</td><td align="center">{it.exige_referencia ? "Sí" : "No"}</td>
-                <td>{it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable}</td>
-                <td>{it.banco ? `${it.banco} ${it.cuenta_bancaria_numero || ""}` : "-"}</td>
-                <td align="center">{it.estado}</td>
-                <td align="center" style={{ whiteSpace: "nowrap" }}>
-                  <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
-                  <button onClick={() => pedirToggle(it)} disabled={enviando}>{it.estado === "Habilitado" ? "Deshabilitar" : "Habilitar"}</button>{" "}
-                  <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
-                </td>
-              </tr>
-            ))}
-            {!filtrados.length && <tr><td colSpan="7">Todavía no hay medios de pago. Use "Nuevo medio de pago" o una plantilla rápida.</td></tr>}
-          </tbody>
-        </table>
-      )}
+      <TablaDatos
+        columnas={columnas}
+        filas={filtrados}
+        idFila={it => it.id_medio}
+        titulo="medios de pago"
+        archivo="medios-pago"
+        cargando={cargando}
+        vacio={'Todavía no hay medios de pago. Use "Nuevo medio de pago" o una plantilla rápida.'}
+        meta={meta}
+        buscar={false}
+        filaClassName={it => it.estado === "Deshabilitado" ? 'caja-fila-anulada' : undefined}
+        imprimir
+      />
 
       {modal && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>

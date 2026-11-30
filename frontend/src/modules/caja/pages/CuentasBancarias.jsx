@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ConfirmDialog from '../components/ConfirmTesoreria.jsx';
+import TablaDatos from '../components/TablaDatos.jsx';
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
 import { resumenFinancieroApi } from "../services/resumenFinancieroApi.js";
@@ -108,6 +109,34 @@ export default function CuentasBancarias() {
 
   const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
 
+  const columnas = [
+    { clave: 'banco', titulo: 'Banco' },
+    { clave: 'numero', titulo: 'Número' },
+    { clave: 'moneda', titulo: 'Moneda', alinear: 'centro' },
+    {
+      clave: 'cuenta_contable', titulo: 'Cuenta contable',
+      valor: it => it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable,
+    },
+    {
+      clave: 'saldo_inicial', titulo: 'Saldo inicial', alinear: 'num',
+      valor: it => saldosIniciales[it.id_cuenta] == null ? 0 : Number(saldosIniciales[it.id_cuenta]),
+      render: it => saldosIniciales[it.id_cuenta] == null ? '0.00' : Number(saldosIniciales[it.id_cuenta]).toFixed(2),
+    },
+    { clave: 'estado', titulo: 'Estado', alinear: 'centro' },
+    {
+      clave: 'acciones', titulo: 'Acciones', ocultar: true,
+      render: it => (
+        <div className="cell-actions">
+          <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
+          <button onClick={() => pedirToggleEstado(it)} disabled={enviando}>{it.estado === "Activa" ? "Inactivar" : "Habilitar"}</button>{" "}
+          <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
+        </div>
+      ),
+    },
+  ];
+
+  const meta = { Estado: filtroEstado, Búsqueda: busqueda.trim() || '-' };
+
   return (
     <div style={{ padding: 24, maxWidth: 1100 }}>
       <h2>Cuentas bancarias</h2>
@@ -120,27 +149,19 @@ export default function CuentasBancarias() {
         </select>
         <button onClick={abrirNuevo} disabled={enviando}>Nueva cuenta bancaria</button>
       </div>
-      {cargando ? <p>Cargando...</p> : (
-        <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
-          <thead><tr><th align="left">Banco</th><th align="left">Número</th><th>Moneda</th><th align="left">Cuenta contable</th><th>Saldo inicial</th><th>Estado</th><th>Acciones</th></tr></thead>
-          <tbody>
-            {filtrados.map(it => (
-              <tr key={it.id_cuenta} style={{ borderTop: "1px solid #ddd" }}>
-                <td>{it.banco}</td><td>{it.numero}</td><td align="center">{it.moneda}</td>
-                <td>{it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable}</td>
-                <td align="right">{saldosIniciales[it.id_cuenta] == null ? "0.00" : Number(saldosIniciales[it.id_cuenta]).toFixed(2)}</td>
-                <td align="center">{it.estado}</td>
-                <td align="center" style={{ whiteSpace: "nowrap" }}>
-                  <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
-                  <button onClick={() => pedirToggleEstado(it)} disabled={enviando}>{it.estado === "Activa" ? "Inactivar" : "Habilitar"}</button>{" "}
-                  <button onClick={() => pedirEliminar(it)} disabled={enviando}>Eliminar</button>
-                </td>
-              </tr>
-            ))}
-            {!filtrados.length && <tr><td colSpan="7">Todavía no hay cuentas bancarias. Pulse "Nueva cuenta bancaria" para registrar la primera.</td></tr>}
-          </tbody>
-        </table>
-      )}
+      <TablaDatos
+        columnas={columnas}
+        filas={filtrados}
+        idFila={it => it.id_cuenta}
+        titulo="cuentas bancarias"
+        archivo="cuentas-bancarias"
+        cargando={cargando}
+        vacio={'Todavía no hay cuentas bancarias. Pulse "Nueva cuenta bancaria" para registrar la primera.'}
+        meta={meta}
+        buscar={false}
+        filaClassName={it => it.estado === "Inactiva" ? 'caja-fila-anulada' : undefined}
+        imprimir
+      />
 
       {modal && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>

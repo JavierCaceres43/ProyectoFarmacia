@@ -1,0 +1,150 @@
+/* Estilos propios del módulo Caja y tesorería. No se editan estilos globales. */
+
+.caja-tabla-datos {
+  display: flex;
+  flex-direction: column;
+}
+
+.caja-tabla-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--gris-borde, #e5e7eb);
+  background: #fffdf9;
+}
+
+.caja-buscar-tabla {
+  flex: 1 1 220px;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.caja-tabla-conteo {
+  margin-left: auto;
+  color: var(--texto-suave, #64748b);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.caja-tabla-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.caja-tabla-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--gris-borde, #e5e7eb);
+  background: #fffdf9;
+  color: var(--texto-suave, #64748b);
+  font-size: 12px;
+}
+
+.caja-carga {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--texto-suave, #64748b);
+  font-size: 13px;
+}
+
+.caja-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #e2d8c8;
+  border-top-color: #8a1c1c;
+  border-radius: 50%;
+  animation: caja-girar 0.7s linear infinite;
+}
+
+@keyframes caja-girar {
+  to { transform: rotate(360deg); }
+}
+
+.caja-th-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.caja-th-btn:hover {
+  color: #8a1c1c;
+}
+
+.caja-th-orden {
+  color: #a8a29e;
+  font-size: 0.85em;
+}
+
+.caja-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.caja-der {
+  text-align: right;
+}
+
+.caja-centro {
+  text-align: center;
+}
+
+.caja-tabla-compacta th,
+.caja-tabla-compacta td {
+  padding: 6px 10px;
+}
+
+.caja-fila-anulada td {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+@media print {
+  .caja-tabla-datos .caja-print-hide,
+  .caja-tabla-datos .caja-tabla-toolbar,
+  .caja-tabla-datos .caja-tabla-pager {
+    display: none !important;
+  }
+
+  .caja-tabla-datos .caja-spinner {
+    animation: none;
+  }
+
+  .caja-tabla-datos .table-scroll {
+    overflow: visible;
+  }
+
+  .caja-tabla-datos .data-table {
+    font-size: 11px;
+  }
+
+  .caja-tabla-datos .data-table thead th {
+    position: static;
+    background: #f8f3e8 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .caja-tabla-datos .caja-fila-anulada td {
+    background: transparent !important;
+  }
+}

@@ -3,6 +3,7 @@ export default {
   icono: 'box',
   orden: 10,
   items: [
+    { label: 'Panel contable', to: '/dashboard/contabilidad/resumen', permiso: 'CONTABILIDAD_CONSULTAR' },
     { label: 'Plan de cuentas', to: '/dashboard/contabilidad/plan-cuentas', permiso: 'CONTABILIDAD_CONSULTAR' },
     { label: 'Modelos contables', to: '/dashboard/contabilidad/modelos', permiso: 'CONTABILIDAD_GESTIONAR' },
     { label: 'Periodos', to: '/dashboard/contabilidad/periodos', permiso: 'PERIODOS_GESTIONAR' },
@@ -11,5 +12,6 @@ export default {
     { label: 'Libro diario', to: '/dashboard/contabilidad/libro-diario', permiso: 'CONTABILIDAD_CONSULTAR' },
     { label: 'Libro mayor', to: '/dashboard/contabilidad/libro-mayor', permiso: 'CONTABILIDAD_CONSULTAR' },
     { label: 'Balance de comprobación', to: '/dashboard/contabilidad/balance', permiso: 'CONTABILIDAD_CONSULTAR' },
+    { label: 'Configuración', to: '/dashboard/contabilidad/configuracion', permiso: 'CONTABILIDAD_CONSULTAR' },
   ],
 }

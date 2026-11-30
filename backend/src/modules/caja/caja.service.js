@@ -424,13 +424,14 @@ export async function registrarMovimientoBancario({ idCuenta, tipo, monto, refer
   return firstRecord(recordsets);
 }
 
-export async function depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, user }) {
+export async function depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, claveIdempotencia, user }) {
   const recordsets = await callProc('usp_MovimientoBancario_DepositoDesdeCaja', {
     id_cuenta: [sql.Int, idCuenta],
     id_sesion: [sql.Int, idSesion],
     monto: [sql.Decimal(14, 2), monto],
     referencia: [sql.NVarChar(60), referencia ?? null],
     id_usuario: [sql.Int, user.id_usuario],
+    clave_idempotencia: [sql.NVarChar(100), claveIdempotencia ?? null],
   }, { user });
   return firstRecord(recordsets);
 }
@@ -461,7 +462,7 @@ export async function saldoMovimientoBancario({ idCuenta, user }) {
   return firstRecord(recordsets);
 }
 
-export async function transferirMovimientoBancario({ idCuentaOrigen, idCuentaDestino, monto, referencia, fecha, user }) {
+export async function transferirMovimientoBancario({ idCuentaOrigen, idCuentaDestino, monto, referencia, fecha, claveIdempotencia, user }) {
   const recordsets = await callProc('usp_MovimientoBancario_Transferencia', {
     id_cuenta_origen: [sql.Int, idCuentaOrigen],
     id_cuenta_destino: [sql.Int, idCuentaDestino],
@@ -469,6 +470,7 @@ export async function transferirMovimientoBancario({ idCuentaOrigen, idCuentaDes
     id_usuario: [sql.Int, user.id_usuario],
     referencia: [sql.NVarChar(60), referencia ?? null],
     fecha: [sql.DateTime2(0), fecha ?? null],
+    clave_idempotencia: [sql.NVarChar(100), claveIdempotencia ?? null],
   }, { user });
   return firstRecord(recordsets);
 }
