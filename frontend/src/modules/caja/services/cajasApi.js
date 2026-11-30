@@ -11,10 +11,11 @@ export const cajasApi = {
     method: 'POST',
     body: JSON.stringify({ nombre }),
   }),
-  deshabilitar: (id) => apiFetch(`/cajas/${id}/deshabilitar`, {
-    method: 'POST',
+  renombrar: (id, nombre) => apiFetch(`/cajas/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ nombre }),
   }),
-  habilitar: (id) => apiFetch(`/cajas/${id}/habilitar`, {
-    method: 'POST',
-  }),
+  deshabilitar: (id) => apiFetch(`/cajas/${id}/deshabilitar`, { method: 'POST' }),
+  habilitar: (id) => apiFetch(`/cajas/${id}/habilitar`, { method: 'POST' }),
+  eliminar: (id) => apiFetch(`/cajas/${id}`, { method: 'DELETE' }),
 };

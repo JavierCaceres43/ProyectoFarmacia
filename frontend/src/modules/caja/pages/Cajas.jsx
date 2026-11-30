@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { cajasApi } from '../services/cajasApi.js';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 const NOMBRE_MAX = 50;
 
@@ -19,12 +20,17 @@ export default function Cajas() {
   const [busqueda, setBusqueda] = useState('');
   const [mostrarInactivas, setMostrarInactivas] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [editando, setEditando] = useState(null);
   const [nombre, setNombre] = useState('');
   const [errorNombre, setErrorNombre] = useState('');
   const [errorModal, setErrorModal] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [accionId, setAccionId] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const inputNombreRef = useRef(null);
+
+  const ocupado = guardando || confirmBusy || accionId !== null || confirm !== null;
 
   async function cargar() {
     if (primeraCarga) setCargando(true);
@@ -66,7 +72,16 @@ export default function Cajas() {
   }, [modalAbierto, guardando]);
 
   function abrirNueva() {
+    setEditando(null);
     setNombre('');
+    setErrorNombre('');
+    setErrorModal('');
+    setModalAbierto(true);
+  }
+
+  function abrirRenombrar(caja) {
+    setEditando(caja);
+    setNombre(caja.nombre || '');
     setErrorNombre('');
     setErrorModal('');
     setModalAbierto(true);
@@ -75,6 +90,7 @@ export default function Cajas() {
   function cerrarModal() {
     if (guardando) return;
     setModalAbierto(false);
+    setEditando(null);
     setNombre('');
     setErrorNombre('');
     setErrorModal('');
@@ -92,42 +108,77 @@ export default function Cajas() {
     setErrorNombre('');
     setErrorModal('');
     try {
-      await cajasApi.crear(limpio);
+      if (editando) {
+        await cajasApi.renombrar(editando.id_caja, limpio);
+      } else {
+        await cajasApi.crear(limpio);
+      }
       setModalAbierto(false);
+      setEditando(null);
       setNombre('');
       await cargar();
     } catch (err) {
       if (err.status === 422) {
         setErrorNombre(err.message || 'El nombre no es válido.');
       } else {
-        setErrorModal(err.message || 'Error al guardar la caja');
+        setErrorModal(err.message || (editando ? 'Error al renombrar la caja' : 'Error al guardar la caja'));
       }
     } finally {
       setGuardando(false);
     }
   }
 
-  async function deshabilitar(caja) {
-    if (!window.confirm(`¿Deseas deshabilitar la caja "${caja.nombre}"?`)) return;
-    setAccionId(caja.id_caja);
-    try {
-      await cajasApi.deshabilitar(caja.id_caja);
-      await cargar();
-    } catch (err) {
-      setError(err.message || 'Error al deshabilitar la caja');
-    } finally {
-      setAccionId(null);
-    }
+  function abrirConfirmacion({ title, message, confirmLabel, confirmTone, caja, action }) {
+    setConfirm({ title, message, confirmLabel, confirmTone, id_caja: caja.id_caja, action });
   }
 
-  async function habilitar(caja) {
-    setAccionId(caja.id_caja);
+  function confirmarDeshabilitar(caja) {
+    abrirConfirmacion({
+      title: 'Deshabilitar caja',
+      message: `Se deshabilitará la caja "${caja.nombre}". Podrá habilitarla después.`,
+      confirmLabel: 'Deshabilitar',
+      confirmTone: 'danger',
+      caja,
+      action: () => cajasApi.deshabilitar(caja.id_caja),
+    });
+  }
+
+  function confirmarHabilitar(caja) {
+    abrirConfirmacion({
+      title: 'Habilitar caja',
+      message: `Se habilitará la caja "${caja.nombre}".`,
+      confirmLabel: 'Habilitar',
+      confirmTone: 'primary',
+      caja,
+      action: () => cajasApi.habilitar(caja.id_caja),
+    });
+  }
+
+  function confirmarEliminar(caja) {
+    abrirConfirmacion({
+      title: 'Eliminar caja',
+      message: `Se eliminará la caja "${caja.nombre}". Esta acción no se puede deshacer y solo funciona si nunca se usó.`,
+      confirmLabel: 'Eliminar',
+      confirmTone: 'danger',
+      caja,
+      action: () => cajasApi.eliminar(caja.id_caja),
+    });
+  }
+
+  async function ejecutarConfirmado() {
+    if (!confirm || confirmBusy) return;
+    const idCaja = confirm.id_caja;
+    setConfirmBusy(true);
+    setAccionId(idCaja);
+    setError('');
     try {
-      await cajasApi.habilitar(caja.id_caja);
+      await confirm.action();
+      setConfirm(null);
       await cargar();
     } catch (err) {
-      setError(err.message || 'Error al habilitar la caja');
+      setError(err.message || 'No se pudo completar la acción');
     } finally {
+      setConfirmBusy(false);
       setAccionId(null);
     }
   }
@@ -136,8 +187,6 @@ export default function Cajas() {
     normalizar(c.nombre).includes(normalizar(busqueda.trim()))
   );
 
-  const ocupado = guardando || accionId !== null;
-
   if (cargando) return <p>Cargando cajas...</p>;
 
   let mensajeVacio = 'No hay cajas registradas.';
@@ -145,6 +194,9 @@ export default function Cajas() {
     if (busqueda.trim()) mensajeVacio = 'Ninguna caja coincide con la búsqueda.';
     else if (!mostrarInactivas) mensajeVacio = 'No hay cajas activas.';
   }
+
+  const tituloModal = editando ? 'Renombrar caja' : 'Nueva caja';
+  const etiquetaGuardar = guardando ? 'Guardando...' : editando ? 'Guardar cambios' : 'Guardar';
 
   return (
     <div className="module-page">
@@ -211,21 +263,42 @@ export default function Cajas() {
                   <td>{c.estado}</td>
                   <td>{c.sesion_abierta ? 'Sí' : 'No'}</td>
                   <td className="cell-actions">
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => abrirRenombrar(c)}
+                      disabled={ocupado}
+                    >
+                      Renombrar
+                    </button>
                     {c.estado === 'Activa' ? (
                       <button
                         type="button"
                         className="btn btn-outline"
-                        onClick={() => deshabilitar(c)}
+                        onClick={() => confirmarDeshabilitar(c)}
                         disabled={ocupado || c.sesion_abierta}
                         title={c.sesion_abierta ? 'Cierre la sesión de caja antes de deshabilitarla.' : undefined}
                       >
-                        {accionId === c.id_caja ? 'Procesando...' : 'Deshabilitar'}
+                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Deshabilitar'}
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-outline" onClick={() => habilitar(c)} disabled={ocupado}>
-                        {accionId === c.id_caja ? 'Procesando...' : 'Habilitar'}
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => confirmarHabilitar(c)}
+                        disabled={ocupado}
+                      >
+                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Habilitar'}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => confirmarEliminar(c)}
+                      disabled={ocupado}
+                    >
+                      {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Eliminar'}
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -241,7 +314,7 @@ export default function Cajas() {
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <div className="card" style={{ width: '100%', maxWidth: 480 }}>
-            <h2>Nueva caja</h2>
+            <h2>{tituloModal}</h2>
             <form onSubmit={guardar}>
               <div className="form-group">
                 <label htmlFor="nombre-caja">Nombre</label>
@@ -262,13 +335,24 @@ export default function Cajas() {
                   Cancelar
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={guardando}>
-                  {guardando ? 'Guardando...' : 'Guardar'}
+                  {etiquetaGuardar}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        confirmTone={confirm?.confirmTone || 'danger'}
+        onCancel={() => !confirmBusy && setConfirm(null)}
+        onConfirm={ejecutarConfirmado}
+        busy={confirmBusy}
+      />
     </div>
   );
 }
