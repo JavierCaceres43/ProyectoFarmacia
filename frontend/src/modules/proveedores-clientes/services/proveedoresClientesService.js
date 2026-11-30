@@ -30,3 +30,26 @@ export const habilitarProveedor = (id) =>
 
 export const deshabilitarProveedor = (id) =>
   solicitar(`/proveedores-clientes/proveedores/${encodeURIComponent(id)}/deshabilitar`, { method: 'POST' })
+
+export const listarClientes = ({ texto, incluirDeshabilitados } = {}) => {
+  const query = new URLSearchParams()
+  if (texto) query.set('texto', texto)
+  query.set('incluirDeshabilitados', incluirDeshabilitados ? '1' : '0')
+  const sufijo = query.toString()
+  return solicitar(`/proveedores-clientes/clientes${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const crearCliente = (datos) =>
+  solicitar('/proveedores-clientes/clientes', cuerpo('POST', datos))
+
+export const actualizarCliente = (id, datos) =>
+  solicitar(`/proveedores-clientes/clientes/${encodeURIComponent(id)}`, cuerpo('PUT', datos))
+
+export const deshabilitarCliente = (id) =>
+  solicitar(`/proveedores-clientes/clientes/${encodeURIComponent(id)}/deshabilitar`, { method: 'POST' })
+
+export const consultarSaldoProveedor = (id) =>
+  solicitar(`/proveedores-clientes/proveedores/${encodeURIComponent(id)}/saldo`)
+
+export const consultarSaldoCliente = (id) =>
+  solicitar(`/proveedores-clientes/clientes/${encodeURIComponent(id)}/saldo`)
