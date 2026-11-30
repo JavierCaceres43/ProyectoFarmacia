@@ -1,0 +1,46 @@
+/* Estilos propios del módulo Inventario. No se editan estilos globales. */
+
+.inventario-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventario-bajo {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.inventario-nota {
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.inventario-nota-error {
+  color: #b91c1c;
+}
+
+.inventario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.inventario-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.inventario-msg {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--gris-fondo);
+  color: var(--texto-suave);
+}
+
+.inventario-msg-ok {
+  color: #166534;
+}
