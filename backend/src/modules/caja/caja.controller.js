@@ -1,4 +1,15 @@
-import { listarCajas, registrarCaja, deshabilitarCaja, habilitarCaja, listarCuentasBancarias, registrarCuentaBancaria, modificarCuentaBancaria, inactivarCuentaBancaria, habilitarCuentaBancaria, eliminarCuentaBancaria, listarMediosPago, registrarMedioPago, modificarMedioPago, habilitarMedioPago, eliminarMedioPago, listarCuentasContables } from './caja.service.js';
+﻿import {
+  listarCajas, registrarCaja, renombrarCaja, deshabilitarCaja, habilitarCaja, eliminarCaja,
+  obtenerSesionActual, abrirSesion, cerrarSesion, cerrarSesionForzado,
+  registrarMovimiento, consultarMovimientos, actualizarMovimiento, anularMovimiento,
+  obtenerSaldoInicialSugerido, obtenerResumenMedios, listarAlertasSesionesAbiertas, listarSesionesCerradas, obtenerComprobanteSesion,
+  listarCuentasBancarias, registrarCuentaBancaria, modificarCuentaBancaria, inactivarCuentaBancaria, habilitarCuentaBancaria, eliminarCuentaBancaria,
+  listarMediosPago, registrarMedioPago, modificarMedioPago, habilitarMedioPago, eliminarMedioPago,
+  listarCuentasContables,
+  reporteCajaDiario, reporteDiferenciasCaja, reporteResumenMediosPago,
+  listarMovimientosBancarios, registrarMovimientoBancario, depositarDesdeCaja,
+  anularMovimientoBancario, conciliarMovimientoBancario, saldoMovimientoBancario,
+} from './caja.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 const INT_MAX = 2147483647;
@@ -14,21 +25,34 @@ function validarNombre(nombre) {
   return limpio;
 }
 
-function validarId(id, label='id') {
-  if (!/^\d+$/.test(id)) {
-    throw new HttpError(422, `El ${label} debe ser un número entero positivo.`, 'VALIDATION_ERROR');
+function validarId(id, etiqueta = 'id') {
+  if (!/^\d+$/.test(String(id ?? ''))) {
+    throw new HttpError(422, `El ${etiqueta} debe ser un número entero positivo.`, 'VALIDATION_ERROR');
   }
   const numero = Number(id);
   if (!Number.isSafeInteger(numero) || numero < 1 || numero > INT_MAX) {
-    throw new HttpError(422, `El ${label} está fuera del rango permitido.`, 'VALIDATION_ERROR');
+    throw new HttpError(422, `El ${etiqueta} está fuera del rango permitido.`, 'VALIDATION_ERROR');
   }
   return numero;
 }
-function validarTexto(valor, nombre, max) {
-  if (typeof valor !== 'string' || !valor.trim()) throw new HttpError(422, `${nombre} es obligatorio.`, 'VALIDATION_ERROR');
-  const v = valor.trim();
-  if (v.length > max) throw new HttpError(422, `${nombre} supera el máximo de ${max} caracteres.`, 'VALIDATION_ERROR');
-  return v;
+function validarMonto(valor, etiqueta, { permitirCero = false } = {}) {
+  const n = Number(valor);
+  if (!Number.isFinite(n) || (permitirCero ? n < 0 : n <= 0)) {
+    throw new HttpError(422, `${etiqueta} debe ser ${permitirCero ? 'mayor o igual a cero' : 'mayor que cero'}.`, 'VALIDATION_ERROR');
+  }
+  return Math.round(n * 100) / 100;
+}
+
+function validarTexto(valor, etiqueta, max, { obligatorio = true } = {}) {
+  if (valor === undefined || valor === null || valor === '') {
+    if (obligatorio) throw new HttpError(422, `${etiqueta} es obligatorio.`, 'VALIDATION_ERROR');
+    return null;
+  }
+  if (typeof valor !== 'string') throw new HttpError(422, `${etiqueta} no es válido.`, 'VALIDATION_ERROR');
+  const limpio = valor.trim();
+  if (obligatorio && !limpio) throw new HttpError(422, `${etiqueta} es obligatorio.`, 'VALIDATION_ERROR');
+  if (limpio.length > max) throw new HttpError(422, `${etiqueta} no debe exceder ${max} caracteres.`, 'VALIDATION_ERROR');
+  return limpio || null;
 }
 
 export async function getCajas(req, res, next) {
@@ -37,14 +61,9 @@ export async function getCajas(req, res, next) {
     if (todas !== undefined && !['true', 'false'].includes(todas)) {
       throw new HttpError(422, 'todas debe ser true o false.', 'VALIDATION_ERROR');
     }
-    const data = await listarCajas({
-      soloActivas: todas !== 'true',
-      user: req.user,
-    });
+    const data = await listarCajas({ soloActivas: todas !== 'true', user: req.user });
     res.json({ ok: true, data });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 }
 
 export async function postCaja(req, res, next) {
@@ -52,29 +71,156 @@ export async function postCaja(req, res, next) {
     const nombre = validarNombre(req.body?.nombre);
     const data = await registrarCaja({ nombre, user: req.user });
     res.status(201).json({ ok: true, data: data || null });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
+}
+
+export async function putCaja(req, res, next) {
+  try {
+    const id = validarId(req.params.id, 'id de la caja');
+    const nombre = validarNombre(req.body?.nombre);
+    await renombrarCaja({ id, nombre, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
 }
 
 export async function postDeshabilitarCaja(req, res, next) {
   try {
-    const id = validarId(req.params.id);
+    const id = validarId(req.params.id, 'id de la caja');
     await deshabilitarCaja({ id, user: req.user });
     res.json({ ok: true, data: null });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 }
 
 export async function postHabilitarCaja(req, res, next) {
   try {
-    const id = validarId(req.params.id);
+    const id = validarId(req.params.id, 'id de la caja');
     await habilitarCaja({ id, user: req.user });
     res.json({ ok: true, data: null });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
+}
+
+export async function deleteCaja(req, res, next) {
+  try {
+    const id = validarId(req.params.id, 'id de la caja');
+    await eliminarCaja({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function getSesionActual(req, res, next) {
+  try {
+    const data = await obtenerSesionActual({ user: req.user });
+    res.json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postAbrirSesion(req, res, next) {
+  try {
+    const idCaja = validarId(req.body?.id_caja, 'id de caja');
+    const saldoInicial = validarMonto(req.body?.saldo_inicial, 'El saldo inicial', { permitirCero: true });
+    const data = await abrirSesion({ idCaja, saldoInicial, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postCerrarSesion(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const saldoContado = validarMonto(req.body?.saldo_contado, 'El saldo contado', { permitirCero: true });
+    const explicacion = validarTexto(req.body?.explicacion, 'La explicación', 200, { obligatorio: false });
+    const data = await cerrarSesion({ idSesion, saldoContado, explicacion, user: req.user });
+    res.json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postCerrarSesionForzado(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const saldoContado = validarMonto(req.body?.saldo_contado, 'El saldo contado', { permitirCero: true });
+    const motivo = validarTexto(req.body?.motivo, 'El motivo', 200);
+    const data = await cerrarSesionForzado({ idSesion, saldoContado, motivo, user: req.user });
+    res.json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postMovimiento(req, res, next) {
+  try {
+    const idSesion = validarId(req.body?.id_sesion, 'id de sesión');
+    const tipo = validarTexto(req.body?.tipo, 'El tipo', 10);
+    if (!['Ingreso', 'Egreso'].includes(tipo)) throw new HttpError(422, 'El tipo debe ser Ingreso o Egreso.', 'VALIDATION_ERROR');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const concepto = validarTexto(req.body?.concepto, 'El concepto', 200);
+    const data = await registrarMovimiento({ idSesion, tipo, monto, concepto, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function getMovimientos(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.idSesion, 'id de sesión');
+    const data = await consultarMovimientos({ idSesion, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function putMovimiento(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const concepto = validarTexto(req.body?.concepto, 'El concepto', 200);
+    await actualizarMovimiento({ idMovimiento, monto, concepto, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function postAnularMovimiento(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento');
+    const motivo = validarTexto(req.body?.motivo, 'El motivo', 200);
+    await anularMovimiento({ idMovimiento, motivo, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+
+export async function getSaldoSugerido(req, res, next) {
+  try {
+    const idCaja = validarId(req.query?.id_caja, 'id de caja');
+    const data = await obtenerSaldoInicialSugerido({ idCaja, user: req.user });
+    res.json({ ok: true, data: data || { saldo_sugerido: 0 } });
+  } catch (err) { next(err); }
+}
+
+export async function getResumenMedios(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const data = await obtenerResumenMedios({ idSesion, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getAlertasSesionesAbiertas(req, res, next) {
+  try {
+    const data = await listarAlertasSesionesAbiertas({ user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getSesionesCerradas(req, res, next) {
+  try {
+    const topRaw = req.query?.top;
+    const top = topRaw === undefined ? 20 : validarId(topRaw, 'top');
+    const data = await listarSesionesCerradas({ top, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getComprobanteSesion(req, res, next) {
+  try {
+    const idSesion = validarId(req.params.id, 'id de sesión');
+    const data = await obtenerComprobanteSesion({ idSesion, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
 }
 
 export async function getCuentasBancarias(req, res, next) {
@@ -294,5 +440,125 @@ export async function deleteMedioPago(req, res, next) {
     const id = validarId(req.params.id, 'id de medio de pago');
     await eliminarMedioPago({ id, user: req.user });
     res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+// ================= TES-02: Reportes =================
+function validarFecha(v, etiqueta) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new HttpError(422, `${etiqueta} debe tener formato AAAA-MM-DD.`, 'VALIDATION_ERROR');
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) throw new HttpError(422, `${etiqueta} no es una fecha válida.`, 'VALIDATION_ERROR');
+  return v;
+}
+function validarRango(desde, hasta) {
+  const d = validarFecha(desde, 'La fecha desde');
+  const h = validarFecha(hasta, 'La fecha hasta');
+  if (d > h) throw new HttpError(422, 'La fecha desde no puede ser mayor que hasta.', 'VALIDATION_ERROR');
+  return { desde: d, hasta: h };
+}
+function validarIdOpt(v, etiqueta) {
+  if (v === undefined || v === null || v === '') return null;
+  return validarId(v, etiqueta);
+}
+
+export async function getReporteCajaDiario(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const idCaja = validarIdOpt(req.query?.id_caja, 'id de caja');
+    const data = await reporteCajaDiario({ desde, hasta, idCaja, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getReporteDiferenciasCaja(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const idUsuario = validarIdOpt(req.query?.id_usuario, 'id de usuario');
+    const data = await reporteDiferenciasCaja({ desde, hasta, idUsuario, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function getReporteResumenMediosPago(req, res, next) {
+  try {
+    const { desde, hasta } = validarRango(req.query?.desde, req.query?.hasta);
+    const data = await reporteResumenMediosPago({ desde, hasta, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+// ================= TES-02: Movimientos bancarios =================
+const TIPOS_MOV_BANCARIO = ['Depósito', 'Retiro', 'Comisión', 'Transferencia', 'Ajuste'];
+function validarFechaOpt(v, etiqueta) { if (v === undefined || v === null || v === '') return null; return validarFecha(v, etiqueta); }
+
+export async function getMovimientosBancarios(req, res, next) {
+  try {
+    const idCuenta = validarIdOpt(req.query?.id_cuenta, 'id de cuenta');
+    const desde = validarFechaOpt(req.query?.desde, 'La fecha desde');
+    const hasta = validarFechaOpt(req.query?.hasta, 'La fecha hasta');
+    if (desde && hasta && desde > hasta) throw new HttpError(422, 'La fecha desde no puede ser mayor que hasta.', 'VALIDATION_ERROR');
+    const tipo = req.query?.tipo ? validarTexto(req.query.tipo, 'El tipo', 15) : null;
+    if (tipo && !TIPOS_MOV_BANCARIO.includes(tipo)) throw new HttpError(422, 'El tipo de movimiento bancario no es válido.', 'VALIDATION_ERROR');
+    const estado = req.query?.estado ? validarTexto(req.query.estado, 'El estado', 10) : null;
+    if (estado && !['Activo', 'Anulado'].includes(estado)) throw new HttpError(422, 'El estado no es válido.', 'VALIDATION_ERROR');
+    let conciliado = null;
+    if (req.query?.conciliado !== undefined && req.query?.conciliado !== '') {
+      if (!['true', 'false', '1', '0'].includes(String(req.query.conciliado))) throw new HttpError(422, 'conciliado debe ser true o false.', 'VALIDATION_ERROR');
+      conciliado = ['true', '1'].includes(String(req.query.conciliado));
+    }
+    const data = await listarMovimientosBancarios({ idCuenta, desde, hasta, tipo, estado, conciliado, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) { next(err); }
+}
+
+export async function postMovimientoBancario(req, res, next) {
+  try {
+    const idCuenta = validarId(req.body?.id_cuenta, 'id de cuenta');
+    const tipo = validarTexto(req.body?.tipo, 'El tipo', 15);
+    if (!TIPOS_MOV_BANCARIO.includes(tipo)) throw new HttpError(422, 'El tipo de movimiento bancario no es válido.', 'VALIDATION_ERROR');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
+    const fecha = validarFechaOpt(req.body?.fecha, 'La fecha');
+    const data = await registrarMovimientoBancario({ idCuenta, tipo, monto, referencia, fecha: fecha ? `${fecha}T00:00:00` : null, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postDepositoDesdeCaja(req, res, next) {
+  try {
+    const idCuenta = validarId(req.body?.id_cuenta, 'id de cuenta');
+    const idSesion = validarId(req.body?.id_sesion, 'id de sesión');
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
+    const data = await depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, user: req.user });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function postAnularMovimientoBancario(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento bancario');
+    const motivo = validarTexto(req.body?.motivo, 'El motivo', 200);
+    await anularMovimientoBancario({ idMovimiento, motivo, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function postConciliarMovimientoBancario(req, res, next) {
+  try {
+    const idMovimiento = validarId(req.params.id, 'id de movimiento bancario');
+    const conciliar = req.body?.conciliar;
+    if (typeof conciliar !== 'boolean') throw new HttpError(422, 'conciliar debe ser true o false.', 'VALIDATION_ERROR');
+    await conciliarMovimientoBancario({ idMovimiento, conciliar, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) { next(err); }
+}
+
+export async function getSaldoMovimientoBancario(req, res, next) {
+  try {
+    const idCuenta = validarId(req.params.idCuenta, 'id de cuenta');
+    const data = await saldoMovimientoBancario({ idCuenta, user: req.user });
+    res.json({ ok: true, data: data || { saldo: 0 } });
   } catch (err) { next(err); }
 }
