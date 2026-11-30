@@ -1,0 +1,31 @@
+import { apiFetch } from '../../../services/api.js'
+
+async function solicitar(path, options = {}) {
+  const respuesta = await apiFetch(path, options)
+  return respuesta?.data ?? null
+}
+
+export const reporteVentas = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const reporteCompras = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/compras${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const reporteInventario = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.dias_vencimiento) query.set('dias_vencimiento', filtros.dias_vencimiento)
+  const sufijo = query.toString()
+  return solicitar(`/reportes/inventario${sufijo ? `?${sufijo}` : ''}`)
+}
