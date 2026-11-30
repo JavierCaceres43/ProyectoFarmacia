@@ -7,6 +7,10 @@ import {
   postDeshabilitarProducto,
   postHabilitarProducto,
   getProductoPorCodigo,
+  getCodigos,
+  postCodigo,
+  putCodigo,
+  postQR,
   getCategorias,
   postCategoria,
   putCategoria,
@@ -24,6 +28,10 @@ router.put('/productos/:id', requirePermission('PRODUCTOS_GESTIONAR'), putProduc
 router.post('/productos/:id/deshabilitar', requirePermission('PRODUCTOS_GESTIONAR'), postDeshabilitarProducto);
 router.post('/productos/:id/habilitar', requirePermission('PRODUCTOS_GESTIONAR'), postHabilitarProducto);
 router.get('/productos/codigo/:codigo', requirePermission('PRODUCTOS_CONSULTAR', 'PRODUCTOS_GESTIONAR'), getProductoPorCodigo);
+router.get('/productos/:id/codigos', requirePermission('PRODUCTOS_CONSULTAR', 'PRODUCTOS_GESTIONAR'), getCodigos);
+router.post('/productos/:id/codigos', requirePermission('PRODUCTOS_GESTIONAR'), postCodigo);
+router.put('/codigos/:id', requirePermission('PRODUCTOS_GESTIONAR'), putCodigo);
+router.post('/productos/:id/qr', requirePermission('PRODUCTOS_GESTIONAR'), postQR);
 router.get('/categorias', requirePermission('PRODUCTOS_CONSULTAR', 'PRODUCTOS_GESTIONAR'), getCategorias);
 router.post('/categorias', requirePermission('PRODUCTOS_GESTIONAR'), postCategoria);
 router.put('/categorias/:id', requirePermission('PRODUCTOS_GESTIONAR'), putCategoria);
