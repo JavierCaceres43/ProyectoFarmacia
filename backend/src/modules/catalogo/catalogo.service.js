@@ -133,6 +133,15 @@ export async function generarQR({ id, user }) {
   return firstRecord(recordsets);
 }
 
+export async function sugerirPrecios({ margen_porc, solo_problemas, user }) {
+  const recordsets = await callProc('usp_Producto_SugerirPrecios', {
+    margen_porc: [sql.Decimal(6, 2), margen_porc ?? null],
+    solo_problemas: [sql.Bit, solo_problemas ? 1 : 0],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function listarCategorias({ todas, user }) {
   const recordsets = await callProc('usp_Categoria_Listar', {
     solo_habilitadas: [sql.Bit, todas ? 0 : 1],

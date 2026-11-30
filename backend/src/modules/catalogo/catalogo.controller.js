@@ -1,4 +1,4 @@
-import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCodigos, asociarCodigo, reemplazarCodigo, generarQR, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
+import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCodigos, asociarCodigo, reemplazarCodigo, generarQR, sugerirPrecios, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 const INT_MAX = 2147483647;
@@ -362,6 +362,31 @@ export async function postQR(req, res, next) {
     const id = validarId(req.params.id);
     const data = await generarQR({ id, user: req.user });
     res.json({ ok: true, data: data || null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSugerenciaPrecios(req, res, next) {
+  try {
+    const { margen_porc, solo_problemas } = req.query;
+    let margen = null;
+    if (margen_porc !== undefined) {
+      const num = Number(margen_porc);
+      if (!Number.isFinite(num) || num < 0 || num > 1000) {
+        throw new HttpError(422, 'margen_porc debe ser un número entre 0 y 1000.', 'VALIDATION_ERROR');
+      }
+      margen = num;
+    }
+    if (solo_problemas !== undefined && !['true', 'false'].includes(solo_problemas)) {
+      throw new HttpError(422, 'solo_problemas debe ser true o false.', 'VALIDATION_ERROR');
+    }
+    const data = await sugerirPrecios({
+      margen_porc: margen,
+      solo_problemas: solo_problemas === 'true',
+      user: req.user,
+    });
+    res.json({ ok: true, data });
   } catch (err) {
     next(err);
   }
