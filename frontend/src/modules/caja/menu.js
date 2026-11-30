@@ -9,6 +9,7 @@
     { label: 'Movimientos bancarios', to: '/dashboard/caja/movimientos-bancarios', permiso: 'MEDIOS_PAGO_GESTIONAR' },
     { label: 'Medios de pago', to: '/dashboard/caja/medios-pago', permiso: 'MEDIOS_PAGO_GESTIONAR' },
     { label: 'Cuentas bancarias', to: '/dashboard/caja/cuentas-bancarias', permiso: 'MEDIOS_PAGO_GESTIONAR' },
+    { label: 'Resumen financiero', to: '/dashboard/caja/resumen-financiero', permiso: 'CAJA_CONSULTAR' },
     { label: 'Cajas', to: '/dashboard/caja/cajas', permiso: 'CAJA_GESTIONAR' },
   ],
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { movimientosBancariosApi } from '../services/movimientosBancariosApi.js';
 import { cuentasBancariasApi } from '../services/cuentasBancariasApi.js';
 import { sesionesCajaApi } from '../services/sesionesCajaApi.js';
@@ -6,6 +7,7 @@ import { sesionesCajaApi } from '../services/sesionesCajaApi.js';
 const fmtBob = (v) => new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(Number(v || 0));
 const today = () => new Date().toISOString().slice(0, 10);
 const TIPOS = ['Depósito','Retiro','Comisión','Transferencia','Ajuste'];
+const TIPOS_REGISTRABLES = TIPOS.filter(t => t !== 'Depósito' && t !== 'Transferencia');
 function csvEscape(v){ const s=String(v??''); return /[",\n;]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }
 function downloadCsv(name, rows){ const bom='\uFEFF'; const csv=rows.map(r=>r.map(csvEscape).join(';')).join('\n'); const blob=new Blob([bom+csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
 
@@ -19,6 +21,7 @@ export default function MovimientosBancarios(){
   const [msg,setMsg]=useState('');
   const [form,setForm]=useState({id_cuenta:'',tipo:'Depósito',monto:'',referencia:'',fecha:today()});
   const [dep,setDep]=useState({id_cuenta:'',id_sesion:'',monto:'',referencia:''});
+  const [transferencia,setTransferencia]=useState({id_cuenta_origen:'',id_cuenta_destino:'',monto:'',referencia:'',fecha:today()});
   const [sesionActual,setSesionActual]=useState(null);
   const [busyId,setBusyId]=useState(null);
 
@@ -50,6 +53,25 @@ export default function MovimientosBancarios(){
       setMsg('Depósito desde caja registrado.'); setDep(d=>({...d,monto:'',referencia:''})); cargar(); cargarSesion();
     }catch(e){ setError(e.message||'No se pudo registrar el depósito'); }
   }
+  async function onTransferir(e){
+    e.preventDefault(); setError(''); setMsg('');
+    if(!transferencia.id_cuenta_origen || !transferencia.id_cuenta_destino){ setError('Seleccione las dos cuentas de la transferencia.'); return; }
+    if(transferencia.id_cuenta_origen===transferencia.id_cuenta_destino){ setError('Las cuentas de origen y destino deben ser distintas.'); return; }
+    const monto=Number(transferencia.monto);
+    if(!Number.isFinite(monto) || monto<=0){ setError('El monto debe ser mayor que cero.'); return; }
+    setBusyId('transferencia');
+    try{
+      await movimientosBancariosApi.transferir({
+        ...transferencia,
+        monto,
+        id_cuenta_origen:Number(transferencia.id_cuenta_origen),
+        id_cuenta_destino:Number(transferencia.id_cuenta_destino),
+      });
+      setMsg('Transferencia registrada en ambas cuentas.');
+      setTransferencia(s=>({...s,monto:'',referencia:''}));
+      cargar();
+    }catch(e){ setError(e.message||'No se pudo registrar la transferencia'); } finally{ setBusyId(null); }
+  }
   async function onAnular(row){
     const motivo=window.prompt('Motivo de anulación:',''); if(!motivo) return;
     setBusyId(row.id_movimiento); setError(''); setMsg('');
@@ -66,11 +88,11 @@ export default function MovimientosBancarios(){
   }
 
   return <div className="p-4 max-w-7xl mx-auto">
-    <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-semibold">Movimientos bancarios</h1><button className="px-3 py-2 rounded bg-slate-700 text-white" onClick={exportar}>Exportar CSV</button></div>
+    <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-semibold">Movimientos bancarios</h1><div className="flex gap-2"><Link className="px-3 py-2 rounded border" to="/dashboard/caja/resumen-financiero">Ver resumen financiero</Link><button className="px-3 py-2 rounded bg-slate-700 text-white" onClick={exportar}>Exportar CSV</button></div></div>
     {error && <div className="mb-3 p-3 rounded bg-red-50 text-red-700 border border-red-200">{error}</div>}
     {msg && <div className="mb-3 p-3 rounded bg-green-50 text-green-700 border border-green-200">{msg}</div>}
 
-    <div className="grid md:grid-cols-2 gap-4 mb-4">
+    <div className="grid md:grid-cols-3 gap-4 mb-4">
       <form onSubmit={onRegistrar} className="bg-white border rounded p-4 space-y-3">
         <h2 className="font-medium">Registrar movimiento</h2>
         <select className="w-full border rounded px-2 py-2" value={form.id_cuenta} onChange={e=>setForm({...form,id_cuenta:e.target.value})} required>
@@ -78,7 +100,7 @@ export default function MovimientosBancarios(){
           {cuentas.filter(c=>c.estado==='Activa').map(c=><option key={c.id_cuenta} value={c.id_cuenta}>{c.banco} - {c.numero} ({c.moneda})</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <select className="border rounded px-2 py-2" value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}>{TIPOS.filter(t=>t!=='Depósito').map(t=><option key={t} value={t}>{t}</option>)}</select>
+          <select className="border rounded px-2 py-2" value={form.tipo} onChange={e=>setForm({...form,tipo:e.target.value})}>{TIPOS_REGISTRABLES.map(t=><option key={t} value={t}>{t}</option>)}</select>
           <input className="border rounded px-2 py-2" type="number" step="0.01" min="0.01" placeholder="Monto" value={form.monto} onChange={e=>setForm({...form,monto:e.target.value})} required />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -101,6 +123,25 @@ export default function MovimientosBancarios(){
         </div>
         <button className="px-4 py-2 rounded bg-emerald-600 text-white" disabled={!sesionActual?.id_sesion}>Depositar desde caja</button>
         {!sesionActual?.id_sesion && <div className="text-xs text-slate-500">Requiere una sesión de caja abierta.</div>}
+      </form>
+
+      <form onSubmit={onTransferir} className="bg-white border rounded p-4 space-y-3">
+        <h2 className="font-medium">Transferencia entre cuentas propias</h2>
+        <select className="w-full border rounded px-2 py-2" value={transferencia.id_cuenta_origen} onChange={e=>setTransferencia({...transferencia,id_cuenta_origen:e.target.value,id_cuenta_destino:''})} required>
+          <option value="">Cuenta de origen</option>
+          {cuentas.filter(c=>c.estado==='Activa').map(c=><option key={c.id_cuenta} value={c.id_cuenta}>{c.banco} - {c.numero} ({c.moneda})</option>)}
+        </select>
+        <select className="w-full border rounded px-2 py-2" value={transferencia.id_cuenta_destino} onChange={e=>setTransferencia({...transferencia,id_cuenta_destino:e.target.value})} required disabled={!transferencia.id_cuenta_origen}>
+          <option value="">Cuenta de destino</option>
+          {cuentas.filter(c=>c.estado==='Activa' && String(c.id_cuenta)!==transferencia.id_cuenta_origen).map(c=><option key={c.id_cuenta} value={c.id_cuenta}>{c.banco} - {c.numero} ({c.moneda})</option>)}
+        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <input className="border rounded px-2 py-2" type="number" step="0.01" min="0.01" placeholder="Monto" value={transferencia.monto} onChange={e=>setTransferencia({...transferencia,monto:e.target.value})} required />
+          <input className="border rounded px-2 py-2" type="date" value={transferencia.fecha} onChange={e=>setTransferencia({...transferencia,fecha:e.target.value})} />
+        </div>
+        <input className="w-full border rounded px-2 py-2" placeholder="Referencia" value={transferencia.referencia} onChange={e=>setTransferencia({...transferencia,referencia:e.target.value})} maxLength={60} />
+        <button className="px-4 py-2 rounded bg-indigo-600 text-white" disabled={busyId==='transferencia'}>{busyId==='transferencia'?'Registrando...':'Registrar transferencia'}</button>
+        <div className="text-xs text-slate-500">Registra salida y entrada con el mismo grupo; no genera asiento contable.</div>
       </form>
     </div>
 
@@ -126,7 +167,7 @@ export default function MovimientosBancarios(){
           <td className="p-2">{r.referencia||'-'}</td>
           <td className="p-2">{r.estado}</td>
           <td className="p-2">{r.conciliado?'Sí':'No'}</td>
-          <td className="p-2">{r.id_movimiento_caja?`Caja #${r.id_movimiento_caja}`:'Manual'}</td>
+          <td className="p-2">{r.id_movimiento_caja?`Caja #${r.id_movimiento_caja}`:r.id_grupo_transferencia?`Transferencia #${r.id_grupo_transferencia}`:'Manual'}</td>
           <td className="p-2 space-x-2">
             <button className="px-2 py-1 border rounded" disabled={busyId===r.id_movimiento || r.estado==='Anulado'} onClick={()=>onConciliar(r)}>{r.conciliado?'Desconciliar':'Conciliar'}</button>
             <button className="px-2 py-1 border rounded text-red-700" disabled={busyId===r.id_movimiento || r.estado==='Anulado'} onClick={()=>onAnular(r)}>Anular</button>

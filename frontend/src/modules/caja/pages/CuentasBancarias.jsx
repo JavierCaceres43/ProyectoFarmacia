@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import ConfirmDialog from '../components/ConfirmTesoreria.jsx';
 import { cuentasBancariasApi } from "../services/cuentasBancariasApi.js";
 import { cuentasContablesApi } from "../services/cuentasContablesApi.js";
+import { resumenFinancieroApi } from "../services/resumenFinancieroApi.js";
 
-const vacio = { banco: "", numero: "", moneda: "BOB", id_cuenta_contable: "" };
+const vacio = { banco: "", numero: "", moneda: "BOB", id_cuenta_contable: "", saldo_inicial: "" };
 
 export default function CuentasBancarias() {
   const [items, setItems] = useState([]);
@@ -17,30 +18,38 @@ export default function CuentasBancarias() {
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [saldosIniciales, setSaldosIniciales] = useState({});
 
   async function cargar() {
     setCargando(true); setError("");
     try {
-      const [r1, r2] = await Promise.all([
+      const [r1, r2, r3] = await Promise.all([
         cuentasBancariasApi.listar({ busqueda: busqueda.trim() }),
         cuentasContablesApi.listar({ todas: false }),
+        resumenFinancieroApi.obtener(),
       ]);
       setItems(r1?.data || []);
       setCuentas(r2?.data || []);
+      const cuentasResumen = r3?.data?.cuentas || [];
+      setSaldosIniciales(Object.fromEntries(cuentasResumen.map(c => [c.id_registro, c.saldo_inicial])));
     } catch (e) { setError(e.message || "Error al cargar"); }
     finally { setCargando(false); }
   }
   useEffect(() => { cargar(); }, []); // eslint-disable-line
 
   function abrirNuevo() { setEditId(null); setForm(vacio); setModal(true); setError(""); }
-  function editar(it) { setEditId(it.id_cuenta); setForm({ banco: it.banco, numero: it.numero, moneda: it.moneda, id_cuenta_contable: String(it.id_cuenta_contable || "") }); setModal(true); setError(""); }
+  function editar(it) { setEditId(it.id_cuenta); setForm({ banco: it.banco, numero: it.numero, moneda: it.moneda, id_cuenta_contable: String(it.id_cuenta_contable || ""), saldo_inicial: saldosIniciales[it.id_cuenta] == null ? "" : String(saldosIniciales[it.id_cuenta]) }); setModal(true); setError(""); }
   function cerrar() { if (enviando) return; setModal(false); setEditId(null); setForm(vacio); }
   function onChange(e) { setForm(f => ({ ...f, [e.target.name]: e.target.value })); }
 
   async function guardar(e) {
     e.preventDefault(); if (enviando) return;
+    const saldoInicial = form.saldo_inicial === "" ? null : Number(form.saldo_inicial);
+    if (form.saldo_inicial !== "" && (!Number.isFinite(saldoInicial) || saldoInicial < 0)) {
+      setError("El saldo inicial debe ser mayor o igual a cero."); return;
+    }
     setEnviando(true); setError("");
-    const payload = { banco: form.banco.trim(), numero: form.numero.trim(), moneda: form.moneda, id_cuenta_contable: Number(form.id_cuenta_contable) };
+    const payload = { banco: form.banco.trim(), numero: form.numero.trim(), moneda: form.moneda, id_cuenta_contable: Number(form.id_cuenta_contable), saldo_inicial: saldoInicial };
     try {
       if (editId) await cuentasBancariasApi.modificar(editId, payload);
       else await cuentasBancariasApi.crear(payload);
@@ -51,8 +60,6 @@ export default function CuentasBancarias() {
 
   async function toggleEstado(it) {
     if (enviando) return;
-    const accion = it.estado === "Activa" ? "inactivar" : "habilitar";
-    if (!false && window.confirm(`¿Desea ${accion} la cuenta bancaria ${it.banco} ${it.numero}?`)) return;
     setEnviando(true); setError("");
     try {
       if (it.estado === "Activa") await cuentasBancariasApi.inactivar(it.id_cuenta);
@@ -64,11 +71,39 @@ export default function CuentasBancarias() {
 
   async function eliminar(it) {
     if (enviando) return;
-    if (!false && window.confirm(`¿Eliminar la cuenta bancaria ${it.banco} ${it.numero}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
     setEnviando(true); setError("");
     try { await cuentasBancariasApi.eliminar(it.id_cuenta); await cargar(); }
     catch (e) { setError(e.message || "Error al eliminar"); }
     finally { setEnviando(false); }
+  }
+
+  function pedirToggleEstado(it) {
+    if (enviando) return;
+    const activa = it.estado === "Activa";
+    setConfirm({
+      title: activa ? "Inactivar cuenta bancaria" : "Habilitar cuenta bancaria",
+      message: `¿Desea ${activa ? "inactivar" : "habilitar"} la cuenta bancaria ${it.banco} ${it.numero}?`,
+      confirmLabel: activa ? "Inactivar" : "Habilitar",
+      confirmTone: activa ? "danger" : "primary",
+      action: () => toggleEstado(it),
+    });
+  }
+
+  function pedirEliminar(it) {
+    if (enviando) return;
+    setConfirm({
+      title: "Eliminar cuenta bancaria",
+      message: `¿Eliminar la cuenta bancaria ${it.banco} ${it.numero}? Solo se permite si nunca fue usada.`,
+      confirmLabel: "Eliminar",
+      confirmTone: "danger",
+      action: () => eliminar(it),
+    });
+  }
+
+  async function ejecutarConfirmado() {
+    const accion = confirm?.action;
+    setConfirm(null);
+    if (accion) await accion();
   }
 
   const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
@@ -87,12 +122,13 @@ export default function CuentasBancarias() {
       </div>
       {cargando ? <p>Cargando...</p> : (
         <table width="100%" cellPadding="6" style={{ borderCollapse: "collapse" }}>
-          <thead><tr><th align="left">Banco</th><th align="left">Número</th><th>Moneda</th><th align="left">Cuenta contable</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <thead><tr><th align="left">Banco</th><th align="left">Número</th><th>Moneda</th><th align="left">Cuenta contable</th><th>Saldo inicial</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody>
             {filtrados.map(it => (
               <tr key={it.id_cuenta} style={{ borderTop: "1px solid #ddd" }}>
                 <td>{it.banco}</td><td>{it.numero}</td><td align="center">{it.moneda}</td>
                 <td>{it.cuenta_codigo ? `${it.cuenta_codigo} - ${it.cuenta_nombre}` : it.id_cuenta_contable}</td>
+                <td align="right">{saldosIniciales[it.id_cuenta] == null ? "0.00" : Number(saldosIniciales[it.id_cuenta]).toFixed(2)}</td>
                 <td align="center">{it.estado}</td>
                 <td align="center" style={{ whiteSpace: "nowrap" }}>
                   <button onClick={() => editar(it)} disabled={enviando}>Editar</button>{" "}
@@ -101,7 +137,7 @@ export default function CuentasBancarias() {
                 </td>
               </tr>
             ))}
-            {!filtrados.length && <tr><td colSpan="6">Todavía no hay cuentas bancarias. Pulse "Nueva cuenta bancaria" para registrar la primera.</td></tr>}
+            {!filtrados.length && <tr><td colSpan="7">Todavía no hay cuentas bancarias. Pulse "Nueva cuenta bancaria" para registrar la primera.</td></tr>}
           </tbody>
         </table>
       )}
@@ -113,6 +149,7 @@ export default function CuentasBancarias() {
             <input name="banco" placeholder="Banco" value={form.banco} onChange={onChange} maxLength={80} required disabled={enviando} />
             <input name="numero" placeholder="Número" value={form.numero} onChange={e => setForm(f => ({...f, numero: e.target.value.replace(/[^0-9-]/g, "")}))} maxLength={30} required disabled={enviando} />
             <select name="moneda" value={form.moneda} onChange={onChange} disabled={enviando}><option value="BOB">Bs (BOB)</option><option value="USD">USD</option></select>
+            <input name="saldo_inicial" type="number" step="0.01" min="0" placeholder="Saldo inicial" value={form.saldo_inicial} onChange={onChange} disabled={enviando} />
             <select name="id_cuenta_contable" value={form.id_cuenta_contable} onChange={onChange} required disabled={enviando}>
               <option value="">Cuenta contable...</option>
               {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}

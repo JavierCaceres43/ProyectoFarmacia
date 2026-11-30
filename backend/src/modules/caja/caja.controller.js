@@ -9,6 +9,7 @@
   reporteCajaDiario, reporteDiferenciasCaja, reporteResumenMediosPago,
   listarMovimientosBancarios, registrarMovimientoBancario, depositarDesdeCaja,
   anularMovimientoBancario, conciliarMovimientoBancario, saldoMovimientoBancario,
+  transferirMovimientoBancario, resumenFinanciero,
 } from './caja.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
@@ -53,6 +54,11 @@ function validarTexto(valor, etiqueta, max, { obligatorio = true } = {}) {
   if (obligatorio && !limpio) throw new HttpError(422, `${etiqueta} es obligatorio.`, 'VALIDATION_ERROR');
   if (limpio.length > max) throw new HttpError(422, `${etiqueta} no debe exceder ${max} caracteres.`, 'VALIDATION_ERROR');
   return limpio || null;
+}
+
+function validarSaldoInicialOpt(valor) {
+  if (valor === undefined || valor === null || valor === '') return 0;
+  return validarMonto(valor, 'El saldo inicial', { permitirCero: true });
 }
 
 export async function getCajas(req, res, next) {
@@ -250,7 +256,9 @@ export async function postCuentaBancaria(req, res, next) {
 
     const idCuentaContable = validarId(req.body?.id_cuenta_contable, 'id de cuenta contable');
 
-    const data = await registrarCuentaBancaria({ banco, numero, moneda, idCuentaContable, user: req.user });
+    const saldoInicial = validarSaldoInicialOpt(req.body?.saldo_inicial);
+
+    const data = await registrarCuentaBancaria({ banco, numero, moneda, idCuentaContable, saldoInicial, user: req.user });
 
     res.status(201).json({ ok: true, data: data || null });
 
@@ -276,7 +284,11 @@ export async function putCuentaBancaria(req, res, next) {
 
     const idCuentaContable = validarId(req.body?.id_cuenta_contable, 'id de cuenta contable');
 
-    await modificarCuentaBancaria({ id, banco, numero, moneda, idCuentaContable, user: req.user });
+    const saldoInicial = req.body?.saldo_inicial === undefined || req.body?.saldo_inicial === null || req.body?.saldo_inicial === ''
+      ? null
+      : validarSaldoInicialOpt(req.body.saldo_inicial);
+
+    await modificarCuentaBancaria({ id, banco, numero, moneda, idCuentaContable, saldoInicial, user: req.user });
 
     res.json({ ok: true, data: null });
 
@@ -358,7 +370,11 @@ export async function putMedioPago(req, res, next) {
 
     const idCuentaContable = validarId(req.body?.id_cuenta_contable, 'id de cuenta contable');
 
-    await modificarMedioPago({ id, nombre, idCuentaContable, user: req.user });
+    const rawBanco = req.body?.id_cuenta_bancaria;
+    const idCuentaBancaria = (rawBanco === null || rawBanco === undefined || rawBanco === '')
+      ? null : validarId(rawBanco, 'id de cuenta bancaria');
+
+    await modificarMedioPago({ id, nombre, idCuentaContable, idCuentaBancaria, user: req.user });
 
     res.json({ ok: true, data: null });
 
@@ -490,6 +506,7 @@ export async function getReporteResumenMediosPago(req, res, next) {
 
 // ================= TES-02: Movimientos bancarios =================
 const TIPOS_MOV_BANCARIO = ['Depósito', 'Retiro', 'Comisión', 'Transferencia', 'Ajuste'];
+const TIPOS_MOV_BANCARIO_REGISTRABLE = TIPOS_MOV_BANCARIO.filter((t) => t !== 'Transferencia');
 function validarFechaOpt(v, etiqueta) { if (v === undefined || v === null || v === '') return null; return validarFecha(v, etiqueta); }
 
 export async function getMovimientosBancarios(req, res, next) {
@@ -516,7 +533,7 @@ export async function postMovimientoBancario(req, res, next) {
   try {
     const idCuenta = validarId(req.body?.id_cuenta, 'id de cuenta');
     const tipo = validarTexto(req.body?.tipo, 'El tipo', 15);
-    if (!TIPOS_MOV_BANCARIO.includes(tipo)) throw new HttpError(422, 'El tipo de movimiento bancario no es válido.', 'VALIDATION_ERROR');
+    if (!TIPOS_MOV_BANCARIO_REGISTRABLE.includes(tipo)) throw new HttpError(422, 'Use el endpoint de transferencias para registrar transferencias entre cuentas propias.', 'VALIDATION_ERROR');
     const monto = validarMonto(req.body?.monto, 'El monto');
     const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
     const fecha = validarFechaOpt(req.body?.fecha, 'La fecha');
@@ -560,5 +577,35 @@ export async function getSaldoMovimientoBancario(req, res, next) {
     const idCuenta = validarId(req.params.idCuenta, 'id de cuenta');
     const data = await saldoMovimientoBancario({ idCuenta, user: req.user });
     res.json({ ok: true, data: data || { saldo: 0 } });
+  } catch (err) { next(err); }
+}
+
+// ================= 023: transferencias y resumen financiero =================
+export async function postTransferenciaBancaria(req, res, next) {
+  try {
+    const idCuentaOrigen = validarId(req.body?.id_cuenta_origen, 'id de cuenta de origen');
+    const idCuentaDestino = validarId(req.body?.id_cuenta_destino, 'id de cuenta de destino');
+    if (idCuentaOrigen === idCuentaDestino) {
+      throw new HttpError(422, 'La transferencia requiere dos cuentas propias distintas.', 'VALIDATION_ERROR');
+    }
+    const monto = validarMonto(req.body?.monto, 'El monto');
+    const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
+    const fecha = validarFechaOpt(req.body?.fecha, 'La fecha');
+    const data = await transferirMovimientoBancario({
+      idCuentaOrigen,
+      idCuentaDestino,
+      monto,
+      referencia,
+      fecha: fecha ? `${fecha}T00:00:00` : null,
+      user: req.user,
+    });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) { next(err); }
+}
+
+export async function getResumenFinanciero(req, res, next) {
+  try {
+    const data = await resumenFinanciero({ user: req.user });
+    res.json({ ok: true, data });
   } catch (err) { next(err); }
 }

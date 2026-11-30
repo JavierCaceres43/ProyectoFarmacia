@@ -51,7 +51,7 @@ export default function MediosPago() {
       id_cuenta_bancaria: form.tipo === "NoEfectivo" && form.id_cuenta_bancaria ? Number(form.id_cuenta_bancaria) : null,
     };
     try {
-      if (editId) await mediosPagoApi.modificar(editId, { nombre: payload.nombre, id_cuenta_contable: payload.id_cuenta_contable });
+      if (editId) await mediosPagoApi.modificar(editId, { nombre: payload.nombre, id_cuenta_contable: payload.id_cuenta_contable, id_cuenta_bancaria: payload.id_cuenta_bancaria });
       else await mediosPagoApi.crear(payload);
       cerrar(); await cargar();
     } catch (e2) { setError(e2.message || "Error al guardar"); }
@@ -60,8 +60,6 @@ export default function MediosPago() {
 
   async function toggle(it) {
     if (enviando) return;
-    const accion = it.estado === "Habilitado" ? "deshabilitar" : "habilitar";
-    if (!false && window.confirm(`¿Desea ${accion} el medio de pago ${it.nombre}?`)) return;
     setEnviando(true); setError("");
     try {
       if (it.estado === "Habilitado") await mediosPagoApi.deshabilitar(it.id_medio);
@@ -73,11 +71,39 @@ export default function MediosPago() {
 
   async function eliminar(it) {
     if (enviando) return;
-    if (!false && window.confirm(`¿Eliminar el medio de pago ${it.nombre}? Esta acción es irreversible y solo aplica si nunca se usó.`)) return;
     setEnviando(true); setError("");
     try { await mediosPagoApi.eliminar(it.id_medio); await cargar(); }
     catch (e) { setError(e.message || "Error al eliminar"); }
     finally { setEnviando(false); }
+  }
+
+  function pedirToggle(it) {
+    if (enviando) return;
+    const habilitado = it.estado === "Habilitado";
+    setConfirm({
+      title: habilitado ? "Deshabilitar medio de pago" : "Habilitar medio de pago",
+      message: `¿Desea ${habilitado ? "deshabilitar" : "habilitar"} el medio de pago ${it.nombre}?`,
+      confirmLabel: habilitado ? "Deshabilitar" : "Habilitar",
+      confirmTone: habilitado ? "danger" : "primary",
+      action: () => toggle(it),
+    });
+  }
+
+  function pedirEliminar(it) {
+    if (enviando) return;
+    setConfirm({
+      title: "Eliminar medio de pago",
+      message: `¿Eliminar el medio de pago ${it.nombre}? Solo se permite si nunca fue usado.`,
+      confirmLabel: "Eliminar",
+      confirmTone: "danger",
+      action: () => eliminar(it),
+    });
+  }
+
+  async function ejecutarConfirmado() {
+    const accion = confirm?.action;
+    setConfirm(null);
+    if (accion) await accion();
   }
 
   const filtrados = items.filter(it => filtroEstado === "Todos" ? true : it.estado === filtroEstado);
@@ -132,11 +158,11 @@ export default function MediosPago() {
               <option value="">Cuenta contable...</option>
               {cuentas.map(c => <option key={c.id_cuenta} value={c.id_cuenta}>{c.codigo} - {c.nombre}</option>)}
             </select>
-            <select name="id_cuenta_bancaria" value={form.id_cuenta_bancaria} onChange={onChange} disabled={!!editId || enviando || form.tipo === "Efectivo"}>
-              <option value="">Cuenta bancaria (solo NoEfectivo)...</option>
+            <select name="id_cuenta_bancaria" value={form.id_cuenta_bancaria} onChange={onChange} disabled={enviando || form.tipo === "Efectivo"}>
+              <option value="">Cuenta bancaria (solo NoEfectivo; vacío conserva la actual)...</option>
               {bancos.map(b => <option key={b.id_cuenta} value={b.id_cuenta}>{b.banco} {b.numero} ({b.moneda})</option>)}
             </select>
-            {editId && <small style={{ color: "#555" }}>En edición solo se permite cambiar nombre y cuenta contable.</small>}
+            {editId && <small style={{ color: "#555" }}>En edición puede cambiar nombre, cuenta contable y cuenta bancaria activa.</small>}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button type="button" onClick={cerrar} disabled={enviando}>Cancelar</button>
               <button type="submit" disabled={enviando}>{enviando ? "Guardando..." : "Guardar"}</button>

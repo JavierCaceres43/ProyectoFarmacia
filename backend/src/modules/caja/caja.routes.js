@@ -10,6 +10,7 @@ import {
   getReporteCajaDiario, getReporteDiferenciasCaja, getReporteResumenMediosPago,
   getMovimientosBancarios, postMovimientoBancario, postDepositoDesdeCaja,
   postAnularMovimientoBancario, postConciliarMovimientoBancario, getSaldoMovimientoBancario,
+  postTransferenciaBancaria, getResumenFinanciero,
 } from './caja.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -63,8 +64,12 @@ router.get('/caja/reportes/resumen-medios', requirePermission('CAJA_CONSULTAR'),
 router.get('/caja/movimientos-bancarios', requirePermission('MEDIOS_PAGO_GESTIONAR','CAJA_CONSULTAR'), getMovimientosBancarios);
 router.post('/caja/movimientos-bancarios', requirePermission('MEDIOS_PAGO_GESTIONAR'), postMovimientoBancario);
 router.post('/caja/movimientos-bancarios/deposito-desde-caja', requirePermission('MEDIOS_PAGO_GESTIONAR'), postDepositoDesdeCaja);
+router.post('/caja/movimientos-bancarios/transferencia', requirePermission('MEDIOS_PAGO_GESTIONAR'), postTransferenciaBancaria);
 router.post('/caja/movimientos-bancarios/:id/anular', requirePermission('MEDIOS_PAGO_GESTIONAR'), postAnularMovimientoBancario);
 router.post('/caja/movimientos-bancarios/:id/conciliar', requirePermission('MEDIOS_PAGO_GESTIONAR'), postConciliarMovimientoBancario);
 router.get('/caja/movimientos-bancarios/saldo/:idCuenta', requirePermission('MEDIOS_PAGO_GESTIONAR','CAJA_CONSULTAR'), getSaldoMovimientoBancario);
+
+// 023: panel financiero consolidado
+router.get('/caja/resumen-financiero', requirePermission('MEDIOS_PAGO_GESTIONAR','CAJA_CONSULTAR'), getResumenFinanciero);
 
 export default router;

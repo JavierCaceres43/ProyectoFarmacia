@@ -54,7 +54,7 @@ export async function listarCuentasBancarias({ busqueda, user }) {
 
 
 
-export async function registrarCuentaBancaria({ banco, numero, moneda, idCuentaContable, user }) {
+export async function registrarCuentaBancaria({ banco, numero, moneda, idCuentaContable, saldoInicial = null, user }) {
 
   const recordsets = await callProc('usp_CuentaBancaria_Registrar', {
 
@@ -68,6 +68,8 @@ export async function registrarCuentaBancaria({ banco, numero, moneda, idCuentaC
 
     id_usuario: [sql.Int, user.id_usuario],
 
+    saldo_inicial: [sql.Decimal(14, 2), saldoInicial ?? 0],
+
   }, { user });
 
   return firstRecord(recordsets);
@@ -76,7 +78,7 @@ export async function registrarCuentaBancaria({ banco, numero, moneda, idCuentaC
 
 
 
-export async function modificarCuentaBancaria({ id, banco, numero, moneda, idCuentaContable, user }) {
+export async function modificarCuentaBancaria({ id, banco, numero, moneda, idCuentaContable, saldoInicial = null, user }) {
 
   await callProc('usp_CuentaBancaria_Modificar', {
 
@@ -91,6 +93,8 @@ export async function modificarCuentaBancaria({ id, banco, numero, moneda, idCue
     id_cuenta_contable: [sql.Int, idCuentaContable],
 
     id_usuario: [sql.Int, user.id_usuario],
+
+    saldo_inicial: [sql.Decimal(14, 2), saldoInicial ?? null],
 
   }, { user });
 
@@ -155,7 +159,7 @@ export async function registrarMedioPago({ nombre, tipo, exigeReferencia, idCuen
 
 
 
-export async function modificarMedioPago({ id, nombre, idCuentaContable, user }) {
+export async function modificarMedioPago({ id, nombre, idCuentaContable, idCuentaBancaria = null, user }) {
 
   await callProc('usp_MedioPago_Modificar', {
 
@@ -166,6 +170,8 @@ export async function modificarMedioPago({ id, nombre, idCuentaContable, user })
     id_cuenta_contable: [sql.Int, idCuentaContable],
 
     id_usuario: [sql.Int, user.id_usuario],
+
+    id_cuenta_bancaria: [sql.Int, idCuentaBancaria],
 
   }, { user });
 
@@ -453,4 +459,27 @@ export async function saldoMovimientoBancario({ idCuenta, user }) {
     id_usuario_consulta: [sql.Int, user.id_usuario],
   }, { user });
   return firstRecord(recordsets);
+}
+
+export async function transferirMovimientoBancario({ idCuentaOrigen, idCuentaDestino, monto, referencia, fecha, user }) {
+  const recordsets = await callProc('usp_MovimientoBancario_Transferencia', {
+    id_cuenta_origen: [sql.Int, idCuentaOrigen],
+    id_cuenta_destino: [sql.Int, idCuentaDestino],
+    monto: [sql.Decimal(14, 2), monto],
+    id_usuario: [sql.Int, user.id_usuario],
+    referencia: [sql.NVarChar(60), referencia ?? null],
+    fecha: [sql.DateTime2(0), fecha ?? null],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function resumenFinanciero({ user }) {
+  const recordsets = await callProc('usp_ResumenFinanciero', {
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  const rows = firstRecordset(recordsets);
+  return {
+    cuentas: rows.filter((r) => r.tipo_registro === 'Cuenta'),
+    cajas: rows.filter((r) => r.tipo_registro === 'Caja'),
+  };
 }
