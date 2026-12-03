@@ -97,6 +97,51 @@ export async function obtenerPorCodigo({ codigo, user }) {
   return firstRecord(recordsets);
 }
 
+export async function listarCodigos({ id, user }) {
+  const recordsets = await callProc('usp_CodigoProducto_Listar', {
+    id_producto: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
+export async function asociarCodigo({ id, tipo, codigo, presentacion, user }) {
+  const recordsets = await callProc('usp_CodigoProducto_Asociar', {
+    id_producto: [sql.Int, id],
+    tipo: [sql.NVarChar(20), tipo],
+    codigo: [sql.NVarChar(60), codigo],
+    presentacion: [sql.NVarChar(100), presentacion ?? null],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function reemplazarCodigo({ id, nuevo_codigo, user }) {
+  const recordsets = await callProc('usp_CodigoProducto_Reemplazar', {
+    id_codigo: [sql.Int, id],
+    nuevo_codigo: [sql.NVarChar(60), nuevo_codigo],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function generarQR({ id, user }) {
+  const recordsets = await callProc('usp_Producto_GenerarQRInterno', {
+    id_producto: [sql.Int, id],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function sugerirPrecios({ margen_porc, solo_problemas, user }) {
+  const recordsets = await callProc('usp_Producto_SugerirPrecios', {
+    margen_porc: [sql.Decimal(6, 2), margen_porc ?? null],
+    solo_problemas: [sql.Bit, solo_problemas ? 1 : 0],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function listarCategorias({ todas, user }) {
   const recordsets = await callProc('usp_Categoria_Listar', {
     solo_habilitadas: [sql.Bit, todas ? 0 : 1],

@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import {
+  getHistorial,
+  getPromociones,
+  getReporteDescuentos,
+  postActivarCampana,
+  postAsignarProductos,
+  postCampana,
+  postDesactivarPromocion,
+  postFinalizarCampana,
+  postPromocion,
+  putConfigurarDescuento,
+  putPromocion,
+} from './promociones.controller.js';
+import { requirePermission } from '../../middlewares/session.js';
+
+const router = Router();
+
+const gestionarPromociones = requirePermission('PROMOCIONES_GESTIONAR');
+const verReportes = requirePermission('REPORTES_VER');
+
+router.post('/promociones/campanas', gestionarPromociones, postCampana);
+router.post('/promociones/campanas/:id/activar', gestionarPromociones, postActivarCampana);
+router.post('/promociones/campanas/:id/finalizar', gestionarPromociones, postFinalizarCampana);
+
+router.post('/promociones', gestionarPromociones, postPromocion);
+router.put('/promociones/:id', gestionarPromociones, putPromocion);
+router.put('/promociones/:id/descuento', gestionarPromociones, putConfigurarDescuento);
+router.post('/promociones/:id/productos', gestionarPromociones, postAsignarProductos);
+router.post('/promociones/:id/desactivar', gestionarPromociones, postDesactivarPromocion);
+
+router.get('/promociones', gestionarPromociones, getPromociones);
+router.get('/promociones/historial', gestionarPromociones, getHistorial);
+router.get('/promociones/reporte-descuentos', verReportes, getReporteDescuentos);
+
+export default router;

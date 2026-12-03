@@ -1,4 +1,4 @@
-import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
+import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCodigos, asociarCodigo, reemplazarCodigo, generarQR, sugerirPrecios, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 const INT_MAX = 2147483647;
@@ -297,6 +297,95 @@ export async function getProductoPorCodigo(req, res, next) {
     if (!data) {
       throw new HttpError(404, 'No se encontró un producto con ese código.', 'NOT_FOUND');
     }
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// === Códigos de barras/QR ===
+
+export async function getCodigos(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const data = await listarCodigos({ id, user: req.user });
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postCodigo(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const body = req.body || {};
+    if (typeof body.tipo !== 'string' || body.tipo.trim().length === 0 || body.tipo.trim().length > 20) {
+      throw new HttpError(422, 'El tipo debe tener entre 1 y 20 caracteres.', 'VALIDATION_ERROR');
+    }
+    if (typeof body.codigo !== 'string' || body.codigo.trim().length === 0 || body.codigo.trim().length > 60) {
+      throw new HttpError(422, 'El código debe tener entre 1 y 60 caracteres.', 'VALIDATION_ERROR');
+    }
+    const presentacion = body.presentacion !== undefined ? validarTextoOpcional(body.presentacion, 'presentacion', 100) : null;
+    const data = await asociarCodigo({
+      id,
+      tipo: body.tipo.trim(),
+      codigo: body.codigo.trim(),
+      presentacion,
+      user: req.user,
+    });
+    res.status(201).json({ ok: true, data: data || null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function putCodigo(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const body = req.body || {};
+    if (typeof body.nuevo_codigo !== 'string' || body.nuevo_codigo.trim().length === 0 || body.nuevo_codigo.trim().length > 60) {
+      throw new HttpError(422, 'El nuevo código debe tener entre 1 y 60 caracteres.', 'VALIDATION_ERROR');
+    }
+    const data = await reemplazarCodigo({
+      id,
+      nuevo_codigo: body.nuevo_codigo.trim(),
+      user: req.user,
+    });
+    res.json({ ok: true, data: data || null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postQR(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const data = await generarQR({ id, user: req.user });
+    res.json({ ok: true, data: data || null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSugerenciaPrecios(req, res, next) {
+  try {
+    const { margen_porc, solo_problemas } = req.query;
+    let margen = null;
+    if (margen_porc !== undefined) {
+      const num = Number(margen_porc);
+      if (!Number.isFinite(num) || num < 0 || num > 1000) {
+        throw new HttpError(422, 'margen_porc debe ser un número entre 0 y 1000.', 'VALIDATION_ERROR');
+      }
+      margen = num;
+    }
+    if (solo_problemas !== undefined && !['true', 'false'].includes(solo_problemas)) {
+      throw new HttpError(422, 'solo_problemas debe ser true o false.', 'VALIDATION_ERROR');
+    }
+    const data = await sugerirPrecios({
+      margen_porc: margen,
+      solo_problemas: solo_problemas === 'true',
+      user: req.user,
+    });
     res.json({ ok: true, data });
   } catch (err) {
     next(err);

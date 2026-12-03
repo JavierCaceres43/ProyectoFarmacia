@@ -1,0 +1,17 @@
+import { reporteCompras, reporteInventario, reporteVentas } from './reportes.service.js';
+
+function responder(res, data) {
+  res.json({ ok: true, data });
+}
+
+export async function getReporteVentas(req, res, next) {
+  try { responder(res, await reporteVentas(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getReporteCompras(req, res, next) {
+  try { responder(res, await reporteCompras(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getReporteInventario(req, res, next) {
+  try { responder(res, await reporteInventario(req.user, req.query)); } catch (err) { next(err); }
+}

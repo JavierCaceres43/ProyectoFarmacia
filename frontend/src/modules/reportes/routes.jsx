@@ -1,13 +1,31 @@
-// Rutas del módulo "reportes".
-// Se montan automáticamente bajo /dashboard (no edites App.jsx).
-//
-// Para agregar una pantalla:
-//   import Listado from './pages/Listado.jsx'
-//
-//   export default [
-//     { path: 'reportes/listado', element: <Listado /> },
-//   ]
-//
-// Mientras el módulo esté vacío se muestra "Módulo en construcción".
+import RequireAuth from '../../components/RequireAuth.jsx'
+import ReporteVentas from './pages/ReporteVentas.jsx'
+import ReporteCompras from './pages/ReporteCompras.jsx'
+import ReporteInventario from './pages/ReporteInventario.jsx'
 
-export default []
+export default [
+  {
+    path: 'reportes/ventas',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <ReporteVentas />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/compras',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <ReporteCompras />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/inventario',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <ReporteInventario />
+      </RequireAuth>
+    ),
+  },
+]
