@@ -1,17 +1,59 @@
-import { useState } from 'react'
-import { registrarCobro } from '../services/ventasService.js'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import {
+  listarMediosPago,
+  listarVentas,
+  obtenerComprobante,
+  obtenerSesionActual,
+  registrarCobro,
+} from '../services/ventasService.js'
 
 export default function Cobros() {
+  const location = useLocation()
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
-  const [form, setForm] = useState({ id_venta: '', id_medio: '', monto: '', referencia: '' })
+  const [ventas, setVentas] = useState([])
+  const [medios, setMedios] = useState([])
+  const [sesion, setSesion] = useState(null)
+  const [idVenta, setIdVenta] = useState(location.state?.id_venta ? String(location.state.id_venta) : '')
+  const [pendiente, setPendiente] = useState(null)
+  const [idMedio, setIdMedio] = useState('')
+  const [monto, setMonto] = useState('')
+  const [referencia, setReferencia] = useState('')
 
-  const cambiarCampo = (e) => {
-    const { name, value } = e.target
-    setForm((actual) => ({ ...actual, [name]: value }))
-    setError('')
-  }
+  useEffect(() => {
+    let activo = true
+    Promise.all([
+      listarVentas({ estado: 'Pendiente' }),
+      listarMediosPago(),
+      obtenerSesionActual(),
+    ])
+      .then(([v, m, s]) => {
+        if (!activo) return
+        setVentas(Array.isArray(v) ? v : [])
+        setMedios(Array.isArray(m) ? m : [])
+        setSesion(s)
+      })
+      .catch((err) => { if (activo) setError(err.message) })
+    return () => { activo = false }
+  }, [])
+
+  useEffect(() => {
+    if (!idVenta) { setPendiente(null); return }
+    let activo = true
+    obtenerComprobante(idVenta)
+      .then((datos) => {
+        if (!activo) return
+        const total = Number(datos?.cabecera?.total || 0)
+        const cobrado = (datos?.cobros || []).reduce((suma, cobro) => suma + Number(cobro.monto || 0), 0)
+        setPendiente(Math.max(0, Math.round((total - cobrado) * 100) / 100))
+      })
+      .catch((err) => { if (activo) setError(err.message) })
+    return () => { activo = false }
+  }, [idVenta])
+
+  const medio = medios.find((m) => m.id_medio === Number(idMedio))
 
   const guardar = async (e) => {
     e.preventDefault()
@@ -20,13 +62,18 @@ export default function Cobros() {
     setExito('')
     try {
       const resultado = await registrarCobro({
-        id_venta: Number(form.id_venta),
-        id_medio: Number(form.id_medio),
-        monto: Number(form.monto),
-        referencia: form.referencia || null,
+        id_venta: Number(idVenta),
+        id_medio: Number(idMedio),
+        monto: Number(monto),
+        referencia: referencia || null,
       })
-      setExito(`Cobro registrado. ID: ${resultado?.id_cobro || '—'}`)
-      setForm({ id_venta: '', id_medio: '', monto: '', referencia: '' })
+      setExito(`Cobro #${resultado?.id_cobro ?? ''} registrado. Pendiente: Bs ${resultado?.pendiente ?? '—'}`)
+      setMonto('')
+      setReferencia('')
+      const datos = await obtenerComprobante(idVenta)
+      const total = Number(datos?.cabecera?.total || 0)
+      const cobrado = (datos?.cobros || []).reduce((suma, c) => suma + Number(c.monto || 0), 0)
+      setPendiente(Math.max(0, Math.round((total - cobrado) * 100) / 100))
     } catch (err) {
       setError(err.message || 'No se pudo registrar el cobro.')
     } finally {

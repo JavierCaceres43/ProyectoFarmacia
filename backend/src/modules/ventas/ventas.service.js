@@ -114,30 +114,57 @@ export async function registrarVenta(user, datos) {
   return firstRecord(recordsets);
 }
 
+export async function confirmarVenta(user, datos) {
+  const idVenta = entero(datos?.id_venta, 'La venta');
+  if (!idVenta) throw new HttpError(422, 'El id de venta es obligatorio.', 'VALIDATION_ERROR');
+  const aCredito = bandera(datos.a_credito, 'El crédito', false);
+  const diasCredito = entero(datos.dias_credito, 'Los días de crédito');
+  const [recordsets] = await callProc('usp_Venta_Confirmar', {
+    id_venta: [sql.Int, idVenta],
+    id_usuario: [sql.Int, user.id_usuario],
+    a_credito: [sql.Bit, aCredito ? 1 : 0],
+    dias_credito: [sql.Int, diasCredito],
+  }, { user });
+  return firstRecord(recordsets);
+}
+
+export async function cancelarVenta(user, idVentaBruto) {
+  const idVenta = entero(idVentaBruto, 'La venta');
+  if (!idVenta) throw new HttpError(422, 'El id de venta es obligatorio.', 'VALIDATION_ERROR');
+  await callProc('usp_Venta_CancelarPendiente', {
+    id_venta: [sql.Int, idVenta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return { id_venta: idVenta, estado: 'Anulada' };
+}
+
 export async function anularVenta(user, datos) {
   const idVenta = entero(datos.id_venta, 'La venta');
   if (!idVenta) throw new HttpError(422, 'El id de venta es obligatorio.', 'VALIDATION_ERROR');
   const motivo = texto(datos.motivo, 'El motivo', 200);
-  const [recordsets] = await callProc('usp_Venta_Anular', {
+  const idAutoriza = entero(datos.id_autoriza, 'El autorizador');
+  await callProc('usp_Venta_Anular', {
     id_venta: [sql.Int, idVenta],
     motivo: [sql.NVarChar(200), motivo],
-    tipo_efecto: [sql.NVarChar(15), datos.tipo_efecto || 'Anulacion'],
-    detalle: [sql.NVarChar(sql.MAX), datos.detalle ? JSON.stringify(datos.detalle) : null],
     id_usuario: [sql.Int, user.id_usuario],
-    id_sesion: [sql.Int, entero(datos.id_sesion, 'La sesión')],
-    id_autoriza: [sql.Int, entero(datos.id_autoriza, 'El autorizador')],
+    id_autoriza: [sql.Int, idAutoriza],
   }, { user });
-  return firstRecord(recordsets);
+  return { id_venta: idVenta, estado: 'Anulada' };
 }
 
 export async function obtenerComprobante(user, idVenta) {
   const id = entero(idVenta, 'La venta');
   if (!id) throw new HttpError(422, 'El id de venta es obligatorio.', 'VALIDATION_ERROR');
-  const [recordsets] = await callProc('usp_Venta_ObtenerComprobante', {
+  const recordsets = await callProc('usp_Venta_ObtenerComprobante', {
     id_venta: [sql.Int, id],
     id_usuario_consulta: [sql.Int, user.id_usuario],
   }, { user });
-  return firstRecord(recordsets);
+  const [cabeceras = [], lineas = [], cobros = []] = Array.isArray(recordsets) ? recordsets : [];
+  return {
+    cabecera: cabeceras[0] || null,
+    lineas: Array.isArray(lineas) ? lineas : [],
+    cobros: Array.isArray(cobros) ? cobros : [],
+  };
 }
 
 export async function registrarCobro(user, datos) {
