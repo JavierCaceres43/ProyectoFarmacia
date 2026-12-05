@@ -1,0 +1,76 @@
+/* Estilos propios del módulo Ventas (prefijo ventas- para no afectar a otros módulos). */
+
+.ventas-actions {
+  margin-top: 20px;
+}
+
+.ventas-actions h3 {
+  margin: 0 0 8px;
+}
+
+.ventas-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ventas-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--text-muted, #64748b);
+  font-size: 0.875rem;
+}
+
+.ventas-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ventas-modal .card {
+  width: min(1000px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 24px;
+}
+
+.ventas-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ventas-modal-header h2 {
+  margin: 0;
+}
+
+.comprobante-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.comprobante-grid section h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.comprobante-grid .data-table th,
+.comprobante-grid .data-table td {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+}
+
+.comprobante-grid .data-table th[scope='row'] {
+  text-align: left;
+  white-space: nowrap;
+}
