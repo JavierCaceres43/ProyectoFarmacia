@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../services/AuthProvider.jsx'
-import { listarClientes, consultarSaldoCliente } from '../services/proveedoresClientesService.js'
+import { listarTodosClientes, consultarSaldoCliente } from '../services/proveedoresClientesService.js'
 import '../proveedores-clientes.css'
 
 const formatoMoneda = new Intl.NumberFormat('es-BO', {
@@ -20,7 +20,7 @@ export default function SaldosClientes() {
     let activo = true
     setCargando(true)
     setError('')
-    listarClientes({ incluirDeshabilitados: 1 })
+    listarTodosClientes({ incluirDeshabilitados: true })
       .then(async (data) => {
         if (!activo) return
         const clientes = Array.isArray(data) ? data : []

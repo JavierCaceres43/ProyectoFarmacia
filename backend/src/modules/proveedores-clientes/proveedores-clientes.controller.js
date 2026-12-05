@@ -264,17 +264,43 @@ export async function postHabilitarProveedor(req, res, next) {
 
 export async function getClientes(req, res, next) {
   try {
-    const { texto, incluirDeshabilitados } = req.query;
+    const { texto, pagina, tamano, incluirDeshabilitados } = req.query;
 
-    if (texto !== undefined && (typeof texto !== 'string' || texto.length > 150)) {
-      throw new HttpError(400, 'El texto de búsqueda debe tener hasta 150 caracteres.', 'VALIDATION_ERROR');
+    if (texto !== undefined && (typeof texto !== 'string' || texto.length > 120)) {
+      throw new HttpError(400, 'El texto de búsqueda debe tener hasta 120 caracteres.', 'VALIDATION_ERROR');
     }
 
-    const solo_habilitados = incluirDeshabilitados === '1' ? 0 : 1;
+    let paginaNum = 1;
+    if (pagina !== undefined) {
+      if (!/^\d+$/.test(String(pagina))) {
+        throw new HttpError(400, 'pagina debe ser un número entero mayor o igual a 1.', 'VALIDATION_ERROR');
+      }
+      paginaNum = Number(pagina);
+      if (paginaNum < 1) {
+        throw new HttpError(400, 'pagina debe ser un número entero mayor o igual a 1.', 'VALIDATION_ERROR');
+      }
+    }
+
+    let tamanoNum = 20;
+    if (tamano !== undefined) {
+      if (!/^\d+$/.test(String(tamano))) {
+        throw new HttpError(400, 'tamano debe ser un número entero entre 1 y 100.', 'VALIDATION_ERROR');
+      }
+      tamanoNum = Number(tamano);
+      if (tamanoNum < 1 || tamanoNum > 100) {
+        throw new HttpError(400, 'tamano debe ser un número entero entre 1 y 100.', 'VALIDATION_ERROR');
+      }
+    }
+
+    if (incluirDeshabilitados !== undefined && !['0', '1'].includes(String(incluirDeshabilitados))) {
+      throw new HttpError(400, 'incluirDeshabilitados debe ser 0 o 1.', 'VALIDATION_ERROR');
+    }
 
     const data = await listarClientes({
       texto: texto || null,
-      solo_habilitados,
+      pagina: paginaNum,
+      tamano: tamanoNum,
+      incluirDeshabilitados: incluirDeshabilitados === undefined ? '0' : String(incluirDeshabilitados),
       user: req.user,
     });
     res.json({ ok: true, data });
