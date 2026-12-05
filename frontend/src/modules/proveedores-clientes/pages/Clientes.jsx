@@ -61,6 +61,7 @@ function formatearPlazo(valor) {
 export default function Clientes() {
   const { tienePermiso } = useAuth()
   const puedeGestionar = tienePermiso('CLIENTES_GESTIONAR')
+  const puedeLimite = tienePermiso('CLIENTES_LIMITE_CREDITO')
 
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
@@ -257,7 +258,7 @@ export default function Clientes() {
       nuevosErrores.correo = 'El correo electrónico no tiene un formato válido.'
 
     const limiteTexto = formulario.limite_credito.trim()
-    if (limiteTexto !== '') {
+    if (puedeLimite && limiteTexto !== '') {
       const n = Number(limiteTexto)
       if (!Number.isFinite(n) || n < 0) {
         nuevosErrores.limite_credito = 'El límite de crédito debe ser un número mayor o igual a 0.'
@@ -298,7 +299,10 @@ export default function Clientes() {
       const base = {
         nombre: formulario.nombre.trim(),
         documento: formulario.documento.trim(),
-        limite_credito: Number(formulario.limite_credito.trim() || 0),
+      }
+      // PRC-01: solo quien tiene CLIENTES_LIMITE_CREDITO envia el limite.
+      if (puedeLimite) {
+        base.limite_credito = Number(formulario.limite_credito.trim() || 0)
       }
 
       let payload
@@ -757,9 +761,13 @@ export default function Clientes() {
                       step={0.01}
                       value={formulario.limite_credito}
                       onChange={cambiarCampo}
-                      disabled={guardando}
+                      disabled={guardando || !puedeLimite}
                     />
-                    <small className="field-help">Valor en BOB. Vacío = 0.</small>
+                    <small className="field-help">
+                      {puedeLimite
+                        ? 'Valor en BOB. Vacío = 0.'
+                        : 'Solo Administradora puede cambiar el límite de crédito.'}
+                    </small>
                     {errores.limite_credito && (
                       <span className="field-help" role="alert" style={{ color: 'red' }}>
                         {errores.limite_credito}
