@@ -72,6 +72,32 @@ export const actualizarCliente = (id, datos) =>
 export const deshabilitarCliente = (id) =>
   solicitar(`/proveedores-clientes/clientes/${encodeURIComponent(id)}/deshabilitar`, { method: 'POST' })
 
+export const habilitarCliente = (id) =>
+  solicitar(`/proveedores-clientes/clientes/${encodeURIComponent(id)}/habilitar`, { method: 'POST' })
+
+export const listarPreciosProveedor = ({ texto, idProducto, pagina, tamano, incluirDeshabilitados } = {}) => {
+  const query = new URLSearchParams()
+  if (texto) query.set('texto', texto)
+  if (idProducto != null) query.set('id_producto', idProducto)
+  if (pagina != null) query.set('pagina', pagina)
+  if (tamano != null) query.set('tamano', tamano)
+  query.set('incluirDeshabilitados', incluirDeshabilitados ? '1' : '0')
+  const sufijo = query.toString()
+  return solicitar(`/proveedores-clientes/precios-proveedor${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const registrarPrecioProveedor = (datos) =>
+  solicitar('/proveedores-clientes/precios-proveedor', cuerpo('POST', datos))
+
+export const buscarProductosPrecio = ({ texto, pagina, tamano } = {}) => {
+  const query = new URLSearchParams()
+  if (texto) query.set('texto', texto)
+  if (pagina != null) query.set('pagina', pagina)
+  if (tamano != null) query.set('tamano', tamano)
+  const sufijo = query.toString()
+  return solicitar(`/proveedores-clientes/productos${sufijo ? `?${sufijo}` : ''}`)
+}
+
 export const consultarSaldoProveedor = (id) =>
   solicitar(`/proveedores-clientes/proveedores/${encodeURIComponent(id)}/saldo`)
 
