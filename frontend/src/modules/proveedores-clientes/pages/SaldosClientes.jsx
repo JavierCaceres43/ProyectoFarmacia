@@ -108,7 +108,7 @@ export default function SaldosClientes() {
                   return (
                     <tr key={c.id_cliente}>
                       <td>{c.nombre}</td>
-                      <td>{c.documento}</td>
+                      <td>{c.documento || '—'}</td>
                       <td className="pc-num">{formatoMoneda.format(limite)}</td>
                       <td className={`pc-num ${adeudado > 0 ? 'pc-saldo-alto' : ''}`}>
                         {formatoMoneda.format(adeudado)}

@@ -8,8 +8,8 @@
         de documento se normaliza a mayusculas.
      b) Registrar con la firma antigua (nombre, documento, id_usuario)
         sigue funcionando y deja el plazo en NULL.
-     c) nombre vacio, documento vacio, tipo de documento invalido,
-        dias_credito -1 y correo invalido: 50001 con el mensaje esperado.
+     c) nombre vacio, tipo de documento invalido, dias_credito -1 y
+        correo invalido: 50001 con el mensaje esperado.
      d) documento repetido: 50001.
      e) Modificar con NULL conserva contacto, tipo y plazo; con '' borra;
         con dias_credito 0 lo asigna.
@@ -89,17 +89,6 @@ BEGIN TRY
             THROW 51000, N'FALLÓ PRC-09 c2: mensaje de nombre vacío no es el esperado.', 1;
     IF XACT_STATE() <> 0 ROLLBACK TRAN;
 
-    /* documento vacio */
-    BEGIN TRAN;
-        SET @n = 0; SET @msg = NULL;
-        BEGIN TRY EXEC dbo.usp_Cliente_Registrar @nombre = N'Cliente C2', @documento = N'   ', @id_usuario = @admin; END TRY
-        BEGIN CATCH SET @n = ERROR_NUMBER(); SET @msg = ERROR_MESSAGE(); END CATCH
-        IF XACT_STATE() <> 0 ROLLBACK TRAN;
-        IF @n <> 50001 THROW 51000, N'FALLÓ PRC-09 c3: documento vacío debía fallar con 50001.', 1;
-        IF CHARINDEX(N'El documento del cliente no puede estar vacío.', ISNULL(@msg,N'')) = 0
-            THROW 51000, N'FALLÓ PRC-09 c4: mensaje de documento vacío no es el esperado.', 1;
-    IF XACT_STATE() <> 0 ROLLBACK TRAN;
-
     /* tipo de documento invalido */
     BEGIN TRAN;
         SET @n = 0; SET @msg = NULL;
@@ -141,7 +130,7 @@ BEGIN TRY
         BEGIN CATCH SET @n = ERROR_NUMBER(); SET @msg = ERROR_MESSAGE(); END CATCH
         IF XACT_STATE() <> 0 ROLLBACK TRAN;
         IF @n <> 50001 THROW 51000, N'FALLÓ PRC-09 d1: documento repetido debía fallar con 50001.', 1;
-        IF CHARINDEX(N'Ya existe un cliente con ese documento.', ISNULL(@msg,N'')) = 0
+        IF CHARINDEX(N'Ya existe un cliente con ese documento, tipo y complemento.', ISNULL(@msg,N'')) = 0
             THROW 51000, N'FALLÓ PRC-09 d2: mensaje de documento duplicado no es el esperado.', 1;
     IF XACT_STATE() <> 0 ROLLBACK TRAN;
 
