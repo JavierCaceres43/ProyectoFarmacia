@@ -90,6 +90,25 @@ function validarLimiteCredito(valor) {
   return numero;
 }
 
+const TIPOS_DOCUMENTO = ['CI', 'NIT', 'CEX', 'PAS', 'OTRO'];
+
+function validarTipoDocumento(valor) {
+  if (valor === undefined || valor === null) return null;
+  if (typeof valor !== 'string') {
+    throw new HttpError(400, 'tipo_documento debe ser texto.', 'VALIDATION_ERROR');
+  }
+  const limpio = valor.trim().toUpperCase();
+  if (limpio === '') return '';
+  if (!TIPOS_DOCUMENTO.includes(limpio)) {
+    throw new HttpError(
+      400,
+      'tipo_documento debe ser CI, NIT, CEX, PAS u OTRO.',
+      'VALIDATION_ERROR',
+    );
+  }
+  return limpio;
+}
+
 // ============ Proveedores ============
 
 export async function getProveedores(req, res, next) {
@@ -270,11 +289,29 @@ export async function postCliente(req, res, next) {
     const nombre = textoObligatorio(body.nombre, 120, 'nombre');
     const documento = textoObligatorio(body.documento, 20, 'documento');
     const limite_credito = validarLimiteCredito(body.limite_credito);
+    const tipo_documento = validarTipoDocumento(body.tipo_documento);
+    const complemento = body.complemento === undefined ? null : textoOpcional(body.complemento, 5, 'complemento');
+    const razon_social =
+      body.razon_social === undefined ? null : textoOpcional(body.razon_social, 150, 'razon_social');
+    const telefono = body.telefono === undefined ? null : textoOpcional(body.telefono, 30, 'telefono');
+    const direccion = body.direccion === undefined ? null : textoOpcional(body.direccion, 200, 'direccion');
+    const correo = body.correo === undefined ? null : textoOpcional(body.correo, 100, 'correo');
+    if (!correoValido(correo)) {
+      throw new HttpError(400, 'El correo electrónico no tiene un formato válido.', 'VALIDATION_ERROR');
+    }
+    const dias_credito = validarDiasCredito(body.dias_credito);
 
     const data = await registrarCliente({
       nombre: nombre.trim(),
       documento: documento.trim(),
       limite_credito,
+      tipo_documento,
+      complemento,
+      razon_social,
+      telefono,
+      direccion,
+      correo,
+      dias_credito,
       user: req.user,
     });
     res.status(201).json({ ok: true, data: data || null });
@@ -287,22 +324,42 @@ export async function putCliente(req, res, next) {
   try {
     const id = validarId(req.params.id);
     const body = req.body || {};
+    const tiene = (campo) => Object.prototype.hasOwnProperty.call(body, campo);
 
-    if (!Object.prototype.hasOwnProperty.call(body, 'nombre')) {
+    if (!tiene('nombre')) {
       throw new HttpError(400, 'nombre es obligatorio.', 'VALIDATION_ERROR');
     }
-    if (!Object.prototype.hasOwnProperty.call(body, 'documento')) {
+    if (!tiene('documento')) {
       throw new HttpError(400, 'documento es obligatorio.', 'VALIDATION_ERROR');
     }
     const nombre = textoObligatorio(body.nombre, 120, 'nombre');
     const documento = textoObligatorio(body.documento, 20, 'documento');
     const limite_credito = validarLimiteCredito(body.limite_credito);
 
+    // Campo ausente = null (el SP conserva); '' = borrar.
+    const tipo_documento = tiene('tipo_documento') ? validarTipoDocumento(body.tipo_documento) : null;
+    const complemento = tiene('complemento') ? textoOpcional(body.complemento, 5, 'complemento') : null;
+    const razon_social = tiene('razon_social') ? textoOpcional(body.razon_social, 150, 'razon_social') : null;
+    const telefono = tiene('telefono') ? textoOpcional(body.telefono, 30, 'telefono') : null;
+    const direccion = tiene('direccion') ? textoOpcional(body.direccion, 200, 'direccion') : null;
+    const correo = tiene('correo') ? textoOpcional(body.correo, 100, 'correo') : null;
+    if (!correoValido(correo)) {
+      throw new HttpError(400, 'El correo electrónico no tiene un formato válido.', 'VALIDATION_ERROR');
+    }
+    const dias_credito = tiene('dias_credito') ? validarDiasCredito(body.dias_credito) : null;
+
     await modificarCliente({
       id,
       nombre: nombre.trim(),
       documento: documento.trim(),
       limite_credito,
+      tipo_documento,
+      complemento,
+      razon_social,
+      telefono,
+      direccion,
+      correo,
+      dias_credito,
       user: req.user,
     });
     res.json({ ok: true, data: null });
