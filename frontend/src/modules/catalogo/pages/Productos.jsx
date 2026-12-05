@@ -208,16 +208,24 @@ export default function Productos() {
   }
 
   async function deshabilitar(producto) {
-    const mensaje = producto.stock_disponible > 0
-      ? `Este producto tiene ${producto.stock_disponible} unidades en stock. ¿Deseas deshabilitarlo de todas formas?`
-      : '¿Deseas deshabilitar este producto?';
-    if (!window.confirm(mensaje)) return;
+    if (!window.confirm('¿Deseas deshabilitar este producto?')) return;
     setAccionId(producto.id_producto);
     try {
-      await productosApi.deshabilitar(producto.id_producto, producto.stock_disponible > 0);
+      await productosApi.deshabilitar(producto.id_producto, false);
       await cargar();
     } catch (err) {
-      setError(err.message || 'Error al deshabilitar el producto');
+      if (err.status === 409 && err.codigo === 50002) {
+        if (window.confirm(err.message)) {
+          try {
+            await productosApi.deshabilitar(producto.id_producto, true);
+            await cargar();
+          } catch (err2) {
+            setError(err2.message || 'Error al deshabilitar el producto');
+          }
+        }
+      } else {
+        setError(err.message || 'Error al deshabilitar el producto');
+      }
     } finally {
       setAccionId(null);
     }
