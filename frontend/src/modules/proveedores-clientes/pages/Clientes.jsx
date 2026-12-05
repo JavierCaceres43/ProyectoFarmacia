@@ -238,8 +238,7 @@ export default function Clientes() {
     else if (nombreLimpio.length > NOMBRE_MAX) nuevosErrores.nombre = `El nombre no puede superar ${NOMBRE_MAX} caracteres.`
 
     const documentoLimpio = formulario.documento.trim()
-    if (!documentoLimpio) nuevosErrores.documento = 'El documento es obligatorio.'
-    else if (documentoLimpio.length > DOCUMENTO_MAX)
+    if (documentoLimpio.length > DOCUMENTO_MAX)
       nuevosErrores.documento = `El documento no puede superar ${DOCUMENTO_MAX} caracteres.`
 
     if (formulario.tipo_documento.length > TIPO_DOCUMENTO_MAX)
@@ -298,7 +297,7 @@ export default function Clientes() {
       const plazoTexto = formulario.dias_credito.trim()
       const base = {
         nombre: formulario.nombre.trim(),
-        documento: formulario.documento.trim(),
+        documento: formulario.documento.trim() || null,
       }
       // PRC-01: solo quien tiene CLIENTES_LIMITE_CREDITO envia el limite.
       if (puedeLimite) {
@@ -472,8 +471,9 @@ export default function Clientes() {
                     <tr key={c.id_cliente}>
                       <td>{c.nombre}</td>
                       <td>
-                        {c.documento}
-                        {c.complemento ? ` - ${c.complemento}` : ''}
+                        {c.documento
+                          ? `${c.documento}${c.complemento ? ` - ${c.complemento}` : ''}`
+                          : '—'}
                       </td>
                       <td>{c.tipo_documento || '—'}</td>
                       <td className="pc-num">{formatoMoneda.format(limite)}</td>
@@ -620,7 +620,7 @@ export default function Clientes() {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="cli-documento">Documento *</label>
+                    <label htmlFor="cli-documento">Documento (opcional)</label>
                     <input
                       id="cli-documento"
                       name="documento"
@@ -629,7 +629,6 @@ export default function Clientes() {
                       value={formulario.documento}
                       onChange={cambiarCampo}
                       disabled={guardando}
-                      required
                     />
                     {errores.documento && (
                       <span className="field-help" role="alert" style={{ color: 'red' }}>
@@ -815,9 +814,15 @@ export default function Clientes() {
                   <dd>{seleccionado.nombre}</dd>
                   <dt>Documento</dt>
                   <dd>
-                    {seleccionado.tipo_documento ? `${seleccionado.tipo_documento} ` : ''}
-                    {seleccionado.documento}
-                    {seleccionado.complemento ? ` - ${seleccionado.complemento}` : ''}
+                    {seleccionado.documento ? (
+                      <>
+                        {seleccionado.tipo_documento ? `${seleccionado.tipo_documento} ` : ''}
+                        {seleccionado.documento}
+                        {seleccionado.complemento ? ` - ${seleccionado.complemento}` : ''}
+                      </>
+                    ) : (
+                      'Sin documento'
+                    )}
                   </dd>
                   <dt>Razón social</dt>
                   <dd>{seleccionado.razon_social || '—'}</dd>

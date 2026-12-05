@@ -313,7 +313,9 @@ export async function postCliente(req, res, next) {
   try {
     const body = req.body || {};
     const nombre = textoObligatorio(body.nombre, 120, 'nombre');
-    const documento = textoObligatorio(body.documento, 20, 'documento');
+    // PRC-04: el documento es opcional; NULL, '' o solo espacios quedan como NULL.
+    const documentoTexto = textoOpcional(body.documento, 20, 'documento');
+    const documento = documentoTexto === null ? null : documentoTexto.trim() || null;
     const limite_credito = validarLimiteCredito(body.limite_credito);
     const tipo_documento = validarTipoDocumento(body.tipo_documento);
     const complemento = body.complemento === undefined ? null : textoOpcional(body.complemento, 5, 'complemento');
@@ -329,7 +331,7 @@ export async function postCliente(req, res, next) {
 
     const data = await registrarCliente({
       nombre: nombre.trim(),
-      documento: documento.trim(),
+      documento,
       limite_credito,
       tipo_documento,
       complemento,
@@ -355,11 +357,10 @@ export async function putCliente(req, res, next) {
     if (!tiene('nombre')) {
       throw new HttpError(400, 'nombre es obligatorio.', 'VALIDATION_ERROR');
     }
-    if (!tiene('documento')) {
-      throw new HttpError(400, 'documento es obligatorio.', 'VALIDATION_ERROR');
-    }
     const nombre = textoObligatorio(body.nombre, 120, 'nombre');
-    const documento = textoObligatorio(body.documento, 20, 'documento');
+    // PRC-04: el documento es opcional; ausente o '' lo borra (NULL).
+    const documentoTexto = tiene('documento') ? textoOpcional(body.documento, 20, 'documento') : null;
+    const documento = documentoTexto === null ? null : documentoTexto.trim() || null;
     const limite_credito = validarLimiteCredito(body.limite_credito);
 
     // Campo ausente = null (el SP conserva); '' = borrar.
@@ -377,7 +378,7 @@ export async function putCliente(req, res, next) {
     await modificarCliente({
       id,
       nombre: nombre.trim(),
-      documento: documento.trim(),
+      documento,
       limite_credito,
       tipo_documento,
       complemento,
