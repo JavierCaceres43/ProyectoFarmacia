@@ -98,24 +98,62 @@ export default function Cobros() {
         <form onSubmit={guardar}>
           <div className="form-grid">
             <div className="form-group">
-              <label htmlFor="id_venta">ID Venta</label>
-              <input id="id_venta" name="id_venta" type="number" value={form.id_venta} onChange={cambiarCampo} required />
+              <label htmlFor="id_venta">Venta pendiente</label>
+              <select id="id_venta" value={idVenta} onChange={(e) => setIdVenta(e.target.value)} required>
+                <option value="">Seleccione...</option>
+                {ventas.map((venta) => (
+                  <option key={venta.id_venta} value={venta.id_venta}>
+                    #{venta.id_venta} · {venta.cliente || 'Sin cliente'} · Bs {venta.total}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-group">
-              <label htmlFor="id_medio">ID Medio de pago</label>
-              <input id="id_medio" name="id_medio" type="number" value={form.id_medio} onChange={cambiarCampo} required />
+              <label>Caja activa</label>
+              <input value={sesion ? `${sesion.caja || 'Caja'} #${sesion.id_sesion}` : 'Sin sesión abierta'} disabled readOnly />
             </div>
             <div className="form-group">
-              <label htmlFor="monto">Monto</label>
-              <input id="monto" name="monto" type="number" step="0.01" value={form.monto} onChange={cambiarCampo} required />
+              <label htmlFor="id_medio">Medio de pago</label>
+              <select id="id_medio" value={idMedio} onChange={(e) => setIdMedio(e.target.value)} required>
+                <option value="">Seleccione...</option>
+                {medios.map((m) => (
+                  <option key={m.id_medio} value={m.id_medio}>
+                    {m.nombre} ({m.tipo}){m.exige_referencia ? ' · requiere referencia' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="monto">Monto (Bs)</label>
+              <input
+                id="monto"
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={monto}
+                onChange={(e) => setMonto(e.target.value)}
+                required
+              />
             </div>
             <div className="form-group">
               <label htmlFor="referencia">Referencia</label>
-              <input id="referencia" name="referencia" type="text" value={form.referencia} onChange={cambiarCampo} />
+              <input
+                id="referencia"
+                type="text"
+                value={referencia}
+                onChange={(e) => setReferencia(e.target.value)}
+                required={Boolean(medio?.exige_referencia)}
+                maxLength={60}
+              />
             </div>
+            {pendiente !== null && (
+              <div className="form-group form-group-full">
+                <span className="module-subtitle">Saldo pendiente de la venta: Bs {pendiente}</span>
+              </div>
+            )}
           </div>
           <div className="modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <button type="submit" className="btn btn-primary" disabled={guardando || !idVenta || !idMedio}>
               {guardando ? 'Registrando...' : 'Registrar cobro'}
             </button>
           </div>

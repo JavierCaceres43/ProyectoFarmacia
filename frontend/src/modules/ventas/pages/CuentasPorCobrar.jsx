@@ -97,6 +97,59 @@ export default function CuentasPorCobrar() {
           </div>
         </div>
       )}
+
+      {cuenta && (
+        <div className="card form-card ventas-actions">
+          <h3>Cobrar cuenta #{cuenta.id_cuenta} · {cuenta.cliente}</h3>
+          <form onSubmit={cobrar}>
+            <div className="form-grid">
+              <div className="form-group">
+                <label htmlFor="monto">Monto (Bs)</label>
+                <input
+                  id="monto"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max={cuenta.saldo}
+                  value={monto}
+                  onChange={(e) => setMonto(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="id_medio">Medio de pago</label>
+                <select id="id_medio" value={idMedio} onChange={(e) => setIdMedio(e.target.value)} required>
+                  <option value="">Seleccione...</option>
+                  {medios.map((m) => (
+                    <option key={m.id_medio} value={m.id_medio}>
+                      {m.nombre} ({m.tipo})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Caja activa</label>
+                <input value={sesion ? `${sesion.caja || 'Caja'} #${sesion.id_sesion}` : 'Sin sesión abierta'} disabled readOnly />
+              </div>
+              <div className="form-group">
+                <label htmlFor="referencia">Referencia</label>
+                <input
+                  id="referencia"
+                  type="text"
+                  value={referencia}
+                  onChange={(e) => setReferencia(e.target.value)}
+                  required={Boolean(medio?.exige_referencia)}
+                  maxLength={60}
+                />
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="btn btn-outline" onClick={() => setCuenta(null)}>Cancelar</button>
+              <button type="submit" className="btn btn-primary">Registrar cobro</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }
