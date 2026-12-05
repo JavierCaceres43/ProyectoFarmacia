@@ -1,15 +1,19 @@
 import {
   deshabilitarCliente,
   deshabilitarProveedor,
+  habilitarCliente,
   habilitarProveedor,
   consultarSaldoCliente,
   consultarSaldoProveedor,
   listarClientes,
+  listarPreciosProveedor,
   listarProveedores,
   modificarCliente,
   modificarProveedor,
   registrarCliente,
+  registrarPrecioProveedor,
   registrarProveedor,
+  buscarProductosPrecio,
 } from './proveedores-clientes.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
@@ -107,6 +111,60 @@ function validarTipoDocumento(valor) {
     );
   }
   return limpio;
+}
+
+function validarEnteroPositivo(valor, nombre) {
+  if (!/^\d+$/.test(String(valor))) {
+    throw new HttpError(400, `${nombre} debe ser un número entero positivo.`, 'VALIDATION_ERROR');
+  }
+  const numero = Number(valor);
+  if (!Number.isSafeInteger(numero) || numero < 1 || numero > INT_MAX) {
+    throw new HttpError(400, `${nombre} está fuera del rango permitido.`, 'VALIDATION_ERROR');
+  }
+  return numero;
+}
+
+function validarCosto(valor) {
+  if (valor === undefined || valor === null || valor === '') {
+    throw new HttpError(400, 'El costo es obligatorio.', 'VALIDATION_ERROR');
+  }
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) {
+    throw new HttpError(400, 'El costo debe ser un número.', 'VALIDATION_ERROR');
+  }
+  if (numero < 0) {
+    throw new HttpError(400, 'El costo no puede ser negativo.', 'VALIDATION_ERROR');
+  }
+  if (numero > 99999999.9999) {
+    throw new HttpError(400, 'El costo está fuera del rango permitido.', 'VALIDATION_ERROR');
+  }
+  return numero;
+}
+
+function leerPaginacion(pagina, tamano, tamanoDefecto) {
+  let paginaNum = 1;
+  if (pagina !== undefined) {
+    if (!/^\d+$/.test(String(pagina))) {
+      throw new HttpError(400, 'pagina debe ser un número entero mayor o igual a 1.', 'VALIDATION_ERROR');
+    }
+    paginaNum = Number(pagina);
+    if (paginaNum < 1) {
+      throw new HttpError(400, 'pagina debe ser un número entero mayor o igual a 1.', 'VALIDATION_ERROR');
+    }
+  }
+
+  let tamanoNum = tamanoDefecto;
+  if (tamano !== undefined) {
+    if (!/^\d+$/.test(String(tamano))) {
+      throw new HttpError(400, 'tamano debe ser un número entero entre 1 y 100.', 'VALIDATION_ERROR');
+    }
+    tamanoNum = Number(tamano);
+    if (tamanoNum < 1 || tamanoNum > 100) {
+      throw new HttpError(400, 'tamano debe ser un número entero entre 1 y 100.', 'VALIDATION_ERROR');
+    }
+  }
+
+  return { pagina: paginaNum, tamano: tamanoNum };
 }
 
 // ============ Proveedores ============
@@ -400,6 +458,86 @@ export async function postDeshabilitarCliente(req, res, next) {
     const id = validarId(req.params.id);
     await deshabilitarCliente({ id, user: req.user });
     res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postHabilitarCliente(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    await habilitarCliente({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ============ Precios por proveedor ============
+
+export async function getPreciosProveedor(req, res, next) {
+  try {
+    const { texto, id_producto, incluirDeshabilitados, pagina, tamano } = req.query;
+
+    if (texto !== undefined && (typeof texto !== 'string' || texto.length > 150)) {
+      throw new HttpError(400, 'El texto de búsqueda debe tener hasta 150 caracteres.', 'VALIDATION_ERROR');
+    }
+
+    let idProductoNum = null;
+    if (id_producto !== undefined && id_producto !== '') {
+      idProductoNum = validarEnteroPositivo(id_producto, 'id_producto');
+    }
+
+    const paginacion = leerPaginacion(pagina, tamano, 20);
+
+    if (incluirDeshabilitados !== undefined && !['0', '1'].includes(String(incluirDeshabilitados))) {
+      throw new HttpError(400, 'incluirDeshabilitados debe ser 0 o 1.', 'VALIDATION_ERROR');
+    }
+
+    const data = await listarPreciosProveedor({
+      texto: texto || null,
+      id_producto: idProductoNum,
+      incluirDeshabilitados: incluirDeshabilitados === undefined ? '0' : String(incluirDeshabilitados),
+      pagina: paginacion.pagina,
+      tamano: paginacion.tamano,
+      user: req.user,
+    });
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postPrecioProveedor(req, res, next) {
+  try {
+    const body = req.body || {};
+    const id_producto = validarEnteroPositivo(body.id_producto, 'id_producto');
+    const id_proveedor = validarEnteroPositivo(body.id_proveedor, 'id_proveedor');
+    const ultimo_costo = validarCosto(body.ultimo_costo);
+
+    await registrarPrecioProveedor({ id_producto, id_proveedor, ultimo_costo, user: req.user });
+    res.status(201).json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getProductosPrecio(req, res, next) {
+  try {
+    const { texto, pagina, tamano } = req.query;
+
+    if (texto !== undefined && (typeof texto !== 'string' || texto.length > 150)) {
+      throw new HttpError(400, 'El texto de búsqueda debe tener hasta 150 caracteres.', 'VALIDATION_ERROR');
+    }
+
+    const paginacion = leerPaginacion(pagina, tamano, 50);
+    const items = await buscarProductosPrecio({
+      texto: texto || null,
+      pagina: paginacion.pagina,
+      tamano: paginacion.tamano,
+      user: req.user,
+    });
+    res.json({ ok: true, data: { items } });
   } catch (err) {
     next(err);
   }

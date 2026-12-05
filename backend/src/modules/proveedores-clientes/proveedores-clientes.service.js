@@ -142,6 +142,14 @@ export async function deshabilitarCliente({ id, user }) {
   return null;
 }
 
+export async function habilitarCliente({ id, user }) {
+  await callProc('usp_Cliente_Habilitar', {
+    id_cliente: [sql.Int, id],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
 // ---------- Saldos ----------
 
 export async function consultarSaldoProveedor({ id, user }) {
@@ -158,4 +166,49 @@ export async function consultarSaldoCliente({ id, user }) {
     id_usuario_consulta: [sql.Int, user.id_usuario],
   }, { user });
   return firstRecord(recordsets);
+}
+
+// ---------- Precios por proveedor ----------
+
+export async function listarPreciosProveedor({
+  texto,
+  id_producto,
+  incluirDeshabilitados,
+  pagina,
+  tamano,
+  user,
+}) {
+  const recordsets = await callProc('usp_ProductoProveedor_Listar', {
+    texto: [sql.NVarChar(150), texto || null],
+    id_producto: [sql.Int, id_producto ?? null],
+    solo_habilitados: [sql.Bit, incluirDeshabilitados === '1' ? 0 : 1],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+    pagina: [sql.Int, pagina],
+    tamano: [sql.Int, tamano],
+  }, { user });
+  const filas = firstRecordset(recordsets);
+  const total = filas.length > 0 ? Number(filas[0].total_filas) || 0 : 0;
+  return { items: filas, total, pagina, tamano };
+}
+
+export async function registrarPrecioProveedor({ id_producto, id_proveedor, ultimo_costo, user }) {
+  await callProc('usp_ProductoProveedor_Registrar', {
+    id_producto: [sql.Int, id_producto],
+    id_proveedor: [sql.Int, id_proveedor],
+    ultimo_costo: [sql.Decimal(12, 4), ultimo_costo],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return null;
+}
+
+export async function buscarProductosPrecio({ texto, pagina, tamano, user }) {
+  const recordsets = await callProc('usp_Producto_Buscar', {
+    texto: [sql.NVarChar(150), texto || null],
+    id_categoria: [sql.Int, null],
+    solo_habilitados: [sql.Bit, 1],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+    pagina: [sql.Int, pagina],
+    tamanio: [sql.Int, tamano],
+  }, { user });
+  return firstRecordset(recordsets);
 }

@@ -4,6 +4,7 @@ import {
   actualizarCliente,
   crearCliente,
   deshabilitarCliente,
+  habilitarCliente,
   listarClientes,
 } from '../services/proveedoresClientesService.js'
 import '../proveedores-clientes.css'
@@ -364,6 +365,25 @@ export default function Clientes() {
     }
   }
 
+  async function habilitar(cliente) {
+    const ok = window.confirm(
+      `¿Habilitar a «${cliente.nombre}»? Podrá volver a usarse en ventas nuevas.`,
+    )
+    if (!ok) return
+    setAccionId(cliente.id_cliente)
+    setErrorAccion('')
+    setMensaje('')
+    try {
+      await habilitarCliente(cliente.id_cliente)
+      setMensaje(`El cliente ${cliente.nombre} se habilitó correctamente.`)
+      recargar()
+    } catch (err) {
+      setErrorAccion(err?.message || 'No se pudo habilitar el cliente.')
+    } finally {
+      setAccionId(null)
+    }
+  }
+
   function recargar() {
     setPrimeraCarga(false)
     setRecargaToken((t) => t + 1)
@@ -510,7 +530,16 @@ export default function Clientes() {
                               >
                                 {accionId === c.id_cliente ? 'Procesando...' : 'Deshabilitar'}
                               </button>
-                            ) : null}
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-small"
+                                onClick={() => habilitar(c)}
+                                disabled={ocupado}
+                              >
+                                {accionId === c.id_cliente ? 'Procesando...' : 'Habilitar'}
+                              </button>
+                            )}
                           </>
                         )}
                       </td>
