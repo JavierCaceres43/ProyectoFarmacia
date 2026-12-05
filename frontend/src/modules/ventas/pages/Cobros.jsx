@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   listarMediosPago,
@@ -7,6 +7,7 @@ import {
   obtenerSesionActual,
   registrarCobro,
 } from '../services/ventasService.js'
+import { BarraProgreso, Money, ResumenCard, SeccionVacia } from '../components/VentasUI.jsx'
 
 export default function Cobros() {
   const location = useLocation()
@@ -17,18 +18,14 @@ export default function Cobros() {
   const [medios, setMedios] = useState([])
   const [sesion, setSesion] = useState(null)
   const [idVenta, setIdVenta] = useState(location.state?.id_venta ? String(location.state.id_venta) : '')
-  const [pendiente, setPendiente] = useState(null)
+  const [comprobante, setComprobante] = useState(null)
   const [idMedio, setIdMedio] = useState('')
   const [monto, setMonto] = useState('')
   const [referencia, setReferencia] = useState('')
 
   useEffect(() => {
     let activo = true
-    Promise.all([
-      listarVentas({ estado: 'Pendiente' }),
-      listarMediosPago(),
-      obtenerSesionActual(),
-    ])
+    Promise.all([listarVentas({ estado: 'Pendiente' }), listarMediosPago(), obtenerSesionActual()])
       .then(([v, m, s]) => {
         if (!activo) return
         setVentas(Array.isArray(v) ? v : [])
@@ -40,20 +37,25 @@ export default function Cobros() {
   }, [])
 
   useEffect(() => {
-    if (!idVenta) { setPendiente(null); return }
+    if (!idVenta) { setComprobante(null); return }
     let activo = true
     obtenerComprobante(idVenta)
-      .then((datos) => {
-        if (!activo) return
-        const total = Number(datos?.cabecera?.total || 0)
-        const cobrado = (datos?.cobros || []).reduce((suma, cobro) => suma + Number(cobro.monto || 0), 0)
-        setPendiente(Math.max(0, Math.round((total - cobrado) * 100) / 100))
-      })
+      .then((datos) => { if (activo) setComprobante(datos) })
       .catch((err) => { if (activo) setError(err.message) })
     return () => { activo = false }
   }, [idVenta])
 
+  const total = Number(comprobante?.cabecera?.total || 0)
+  const cobros = comprobante?.cobros || []
+  const cobrado = useMemo(() => cobros.reduce((suma, c) => suma + Number(c.monto || 0), 0), [cobros])
+  const pendiente = Math.max(0, Math.round((total - cobrado) * 100) / 100)
   const medio = medios.find((m) => m.id_medio === Number(idMedio))
+  const venta = ventas.find((v) => String(v.id_venta) === idVenta)
+
+  const recargar = async () => {
+    const datos = await obtenerComprobante(idVenta)
+    setComprobante(datos)
+  }
 
   const guardar = async (e) => {
     e.preventDefault()
@@ -67,13 +69,10 @@ export default function Cobros() {
         monto: Number(monto),
         referencia: referencia || null,
       })
-      setExito(`Cobro #${resultado?.id_cobro ?? ''} registrado. Pendiente: Bs ${resultado?.pendiente ?? '—'}`)
+      setExito(`Cobro #${resultado?.id_cobro ?? ''} registrado. Pendiente: ${resultado?.pendiente ?? '—'}`)
       setMonto('')
       setReferencia('')
-      const datos = await obtenerComprobante(idVenta)
-      const total = Number(datos?.cabecera?.total || 0)
-      const cobrado = (datos?.cobros || []).reduce((suma, c) => suma + Number(c.monto || 0), 0)
-      setPendiente(Math.max(0, Math.round((total - cobrado) * 100) / 100))
+      await recargar()
     } catch (err) {
       setError(err.message || 'No se pudo registrar el cobro.')
     } finally {
@@ -87,23 +86,29 @@ export default function Cobros() {
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Cobros</h1>
-          <p className="module-subtitle">Registre cobros de una venta pendiente.</p>
+          <p className="module-subtitle">Registre cobros parciales o totales de ventas pendientes.</p>
         </div>
       </div>
 
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {exito && <div className="alert alert-success" role="alert">{exito}</div>}
 
+      <div className="ventas-resumen">
+        <ResumenCard titulo="Total de la venta" valor={<Money valor={total} />} detalle={venta ? `Venta #${venta.id_venta}` : 'Seleccione una venta'} tono="neutro" />
+        <ResumenCard titulo="Cobrado" valor={<Money valor={cobrado} />} detalle={`${cobros.length} cobro(s)`} tono="ok" />
+        <ResumenCard titulo="Pendiente" valor={<Money valor={pendiente} />} detalle="Saldo por cobrar" tono="aviso" />
+      </div>
+
       <div className="card form-card">
         <form onSubmit={guardar}>
           <div className="form-grid">
             <div className="form-group">
               <label htmlFor="id_venta">Venta pendiente</label>
-              <select id="id_venta" value={idVenta} onChange={(e) => setIdVenta(e.target.value)} required>
+              <select id="id_venta" value={idVenta} onChange={(e) => { setIdVenta(e.target.value); setExito('') }} required>
                 <option value="">Seleccione...</option>
-                {ventas.map((venta) => (
-                  <option key={venta.id_venta} value={venta.id_venta}>
-                    #{venta.id_venta} · {venta.cliente || 'Sin cliente'} · Bs {venta.total}
+                {ventas.map((v) => (
+                  <option key={v.id_venta} value={v.id_venta}>
+                    #{v.id_venta} · {v.cliente || 'Sin cliente'} · {v.total}
                   </option>
                 ))}
               </select>
@@ -118,46 +123,59 @@ export default function Cobros() {
                 <option value="">Seleccione...</option>
                 {medios.map((m) => (
                   <option key={m.id_medio} value={m.id_medio}>
-                    {m.nombre} ({m.tipo}){m.exige_referencia ? ' · requiere referencia' : ''}
+                    {m.nombre} ({m.tipo}){m.exige_referencia ? ' · ref. obligatoria' : ''}
                   </option>
                 ))}
               </select>
             </div>
             <div className="form-group">
               <label htmlFor="monto">Monto (Bs)</label>
-              <input
-                id="monto"
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={monto}
-                onChange={(e) => setMonto(e.target.value)}
-                required
-              />
+              <input id="monto" type="number" step="0.01" min="0.01" max={pendiente || undefined} value={monto} onChange={(e) => setMonto(e.target.value)} required />
             </div>
             <div className="form-group">
               <label htmlFor="referencia">Referencia</label>
-              <input
-                id="referencia"
-                type="text"
-                value={referencia}
-                onChange={(e) => setReferencia(e.target.value)}
-                required={Boolean(medio?.exige_referencia)}
-                maxLength={60}
-              />
+              <input id="referencia" type="text" value={referencia} onChange={(e) => setReferencia(e.target.value)} required={Boolean(medio?.exige_referencia)} maxLength={60} />
             </div>
-            {pendiente !== null && (
-              <div className="form-group form-group-full">
-                <span className="module-subtitle">Saldo pendiente de la venta: Bs {pendiente}</span>
-              </div>
-            )}
           </div>
+
+          {total > 0 && (
+            <div style={{ margin: '14px 0' }}>
+              <BarraProgreso valor={cobrado} maximo={total} />
+            </div>
+          )}
+
           <div className="modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={guardando || !idVenta || !idMedio}>
+            <button type="submit" className="btn btn-primary" disabled={guardando || !idVenta || !idMedio || pendiente <= 0}>
               {guardando ? 'Registrando...' : 'Registrar cobro'}
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="card form-card" style={{ marginTop: '16px' }}>
+        <h3>Cobros de la venta</h3>
+        {!idVenta ? (
+          <SeccionVacia titulo="Sin venta" mensaje="Seleccione una venta para ver sus cobros." />
+        ) : cobros.length === 0 ? (
+          <SeccionVacia titulo="Aún sin cobros" mensaje="Registre el primer cobro de esta venta." />
+        ) : (
+          <div className="table-card">
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead><tr><th>Medio</th><th>Monto</th><th>Referencia</th></tr></thead>
+                <tbody>
+                  {cobros.map((cobro, i) => (
+                    <tr key={i}>
+                      <td>{cobro.medio}</td>
+                      <td className="numero"><Money valor={cobro.monto} /></td>
+                      <td>{cobro.referencia || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

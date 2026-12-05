@@ -1,19 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
+  listarClientes,
   listarCuentasPorCobrar,
   listarMediosPago,
   obtenerSesionActual,
   registrarCobroCuenta,
 } from '../services/ventasService.js'
+import { EstadoBadge, Money, ResumenCard, SeccionVacia, formatoBs } from '../components/VentasUI.jsx'
 
 export default function CuentasPorCobrar() {
   const [cuentas, setCuentas] = useState([])
+  const [clientes, setClientes] = useState([])
   const [medios, setMedios] = useState([])
   const [sesion, setSesion] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [soloPendientes, setSoloPendientes] = useState(true)
+  const [idCliente, setIdCliente] = useState('')
   const [cuenta, setCuenta] = useState(null)
   const [monto, setMonto] = useState('')
   const [idMedio, setIdMedio] = useState('')
@@ -23,7 +27,7 @@ export default function CuentasPorCobrar() {
     setCargando(true)
     setError('')
     try {
-      const datos = await listarCuentasPorCobrar({ solo_pendientes: soloPendientes })
+      const datos = await listarCuentasPorCobrar({ solo_pendientes: soloPendientes, id_cliente: idCliente })
       setCuentas(Array.isArray(datos) ? datos : [])
     } catch (err) {
       setError(err.message || 'No se pudieron cargar las cuentas por cobrar.')
@@ -34,9 +38,10 @@ export default function CuentasPorCobrar() {
 
   useEffect(() => {
     let activo = true
-    Promise.all([listarMediosPago(), obtenerSesionActual()])
-      .then(([m, s]) => {
+    Promise.all([listarClientes(), listarMediosPago(), obtenerSesionActual()])
+      .then(([c, m, s]) => {
         if (!activo) return
+        setClientes(Array.isArray(c) ? c : [])
         setMedios(Array.isArray(m) ? m : [])
         setSesion(s)
       })
@@ -44,7 +49,14 @@ export default function CuentasPorCobrar() {
     return () => { activo = false }
   }, [])
 
-  useEffect(() => { cargar() }, [soloPendientes])
+  useEffect(() => { cargar() }, [soloPendientes, idCliente])
+
+  const resumen = useMemo(() => ({
+    saldo: cuentas.reduce((s, c) => s + Number(c.saldo || 0), 0),
+    pendientes: cuentas.filter((c) => c.estado === 'Pendiente').length,
+    vencidas: cuentas.filter((c) => c.estado === 'Vencida').length,
+    pagadas: cuentas.filter((c) => c.estado === 'Pagada').length,
+  }), [cuentas])
 
   const abrirCobro = (item) => {
     setCuenta(item)
@@ -67,7 +79,7 @@ export default function CuentasPorCobrar() {
         referencia: referencia || null,
         id_sesion: sesion?.id_sesion || null,
       })
-      setAviso(`Cobro registrado. Saldo restante: Bs ${resultado?.saldo_restante ?? '—'}`)
+      setAviso(`Cobro registrado. Saldo restante: ${resultado?.saldo_restante ?? '—'}`)
       setCuenta(null)
       await cargar()
     } catch (err) {
@@ -83,16 +95,32 @@ export default function CuentasPorCobrar() {
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Cuentas por cobrar</h1>
-          <p className="module-subtitle">Consulte y cobre los saldos de sus clientes.</p>
+          <p className="module-subtitle">Saldos de clientes con convenio y cobros de crédito.</p>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <input
-            type="checkbox"
-            checked={soloPendientes}
-            onChange={(e) => setSoloPendientes(e.target.checked)}
-          />
-          Solo pendientes
-        </label>
+      </div>
+
+      <div className="ventas-resumen">
+        <ResumenCard titulo="Saldo listado" valor={formatoBs(resumen.saldo)} detalle="Según filtros" tono="neutro" />
+        <ResumenCard titulo="Pendientes" valor={resumen.pendientes} detalle="Dentro de plazo" tono="aviso" />
+        <ResumenCard titulo="Vencidas" valor={resumen.vencidas} detalle="Requieren gestión" tono="peligro" />
+        <ResumenCard titulo="Pagadas" valor={resumen.pagadas} detalle="Canceladas" tono="ok" />
+      </div>
+
+      <div className="toolbar" style={{ marginBottom: '16px' }}>
+        <div className="toolbar-group">
+          <div className="form-group">
+            <label htmlFor="id_cliente">Cliente</label>
+            <select id="id_cliente" value={idCliente} onChange={(e) => setIdCliente(e.target.value)}>
+              <option value="">Todos</option>
+              {clientes.map((c) => <option key={c.id_cliente} value={c.id_cliente}>{c.nombre}</option>)}
+            </select>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', alignSelf: 'end' }}>
+            <input type="checkbox" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />
+            Solo pendientes
+          </label>
+          <button type="button" className="btn btn-primary" onClick={cargar}>Actualizar</button>
+        </div>
       </div>
 
       {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -101,18 +129,17 @@ export default function CuentasPorCobrar() {
       {cargando ? (
         <div className="loading-state" role="status">Cargando cuentas...</div>
       ) : cuentas.length === 0 ? (
-        <div className="empty-state">No hay cuentas por cobrar.</div>
+        <SeccionVacia titulo="Sin cuentas" mensaje="No hay saldos con estos filtros." />
       ) : (
         <div className="table-card">
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table ventas-tabla">
               <thead>
                 <tr>
                   <th scope="col">Cuenta</th>
                   <th scope="col">Cliente</th>
                   <th scope="col">Venta</th>
-                  <th scope="col">Monto original</th>
-                  <th scope="col">Saldo</th>
+                  <th scope="col" className="numero">Saldo</th>
                   <th scope="col">Vencimiento</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Acciones</th>
@@ -121,15 +148,14 @@ export default function CuentasPorCobrar() {
               <tbody>
                 {cuentas.map((item) => (
                   <tr key={item.id_cuenta}>
-                    <td>{item.id_cuenta}</td>
+                    <td>#{item.id_cuenta}</td>
                     <td>{item.cliente || '—'}</td>
-                    <td>{item.id_venta}</td>
-                    <td>{item.monto_original ?? '—'}</td>
-                    <td>{item.saldo ?? '—'}</td>
+                    <td>#{item.id_venta}</td>
+                    <td className="numero"><Money valor={item.saldo} /></td>
                     <td>{item.vencimiento || '—'}</td>
-                    <td>{item.estado || '—'}</td>
+                    <td><EstadoBadge estado={item.estado} /></td>
                     <td>
-                      <button type="button" className="btn btn-small" onClick={() => abrirCobro(item)}>
+                      <button type="button" className="btn btn-small" disabled={Number(item.saldo) <= 0} onClick={() => abrirCobro(item)}>
                         Cobrar
                       </button>
                     </td>
@@ -148,26 +174,13 @@ export default function CuentasPorCobrar() {
             <div className="form-grid">
               <div className="form-group">
                 <label htmlFor="monto">Monto (Bs)</label>
-                <input
-                  id="monto"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  max={cuenta.saldo}
-                  value={monto}
-                  onChange={(e) => setMonto(e.target.value)}
-                  required
-                />
+                <input id="monto" type="number" step="0.01" min="0.01" max={cuenta.saldo} value={monto} onChange={(e) => setMonto(e.target.value)} required />
               </div>
               <div className="form-group">
                 <label htmlFor="id_medio">Medio de pago</label>
                 <select id="id_medio" value={idMedio} onChange={(e) => setIdMedio(e.target.value)} required>
                   <option value="">Seleccione...</option>
-                  {medios.map((m) => (
-                    <option key={m.id_medio} value={m.id_medio}>
-                      {m.nombre} ({m.tipo})
-                    </option>
-                  ))}
+                  {medios.map((m) => <option key={m.id_medio} value={m.id_medio}>{m.nombre} ({m.tipo})</option>)}
                 </select>
               </div>
               <div className="form-group">
@@ -176,14 +189,7 @@ export default function CuentasPorCobrar() {
               </div>
               <div className="form-group">
                 <label htmlFor="referencia">Referencia</label>
-                <input
-                  id="referencia"
-                  type="text"
-                  value={referencia}
-                  onChange={(e) => setReferencia(e.target.value)}
-                  required={Boolean(medio?.exige_referencia)}
-                  maxLength={60}
-                />
+                <input id="referencia" type="text" value={referencia} onChange={(e) => setReferencia(e.target.value)} required={Boolean(medio?.exige_referencia)} maxLength={60} />
               </div>
             </div>
             <div className="modal-actions">
