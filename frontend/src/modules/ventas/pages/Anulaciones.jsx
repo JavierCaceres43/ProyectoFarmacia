@@ -1,17 +1,26 @@
-import { useState } from 'react'
-import { anularVenta } from '../services/ventasService.js'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../services/AuthProvider.jsx'
+import { anularVenta, listarVentas } from '../services/ventasService.js'
 
 export default function Anulaciones() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { usuario } = useAuth()
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
-  const [form, setForm] = useState({ id_venta: '', motivo: '', tipo_efecto: 'Anulacion', id_sesion: '', id_autoriza: '' })
+  const [ventas, setVentas] = useState([])
+  const [idVenta, setIdVenta] = useState(location.state?.id_venta ? String(location.state.id_venta) : '')
+  const [motivo, setMotivo] = useState('')
 
-  const cambiarCampo = (e) => {
-    const { name, value } = e.target
-    setForm((actual) => ({ ...actual, [name]: value }))
-    setError('')
-  }
+  useEffect(() => {
+    let activo = true
+    listarVentas({ estado: 'Confirmada' })
+      .then((datos) => { if (activo) setVentas(Array.isArray(datos) ? datos : []) })
+      .catch((err) => { if (activo) setError(err.message) })
+    return () => { activo = false }
+  }, [])
 
   const guardar = async (e) => {
     e.preventDefault()
@@ -19,14 +28,13 @@ export default function Anulaciones() {
     setError('')
     setExito('')
     try {
-      const resultado = await anularVenta(Number(form.id_venta), {
-        motivo: form.motivo,
-        tipo_efecto: form.tipo_efecto,
-        id_sesion: form.id_sesion ? Number(form.id_sesion) : null,
-        id_autoriza: form.id_autoriza ? Number(form.id_autoriza) : null,
+      await anularVenta(idVenta, {
+        motivo,
+        id_autoriza: usuario?.id_usuario,
       })
-      setExito(`Venta anulada. ID: ${resultado?.id_anulacion || '—'}`)
-      setForm({ id_venta: '', motivo: '', tipo_efecto: 'Anulacion', id_sesion: '', id_autoriza: '' })
+      setExito(`Venta ${idVenta} anulada correctamente.`)
+      setIdVenta('')
+      setMotivo('')
     } catch (err) {
       setError(err.message || 'No se pudo anular la venta.')
     } finally {
@@ -40,7 +48,7 @@ export default function Anulaciones() {
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Anulaciones</h1>
-          <p className="module-subtitle">Anule ventas registradas.</p>
+          <p className="module-subtitle">Anule una venta confirmada con autorización de quien puede anular.</p>
         </div>
       </div>
 
