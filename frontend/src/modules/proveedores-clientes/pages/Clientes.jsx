@@ -16,6 +16,7 @@ const RAZON_SOCIAL_MAX = 150
 const TELEFONO_MAX = 30
 const DIRECCION_MAX = 200
 const CORREO_MAX = 100
+const TAMANO_PAGINA = 20
 
 const TIPOS_DOCUMENTO = [
   { valor: '', etiqueta: 'Sin tipo' },
@@ -62,6 +63,10 @@ export default function Clientes() {
   const puedeGestionar = tienePermiso('CLIENTES_GESTIONAR')
 
   const [items, setItems] = useState([])
+  const [total, setTotal] = useState(0)
+  const [pagina, setPagina] = useState(1)
+  const [tamano] = useState(TAMANO_PAGINA)
+
   const [cargando, setCargando] = useState(true)
   const [recargando, setRecargando] = useState(false)
   const [primeraCarga, setPrimeraCarga] = useState(true)
@@ -90,6 +95,7 @@ export default function Clientes() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setBusquedaAplicada(busqueda)
+      setPagina(1)
     }, 400)
     return () => clearTimeout(timer)
   }, [busqueda])
@@ -101,11 +107,15 @@ export default function Clientes() {
     setError('')
     listarClientes({
       texto: busquedaAplicada.trim() || undefined,
+      pagina,
+      tamano,
       incluirDeshabilitados: mostrarDeshabilitados,
     })
       .then((data) => {
         if (!activo) return
-        setItems(Array.isArray(data) ? data : [])
+        const respuesta = data || {}
+        setItems(Array.isArray(respuesta.items) ? respuesta.items : [])
+        setTotal(Number.isFinite(respuesta.total) ? respuesta.total : 0)
       })
       .catch((err) => {
         if (!activo) return
@@ -120,7 +130,7 @@ export default function Clientes() {
     return () => {
       activo = false
     }
-  }, [busquedaAplicada, mostrarDeshabilitados, recargaToken])
+  }, [busquedaAplicada, mostrarDeshabilitados, pagina, tamano, recargaToken])
 
   useEffect(() => {
     if (!modal) {
@@ -357,6 +367,9 @@ export default function Clientes() {
   }
 
   const ocupado = guardando || accionId !== null
+  const totalPaginas = Math.max(1, Math.ceil(total / tamano))
+  const desde = total === 0 ? 0 : (pagina - 1) * tamano + 1
+  const hasta = Math.min(pagina * tamano, total)
 
   if (cargando) {
     return (
@@ -502,6 +515,32 @@ export default function Clientes() {
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {!error && total > 0 && (
+        <div className="pc-pagination">
+          <span className="pc-pagination-info">
+            Mostrando {desde}–{hasta} de {total}
+          </span>
+          <div className="pc-pagination-buttons">
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              onClick={() => setPagina((p) => Math.max(1, p - 1))}
+              disabled={ocupado || pagina <= 1}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
+              disabled={ocupado || pagina >= totalPaginas}
+            >
+              Siguiente
+            </button>
           </div>
         </div>
       )}

@@ -197,7 +197,8 @@ BEGIN TRY
             razon_social NVARCHAR(150) COLLATE DATABASE_DEFAULT,
             telefono NVARCHAR(30) COLLATE DATABASE_DEFAULT,
             direccion NVARCHAR(200) COLLATE DATABASE_DEFAULT,
-            correo NVARCHAR(100) COLLATE DATABASE_DEFAULT, dias_credito INT);
+            correo NVARCHAR(100) COLLATE DATABASE_DEFAULT, dias_credito INT,
+            total_filas INT);
         INSERT INTO #tmp_f
         EXEC dbo.usp_Cliente_Listar @solo_habilitados = 0, @texto = N'DOC-LIST-PRC09', @id_usuario_consulta = @admin;
 

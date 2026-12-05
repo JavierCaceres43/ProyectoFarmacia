@@ -61,13 +61,17 @@ export async function habilitarProveedor({ id, user }) {
 
 // ---------- Clientes ----------
 
-export async function listarClientes({ texto, solo_habilitados, user }) {
+export async function listarClientes({ texto, pagina, tamano, incluirDeshabilitados, user }) {
   const recordsets = await callProc('usp_Cliente_Listar', {
-    solo_habilitados: [sql.Bit, solo_habilitados === 0 ? 0 : 1],
+    solo_habilitados: [sql.Bit, incluirDeshabilitados === '1' ? 0 : 1],
     id_usuario_consulta: [sql.Int, user.id_usuario],
     texto: [sql.NVarChar(120), texto || null],
+    pagina: [sql.Int, pagina],
+    tamano: [sql.Int, tamano],
   }, { user });
-  return firstRecordset(recordsets);
+  const filas = firstRecordset(recordsets);
+  const total = filas.length > 0 ? Number(filas[0].total_filas) || 0 : 0;
+  return { items: filas, total, pagina, tamano };
 }
 
 export async function registrarCliente({
