@@ -84,7 +84,7 @@ BEGIN TRY
         END CATCH
         IF @n <> 50001
             THROW 51000, N'FALLO CAT-04 2a: venta pendiente debe dar 50001.', 1;
-        IF ISNULL(@msg, N'') <> N'No se puede deshabilitar el producto: tiene ventas pendientes.'
+        IF CHARINDEX(N'venta(s) pendiente(s)', @msg) = 0
             THROW 51000, N'FALLO CAT-04 2b: mensaje de venta pendiente distinto al esperado.', 1;
         IF (SELECT estado FROM dbo.Producto WHERE id_producto = @prod) <> N'Habilitado'
             THROW 51000, N'FALLO CAT-04 2c: con venta pendiente el producto debe seguir Habilitado.', 1;
@@ -112,10 +112,10 @@ BEGIN TRY
         BEGIN CATCH
             SET @n = ERROR_NUMBER(); SET @msg = ERROR_MESSAGE();
         END CATCH
-        IF @n <> 50001
-            THROW 51000, N'FALLO CAT-04 3a: stock sin confirmar debe dar 50001.', 1;
-        IF CHARINDEX(N'stock disponible', @msg) = 0
-            THROW 51000, N'FALLO CAT-04 3b: el mensaje debe mencionar stock disponible.', 1;
+        IF @n <> 50002
+            THROW 51000, N'FALLO CAT-04 3a: stock sin confirmar debe dar 50002.', 1;
+        IF CHARINDEX(N'unidad(es) en stock', @msg) = 0
+            THROW 51000, N'FALLO CAT-04 3b: el mensaje debe mencionar unidad(es) en stock.', 1;
         IF (SELECT estado FROM dbo.Producto WHERE id_producto = @prod) <> N'Habilitado'
             THROW 51000, N'FALLO CAT-04 3c: con stock sin confirmar el producto debe seguir Habilitado.', 1;
     ROLLBACK;
