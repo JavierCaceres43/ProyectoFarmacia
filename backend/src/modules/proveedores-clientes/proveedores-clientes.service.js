@@ -70,23 +70,62 @@ export async function listarClientes({ texto, solo_habilitados, user }) {
   return firstRecordset(recordsets);
 }
 
-export async function registrarCliente({ nombre, documento, limite_credito, user }) {
+export async function registrarCliente({
+  nombre,
+  documento,
+  limite_credito,
+  tipo_documento,
+  complemento,
+  razon_social,
+  telefono,
+  direccion,
+  correo,
+  dias_credito,
+  user,
+}) {
   const recordsets = await callProc('usp_Cliente_Registrar', {
     nombre: [sql.NVarChar(120), nombre],
     documento: [sql.NVarChar(20), documento],
     limite_credito: [sql.Decimal(12, 2), limite_credito ?? 0],
     id_usuario: [sql.Int, user.id_usuario],
+    tipo_documento: [sql.NVarChar(12), tipo_documento ?? null],
+    complemento: [sql.NVarChar(5), complemento ?? null],
+    razon_social: [sql.NVarChar(150), razon_social ?? null],
+    telefono: [sql.NVarChar(30), telefono ?? null],
+    direccion: [sql.NVarChar(200), direccion ?? null],
+    correo: [sql.NVarChar(100), correo ?? null],
+    dias_credito: [sql.Int, dias_credito ?? null],
   }, { user });
   return firstRecord(recordsets);
 }
 
-export async function modificarCliente({ id, nombre, documento, limite_credito, user }) {
+export async function modificarCliente({
+  id,
+  nombre,
+  documento,
+  limite_credito,
+  tipo_documento,
+  complemento,
+  razon_social,
+  telefono,
+  direccion,
+  correo,
+  dias_credito,
+  user,
+}) {
   await callProc('usp_Cliente_Modificar', {
     id_cliente: [sql.Int, id],
     nombre: [sql.NVarChar(120), nombre],
     documento: [sql.NVarChar(20), documento],
     limite_credito: [sql.Decimal(12, 2), limite_credito],
     id_usuario: [sql.Int, user.id_usuario],
+    tipo_documento: [sql.NVarChar(12), tipo_documento ?? null],
+    complemento: [sql.NVarChar(5), complemento ?? null],
+    razon_social: [sql.NVarChar(150), razon_social ?? null],
+    telefono: [sql.NVarChar(30), telefono ?? null],
+    direccion: [sql.NVarChar(200), direccion ?? null],
+    correo: [sql.NVarChar(100), correo ?? null],
+    dias_credito: [sql.Int, dias_credito ?? null],
   }, { user });
   return null;
 }
