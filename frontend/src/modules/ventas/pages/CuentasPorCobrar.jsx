@@ -65,20 +65,30 @@ export default function CuentasPorCobrar() {
             <table className="data-table">
               <thead>
                 <tr>
-                  {Object.keys(cuentas[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
+                  <th scope="col">Cuenta</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Venta</th>
+                  <th scope="col">Monto original</th>
+                  <th scope="col">Saldo</th>
+                  <th scope="col">Vencimiento</th>
+                  <th scope="col">Estado</th>
                   <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {cuentas.map((c, i) => (
-                  <tr key={i}>
-                    {Object.values(c).map((val, j) => (
-                      <td key={j}>{val !== null && val !== undefined ? String(val) : '—'}</td>
-                    ))}
+                {cuentas.map((item) => (
+                  <tr key={item.id_cuenta}>
+                    <td>{item.id_cuenta}</td>
+                    <td>{item.cliente || '—'}</td>
+                    <td>{item.id_venta}</td>
+                    <td>{item.monto_original ?? '—'}</td>
+                    <td>{item.saldo ?? '—'}</td>
+                    <td>{item.vencimiento || '—'}</td>
+                    <td>{item.estado || '—'}</td>
                     <td>
-                      <button type="button" className="btn btn-small" onClick={() => cobrar(c)}>Cobrar</button>
+                      <button type="button" className="btn btn-small" onClick={() => abrirCobro(item)}>
+                        Cobrar
+                      </button>
                     </td>
                   </tr>
                 ))}

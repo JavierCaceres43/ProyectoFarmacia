@@ -32,13 +32,15 @@ export default function Devoluciones() {
     }
   }
 
+  const hayLineas = lineas.some((linea) => linea.incluida && Number(linea.cantidad) > 0)
+
   return (
     <div className="module-page">
       <div className="module-header">
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Devoluciones</h1>
-          <p className="module-subtitle">Gestione devoluciones de ventas.</p>
+          <p className="module-subtitle">Devuelva productos de una venta confirmada indicando cantidades y estado.</p>
         </div>
       </div>
 

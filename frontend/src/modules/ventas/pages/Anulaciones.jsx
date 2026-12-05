@@ -51,31 +51,37 @@ export default function Anulaciones() {
         <form onSubmit={guardar}>
           <div className="form-grid">
             <div className="form-group">
-              <label htmlFor="id_venta">ID Venta</label>
-              <input id="id_venta" name="id_venta" type="number" value={form.id_venta} onChange={cambiarCampo} required />
-            </div>
-            <div className="form-group">
-              <label htmlFor="tipo_efecto">Tipo efecto</label>
-              <select id="tipo_efecto" name="tipo_efecto" value={form.tipo_efecto} onChange={cambiarCampo}>
-                <option value="Anulacion">Anulación</option>
-                <option value="Devolucion">Devolución</option>
+              <label htmlFor="id_venta">Venta confirmada</label>
+              <select id="id_venta" value={idVenta} onChange={(e) => setIdVenta(e.target.value)} required>
+                <option value="">Seleccione...</option>
+                {ventas.map((venta) => (
+                  <option key={venta.id_venta} value={venta.id_venta}>
+                    #{venta.id_venta} · {venta.cliente || 'Sin cliente'} · Bs {venta.total}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="form-group">
-              <label htmlFor="id_sesion">ID Sesión (opcional)</label>
-              <input id="id_sesion" name="id_sesion" type="number" value={form.id_sesion} onChange={cambiarCampo} />
-            </div>
-            <div className="form-group">
-              <label htmlFor="id_autoriza">ID Autorizador (opcional)</label>
-              <input id="id_autoriza" name="id_autoriza" type="number" value={form.id_autoriza} onChange={cambiarCampo} />
+              <label>Autorizado por</label>
+              <input value={usuario?.nombre || 'Usuario actual'} disabled readOnly />
             </div>
             <div className="form-group form-group-full">
               <label htmlFor="motivo">Motivo</label>
-              <textarea id="motivo" name="motivo" value={form.motivo} onChange={cambiarCampo} required maxLength={200} rows={3} />
+              <textarea
+                id="motivo"
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                required
+                maxLength={200}
+                rows={3}
+              />
             </div>
           </div>
           <div className="modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={guardando}>
+            <button type="button" className="btn btn-outline" onClick={() => navigate('/dashboard/ventas/listar', { state: { recargar: true } })}>
+              Volver al listado
+            </button>
+            <button type="submit" className="btn btn-danger" disabled={guardando || !idVenta}>
               {guardando ? 'Anulando...' : 'Anular venta'}
             </button>
           </div>

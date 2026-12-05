@@ -13,6 +13,7 @@ export default function ListarVentas() {
     try {
       const datos = await listarVentas(filtros)
       setVentas(Array.isArray(datos) ? datos : [])
+      setPagina(1)
     } catch (err) {
       setError(err.message || 'No se pudieron cargar las ventas.')
     } finally {

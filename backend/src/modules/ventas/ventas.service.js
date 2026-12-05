@@ -1,5 +1,5 @@
 import { sql } from '../../config/db.js';
-import { callProc, firstRecord, firstRecordset } from '../../shared/callProc.js';
+import { callProc, firstRecord } from '../../shared/callProc.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 function entero(valor, nombre) {
@@ -38,17 +38,14 @@ export async function consultarVentas(user, filtros) {
     estado: [sql.NVarChar(12), filtros?.estado || null],
     id_usuario_consulta: [sql.Int, user.id_usuario],
   }, { user });
-  return firstRecordset(recordsets);
+  return recordsets?.[0] || [];
 }
 
 export async function registrarVenta(user, datos) {
   const idSesion = entero(datos.id_sesion, 'La sesión de caja');
   if (!idSesion) throw new HttpError(422, 'La sesión de caja es obligatoria.', 'VALIDATION_ERROR');
   const idCliente = entero(datos.id_cliente, 'El cliente');
-  if (!datos.detalle || !Array.isArray(datos.detalle) || datos.detalle.length === 0) {
-    throw new HttpError(422, 'El detalle de la venta es obligatorio.', 'VALIDATION_ERROR');
-  }
-  const detalleJson = JSON.stringify(datos.detalle);
+  const detalleJson = JSON.stringify(detalleVenta(datos.detalle));
   const [recordsets] = await callProc('usp_Venta_Registrar', {
     id_usuario: [sql.Int, user.id_usuario],
     id_sesion: [sql.Int, idSesion],

@@ -1,3 +1,4 @@
+import './ventas.css'
 import RequireAuth from '../../components/RequireAuth.jsx'
 import NuevaVenta from './pages/NuevaVenta.jsx'
 import ListarVentas from './pages/ListarVentas.jsx'

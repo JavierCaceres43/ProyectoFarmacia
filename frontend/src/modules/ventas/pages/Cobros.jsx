@@ -40,7 +40,7 @@ export default function Cobros() {
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Cobros</h1>
-          <p className="module-subtitle">Registre cobros de ventas.</p>
+          <p className="module-subtitle">Registre cobros de una venta pendiente.</p>
         </div>
       </div>
 
