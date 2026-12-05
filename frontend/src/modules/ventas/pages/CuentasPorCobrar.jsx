@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
-import { listarCuentasPorCobrar, registrarCobroCuenta } from '../services/ventasService.js'
+import {
+  listarCuentasPorCobrar,
+  listarMediosPago,
+  obtenerSesionActual,
+  registrarCobroCuenta,
+} from '../services/ventasService.js'
 
 export default function CuentasPorCobrar() {
   const [cuentas, setCuentas] = useState([])
+  const [medios, setMedios] = useState([])
+  const [sesion, setSesion] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [soloPendientes, setSoloPendientes] = useState(true)
+  const [cuenta, setCuenta] = useState(null)
+  const [monto, setMonto] = useState('')
+  const [idMedio, setIdMedio] = useState('')
+  const [referencia, setReferencia] = useState('')
 
   const cargar = async () => {
     setCargando(true)
@@ -22,22 +34,48 @@ export default function CuentasPorCobrar() {
 
   useEffect(() => {
     let activo = true
-    cargar().then(() => { if (!activo) return })
+    Promise.all([listarMediosPago(), obtenerSesionActual()])
+      .then(([m, s]) => {
+        if (!activo) return
+        setMedios(Array.isArray(m) ? m : [])
+        setSesion(s)
+      })
+      .catch((err) => { if (activo) setError(err.message) })
     return () => { activo = false }
-  }, [soloPendientes])
+  }, [])
 
-  const cobrar = async (cuenta) => {
-    const monto = prompt(`Monto a cobrar (saldo: ${cuenta.saldo || cuenta.monto_pendiente || '—'}):`)
-    if (monto === null || !monto.trim()) return
-    const idMedio = prompt('ID del medio de pago:')
-    if (idMedio === null || !idMedio.trim()) return
+  useEffect(() => { cargar() }, [soloPendientes])
+
+  const abrirCobro = (item) => {
+    setCuenta(item)
+    setMonto(String(item.saldo ?? ''))
+    setIdMedio('')
+    setReferencia('')
+    setAviso('')
+    setError('')
+  }
+
+  const cobrar = async (e) => {
+    e.preventDefault()
+    setError('')
+    setAviso('')
     try {
-      await registrarCobroCuenta({ id_cuenta: cuenta.id_cuenta, monto: Number(monto), id_medio: Number(idMedio) })
+      const resultado = await registrarCobroCuenta({
+        id_cuenta: cuenta.id_cuenta,
+        monto: Number(monto),
+        id_medio: Number(idMedio),
+        referencia: referencia || null,
+        id_sesion: sesion?.id_sesion || null,
+      })
+      setAviso(`Cobro registrado. Saldo restante: Bs ${resultado?.saldo_restante ?? '—'}`)
+      setCuenta(null)
       await cargar()
     } catch (err) {
       setError(err.message || 'No se pudo registrar el cobro.')
     }
   }
+
+  const medio = medios.find((m) => m.id_medio === Number(idMedio))
 
   return (
     <div className="module-page">
@@ -45,15 +83,20 @@ export default function CuentasPorCobrar() {
         <div>
           <p className="module-kicker">Ventas y crédito</p>
           <h1>Cuentas por cobrar</h1>
-          <p className="module-subtitle">Consulte las cuentas por cobrar de clientes.</p>
+          <p className="module-subtitle">Consulte y cobre los saldos de sus clientes.</p>
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <input type="checkbox" checked={soloPendientes} onChange={(e) => setSoloPendientes(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={soloPendientes}
+            onChange={(e) => setSoloPendientes(e.target.checked)}
+          />
           Solo pendientes
         </label>
       </div>
 
       {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {aviso && <div className="alert alert-success" role="status">{aviso}</div>}
 
       {cargando ? (
         <div className="loading-state" role="status">Cargando cuentas...</div>
