@@ -159,6 +159,19 @@ export default function ListarVentas() {
     }
   }
 
+  const exportarCSV = () => {
+    const columnas = ['id_venta', 'fecha', 'usuario', 'cliente', 'condicion', 'total', 'estado']
+    const esc = (valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`
+    const filas = [columnas.join(','), ...filtradas.map((v) => columnas.map((c) => esc(v[c])).join(','))]
+    const blob = new Blob(['\ufeff' + filas.join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const enlace = document.createElement('a')
+    enlace.href = url
+    enlace.download = `ventas_${new Date().toISOString().slice(0, 10)}.csv`
+    enlace.click()
+    URL.revokeObjectURL(url)
+  }
+
   const pedirConfirmacion = (config) => setConfirmacion(config)
   const cobros = comprobante?.cobros || []
   const cabecera = comprobante?.cabecera
@@ -221,6 +234,9 @@ export default function ListarVentas() {
             />
           </div>
           <button type="button" className="btn btn-primary" onClick={cargar}>Buscar</button>
+          <button type="button" className="btn btn-outline" onClick={exportarCSV} disabled={filtradas.length === 0}>
+            Exportar CSV
+          </button>
         </div>
         <div className="ventas-filtros-rapidos" style={{ marginTop: '8px' }}>
           {[[0, 'Todo'], [1, 'Hoy'], [7, '7 días'], [30, '30 días']].map(([dias, label]) => (
