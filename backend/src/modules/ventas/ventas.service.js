@@ -244,6 +244,16 @@ export async function listarDetalleVenta(user, idVenta) {
   return recordsets?.[0] || [];
 }
 
+export async function listarPresentaciones(user, idProducto) {
+  const producto = entero(idProducto, 'El producto');
+  if (!producto) throw new HttpError(422, 'El id de producto es obligatorio.', 'VALIDATION_ERROR');
+  const recordsets = await callProc('usp_Presentacion_Listar', {
+    id_producto: [sql.Int, producto],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return recordsets?.[0] || [];
+}
+
 export async function listarSaldosFavor(user, idCliente) {
   const cliente = entero(idCliente, 'El cliente');
   const recordsets = await callProc('usp_SaldoFavor_Listar', {
