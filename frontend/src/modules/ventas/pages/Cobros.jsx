@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   listarMediosPago,
+  listarSaldosFavor,
   listarVentas,
   obtenerComprobante,
   obtenerSesionActual,
@@ -20,6 +21,8 @@ export default function Cobros() {
   const [idVenta, setIdVenta] = useState(location.state?.id_venta ? String(location.state.id_venta) : '')
   const [comprobante, setComprobante] = useState(null)
   const [idMedio, setIdMedio] = useState('')
+  const [saldos, setSaldos] = useState([])
+  const [idSaldo, setIdSaldo] = useState('')
   const [monto, setMonto] = useState('')
   const [referencia, setReferencia] = useState('')
 
@@ -45,6 +48,17 @@ export default function Cobros() {
     return () => { activo = false }
   }, [idVenta])
 
+  const idCliente = comprobante?.cabecera?.id_cliente
+
+  useEffect(() => {
+    if (!idCliente) { setSaldos([]); setIdSaldo(''); return }
+    let activo = true
+    listarSaldosFavor(idCliente)
+      .then((datos) => { if (activo) setSaldos(Array.isArray(datos) ? datos : []) })
+      .catch(() => { if (activo) setSaldos([]) })
+    return () => { activo = false }
+  }, [idCliente])
+
   const total = Number(comprobante?.cabecera?.total || 0)
   const cobros = comprobante?.cobros || []
   const cobrado = useMemo(() => cobros.reduce((suma, c) => suma + Number(c.monto || 0), 0), [cobros])
@@ -68,6 +82,7 @@ export default function Cobros() {
         id_medio: Number(idMedio),
         monto: Number(monto),
         referencia: referencia || null,
+        ...(medio?.tipo === 'SaldoFavor' ? { id_saldo: Number(idSaldo) } : {}),
       })
       setExito(`Cobro #${resultado?.id_cobro ?? ''} registrado. Pendiente: ${resultado?.pendiente ?? '—'}`)
       setMonto('')
@@ -128,6 +143,20 @@ export default function Cobros() {
                 ))}
               </select>
             </div>
+            {medio?.tipo === 'SaldoFavor' && (
+              <div className="form-group">
+                <label htmlFor="id_saldo">Saldo a favor del cliente</label>
+                <select id="id_saldo" value={idSaldo} onChange={(e) => setIdSaldo(e.target.value)} required>
+                  <option value="">Seleccione...</option>
+                  {saldos.map((s) => (
+                    <option key={s.id_saldo} value={s.id_saldo}>
+                      #{s.id_saldo} · disponible {s.saldo}
+                    </option>
+                  ))}
+                </select>
+                {saldos.length === 0 && <small>Este cliente no tiene saldo a favor vigente.</small>}
+              </div>
+            )}
             <div className="form-group">
               <label htmlFor="monto">Monto (Bs)</label>
               <input id="monto" type="number" step="0.01" min="0.01" max={pendiente || undefined} value={monto} onChange={(e) => setMonto(e.target.value)} required />
@@ -145,7 +174,7 @@ export default function Cobros() {
           )}
 
           <div className="modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={guardando || !idVenta || !idMedio || pendiente <= 0}>
+            <button type="submit" className="btn btn-primary" disabled={guardando || !idVenta || !idMedio || pendiente <= 0 || (medio?.tipo === 'SaldoFavor' && !idSaldo)}>
               {guardando ? 'Registrando...' : 'Registrar cobro'}
             </button>
           </div>
