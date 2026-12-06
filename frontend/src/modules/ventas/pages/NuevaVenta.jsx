@@ -362,10 +362,15 @@ export default function NuevaVenta() {
                 <input id="a_credito" type="checkbox" checked={aCredito} onChange={(e) => setACredito(e.target.checked)} disabled={venta.estado !== 'Pendiente'} />
               </div>
               {aCredito && (
-                <div className="form-group">
-                  <label htmlFor="dias_credito">Días de crédito</label>
-                  <input id="dias_credito" type="number" min="1" value={diasCredito} onChange={(e) => setDiasCredito(e.target.value)} />
-                </div>
+                <>
+                  <div className="form-group">
+                    <label htmlFor="dias_credito">Días de crédito (vacío = plazo del cliente)</label>
+                    <input id="dias_credito" type="number" min="1" value={diasCredito} onChange={(e) => setDiasCredito(e.target.value)} />
+                  </div>
+                  <div className="alert alert-warning" role="status">
+                    Si el cliente tiene deuda vencida, la confirmación será bloqueada según `BLOQUEAR_CREDITO_POR_MORA`.
+                  </div>
+                </>
               )}
               <div className="ventas-row-actions" style={{ marginTop: '12px' }}>
                 <button type="button" className="btn btn-outline" onClick={() => navigate('/dashboard/ventas/cobros', { state: { id_venta: venta.id_venta } })}>
