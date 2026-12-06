@@ -27,6 +27,20 @@ function texto(valor, nombre, maximo) {
   return valor.trim();
 }
 
+const ESTADOS_CAMPANA = ['Pendiente', 'Vigente', 'Finalizada', 'Desactivada'];
+
+export async function listarCampanas(user, filtros) {
+  const estado = filtros?.estado ? texto(filtros.estado, 'El estado', 20) : null;
+  if (estado && !ESTADOS_CAMPANA.includes(estado)) {
+    throw new HttpError(422, 'El estado debe ser Pendiente, Vigente, Finalizada o Desactivada.', 'VALIDATION_ERROR');
+  }
+  const [recordsets] = await callProc('usp_Campana_Listar', {
+    estado: [sql.NVarChar(20), estado],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function registrarCampana(user, datos) {
   const nombre = texto(datos.nombre, 'El nombre', 100);
   const tipo = texto(datos.tipo, 'El tipo', 40);

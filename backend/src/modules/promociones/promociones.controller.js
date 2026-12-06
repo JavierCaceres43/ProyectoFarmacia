@@ -5,6 +5,7 @@ import {
   desactivarPromocion,
   finalizarCampana,
   historialPromociones,
+  listarCampanas,
   listarPromociones,
   modificarPromocion,
   registrarCampana,
@@ -14,6 +15,10 @@ import {
 
 function responder(res, data) {
   res.json({ ok: true, data });
+}
+
+export async function getCampanas(req, res, next) {
+  try { responder(res, await listarCampanas(req.user, req.query)); } catch (err) { next(err); }
 }
 
 export async function postCampana(req, res, next) {

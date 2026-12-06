@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  getCampanas,
   getHistorial,
   getPromociones,
   getReporteDescuentos,
@@ -19,6 +20,7 @@ const router = Router();
 const gestionarPromociones = requirePermission('PROMOCIONES_GESTIONAR');
 const verReportes = requirePermission('REPORTES_VER');
 
+router.get('/promociones/campanas', gestionarPromociones, getCampanas);
 router.post('/promociones/campanas', gestionarPromociones, postCampana);
 router.post('/promociones/campanas/:id/activar', gestionarPromociones, postActivarCampana);
 router.post('/promociones/campanas/:id/finalizar', gestionarPromociones, postFinalizarCampana);

@@ -17,6 +17,13 @@ export const listarPromociones = (filtros = {}) => {
   return solicitar(`/promociones${sufijo ? `?${sufijo}` : ''}`)
 }
 
+export const listarCampanas = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.estado) query.set('estado', filtros.estado)
+  const sufijo = query.toString()
+  return solicitar(`/promociones/campanas${sufijo ? `?${sufijo}` : ''}`)
+}
+
 export const registrarCampana = (datos) => solicitar(
   '/promociones/campanas',
   cuerpo('POST', datos),
