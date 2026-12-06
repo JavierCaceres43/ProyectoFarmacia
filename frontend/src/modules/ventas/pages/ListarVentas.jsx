@@ -7,6 +7,7 @@ import {
   listarClientes,
   listarVentas,
   obtenerComprobante,
+  revertirCobro,
 } from '../services/ventasService.js'
 import {
   ConfirmDialog,
@@ -44,6 +45,7 @@ export default function ListarVentas() {
   const [pagina, setPagina] = useState(1)
   const [comprobante, setComprobante] = useState(null)
   const [idComprobante, setIdComprobante] = useState(null)
+  const [motivoReversion, setMotivoReversion] = useState('')
   const [confirmacion, setConfirmacion] = useState(null)
 
   const cargar = async () => {
@@ -133,10 +135,27 @@ export default function ListarVentas() {
     setError('')
     setIdComprobante(id)
     setComprobante(null)
+    setMotivoReversion('')
     try {
       setComprobante(await obtenerComprobante(id))
     } catch (err) {
       setError(err.message || 'No se pudo cargar el comprobante.')
+    }
+  }
+
+  const revertir = async (idCobro) => {
+    setError('')
+    if (!motivoReversion.trim()) {
+      setError('Escriba el motivo antes de revertir el cobro.')
+      return
+    }
+    try {
+      await revertirCobro(idCobro, motivoReversion.trim())
+      setAviso(`Cobro ${idCobro} revertido y registrado en el historial.`)
+      setComprobante(await obtenerComprobante(idComprobante))
+      await cargar()
+    } catch (err) {
+      setError(err.message || 'No se pudo revertir el cobro.')
     }
   }
 
@@ -407,17 +426,41 @@ export default function ListarVentas() {
                     <h3>Cobros</h3>
                     {cobros.length === 0 ? <SeccionVacia titulo="Sin cobros" mensaje="Registre un cobro para esta venta." /> : (
                       <table className="data-table">
-                        <thead><tr><th>Medio</th><th>Monto</th><th>Referencia</th></tr></thead>
+                        <thead>
+                          <tr>
+                            <th>Medio</th><th>Monto</th><th>Referencia</th>
+                            {cabecera?.estado === 'Pendiente' && <th className="ventas-no-print">Acción</th>}
+                          </tr>
+                        </thead>
                         <tbody>
                           {cobros.map((cobro, i) => (
-                            <tr key={i}>
+                            <tr key={cobro.id_cobro || i}>
                               <td>{cobro.medio}</td>
                               <td><Money valor={cobro.monto} /></td>
                               <td>{cobro.referencia || '—'}</td>
+                              {cabecera?.estado === 'Pendiente' && (
+                                <td className="ventas-no-print">
+                                  <button type="button" className="btn btn-small btn-danger" onClick={() => revertir(cobro.id_cobro)}>
+                                    Revertir
+                                  </button>
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>
                       </table>
+                    )}
+                    {cabecera?.estado === 'Pendiente' && cobros.length > 0 && (
+                      <div className="form-group ventas-no-print" style={{ marginTop: '10px' }}>
+                        <label htmlFor="motivo_reversion">Motivo de la reversión</label>
+                        <input
+                          id="motivo_reversion"
+                          type="text"
+                          value={motivoReversion}
+                          onChange={(e) => setMotivoReversion(e.target.value)}
+                          placeholder="Ej. El cliente desistió de la compra"
+                        />
+                      </div>
                     )}
                   </section>
                 </div>
