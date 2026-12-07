@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { reporteInventario } from '../services/reportesService.js'
-import { formatearCelda } from '../formato.js'
+import ReporteTabla from '../components/ReporteTabla.jsx'
 
 export default function ReporteInventario() {
-  const [reporte, setReporte] = useState([])
+  const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [diasVencimiento, setDiasVencimiento] = useState('60')
@@ -13,7 +13,7 @@ export default function ReporteInventario() {
     setError('')
     try {
       const datos = await reporteInventario({ dias_vencimiento: diasVencimiento })
-      setReporte(Array.isArray(datos) ? datos : [])
+      setReporte(datos ?? {})
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
     } finally {
@@ -53,31 +53,34 @@ export default function ReporteInventario() {
 
       {cargando ? (
         <div className="loading-state" role="status">Generando reporte...</div>
-      ) : reporte.length === 0 ? (
-        <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{formatearCelda(val)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <ReporteTabla
+            titulo="Inventario valorizado"
+            filas={reporte.valorizado ?? []}
+            etiquetas={{
+              producto: 'Producto',
+              unidades: 'Unidades',
+              valor_al_costo: 'Valor al costo',
+            }}
+            moneda={['valor_al_costo']}
+          />
+          <ReporteTabla
+            titulo="Vencimientos"
+            filas={reporte.vencimientos ?? []}
+            etiquetas={{
+              id_producto: 'ID producto',
+              nombre: 'Producto',
+              presentacion: 'Presentación',
+              id_lote: 'ID lote',
+              numero_lote: 'Número de lote',
+              fecha_vencimiento: 'Fecha de vencimiento',
+              cantidad: 'Cantidad',
+              dias_restantes: 'Días restantes',
+              situacion: 'Situación',
+            }}
+          />
+        </>
       )}
     </div>
   )

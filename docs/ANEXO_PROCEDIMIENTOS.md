@@ -309,6 +309,34 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
 
+### Contrato de resultsets
+
+Cada procedimiento devuelve varios resultsets independientes, **en este orden**. El backend no los mezcla ni descarta; los entrega con los nombres indicados. Un resultset sin filas es un array vacío.
+
+#### `usp_Reporte_Ventas` → `{ porDia, porProducto, porMedioPago }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `porDia` | `dia`, `ventas`, `total`, `descuentos` |
+| 2 | `porProducto` | `producto`, `unidades`, `importe` |
+| 3 | `porMedioPago` | `medio_pago`, `cobros`, `importe` |
+
+#### `usp_Reporte_Compras` → `{ porProveedor, porProducto }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar` |
+| 2 | `porProducto` | `producto`, `unidades`, `costo_factura`, `costo_ajustado` |
+
+#### `usp_Reporte_Inventario` → `{ valorizado, vencimientos }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `valorizado` | `producto`, `unidades`, `valor_al_costo` |
+| 2 | `vencimientos` | `id_producto`, `nombre`, `presentacion`, `id_lote`, `numero_lote`, `fecha_vencimiento`, `cantidad`, `dias_restantes`, `situacion` |
+
+`usp_Reporte_Inventario` obtiene `vencimientos` ejecutando `usp_Inventario_AlertasVencimiento`. `@dias_vencimiento` se pasa a ese procedimiento; `NULL` usa `DIAS_ALERTA_VENCIMIENTO`.
+
 
 ## Procedimientos internos / auxiliares
 
