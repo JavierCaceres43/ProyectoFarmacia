@@ -4,6 +4,7 @@ import {
   cancelarVenta,
   confirmarVenta,
   listarClientes,
+  listarPresentaciones,
   listarProductos,
   obtenerSesionActual,
   registrarVenta,
@@ -23,7 +24,8 @@ export default function NuevaVenta() {
   const [idCliente, setIdCliente] = useState('')
   const [aCredito, setACredito] = useState(false)
   const [diasCredito, setDiasCredito] = useState('')
-  const [items, setItems] = useState([{ id_producto: '', cantidad: 1, descuento_manual: 0 }])
+  const [items, setItems] = useState([{ id_producto: '', cantidad: 1, descuento_manual: 0, id_presentacion: '' }])
+  const [presentaciones, setPresentaciones] = useState({})
   const [venta, setVenta] = useState(null)
 
   useEffect(() => {
@@ -50,6 +52,17 @@ export default function NuevaVenta() {
     ))
   }, [productos, buscarProducto])
 
+  const idsProducto = items.map((i) => i.id_producto).filter(Boolean).join(',')
+
+  useEffect(() => {
+    let activo = true
+    const ids = idsProducto.split(',').filter(Boolean)
+    Promise.all(ids.map((id) => listarPresentaciones(id).then((datos) => [id, Array.isArray(datos) ? datos : []])))
+      .then((pares) => { if (activo) setPresentaciones(Object.fromEntries(pares)) })
+      .catch(() => { if (activo) setPresentaciones({}) })
+    return () => { activo = false }
+  }, [idsProducto])
+
   const carrito = useMemo(() => items.map((item) => {
     const producto = productos.find((p) => p.id_producto === Number(item.id_producto))
     const precio = Number(producto?.precio_venta || 0)
@@ -65,7 +78,7 @@ export default function NuevaVenta() {
   }), [carrito])
 
   const agregarItem = () => {
-    setItems((actual) => [...actual, { id_producto: '', cantidad: 1, descuento_manual: 0 }])
+    setItems((actual) => [...actual, { id_producto: '', cantidad: 1, descuento_manual: 0, id_presentacion: '' }])
   }
 
   const cambiarItem = (index, campo, valor) => {
@@ -87,6 +100,7 @@ export default function NuevaVenta() {
         id_producto: Number(item.id_producto),
         cantidad: Number(item.cantidad),
         descuento_manual: Number(item.descuento_manual || 0),
+        ...(item.id_presentacion ? { id_presentacion: Number(item.id_presentacion) } : {}),
       }))
       const resultado = await registrarVenta({
         id_sesion: sesion?.id_sesion,
@@ -216,7 +230,7 @@ export default function NuevaVenta() {
                                 } else {
                                   setItems((actual) => [
                                     ...actual.filter((i) => i.id_producto !== ''),
-                                    { id_producto: producto.id_producto, cantidad: 1, descuento_manual: 0 },
+                                    { id_producto: producto.id_producto, cantidad: 1, descuento_manual: 0, id_presentacion: '' },
                                   ])
                                 }
                               }}
@@ -247,6 +261,21 @@ export default function NuevaVenta() {
                       <option value="">Seleccione...</option>
                       {productos.map((p) => (
                         <option key={p.id_producto} value={p.id_producto}>{p.nombre}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Presentación</label>
+                    <select
+                      value={item.id_presentacion}
+                      onChange={(e) => cambiarItem(index, 'id_presentacion', e.target.value)}
+                      disabled={!item.id_producto}
+                    >
+                      <option value="">Unidad base (automática)</option>
+                      {(presentaciones[item.id_producto] || []).map((p) => (
+                        <option key={p.id_presentacion} value={p.id_presentacion}>
+                          {p.nombre} · ×{p.factor} · Bs {p.precio_venta}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -333,10 +362,15 @@ export default function NuevaVenta() {
                 <input id="a_credito" type="checkbox" checked={aCredito} onChange={(e) => setACredito(e.target.checked)} disabled={venta.estado !== 'Pendiente'} />
               </div>
               {aCredito && (
-                <div className="form-group">
-                  <label htmlFor="dias_credito">Días de crédito</label>
-                  <input id="dias_credito" type="number" min="1" value={diasCredito} onChange={(e) => setDiasCredito(e.target.value)} />
-                </div>
+                <>
+                  <div className="form-group">
+                    <label htmlFor="dias_credito">Días de crédito (vacío = plazo del cliente)</label>
+                    <input id="dias_credito" type="number" min="1" value={diasCredito} onChange={(e) => setDiasCredito(e.target.value)} />
+                  </div>
+                  <div className="alert alert-warning" role="status">
+                    Si el cliente tiene deuda vencida, la confirmación será bloqueada según `BLOQUEAR_CREDITO_POR_MORA`.
+                  </div>
+                </>
               )}
               <div className="ventas-row-actions" style={{ marginTop: '12px' }}>
                 <button type="button" className="btn btn-outline" onClick={() => navigate('/dashboard/ventas/cobros', { state: { id_venta: venta.id_venta } })}>

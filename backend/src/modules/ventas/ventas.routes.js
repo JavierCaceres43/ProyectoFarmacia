@@ -3,6 +3,8 @@ import {
   getComprobante,
   getCuentasPorCobrar,
   getDetalleVenta,
+  getPresentaciones,
+  getSaldosFavor,
   getVentas,
   postAnular,
   postCancelar,
@@ -35,6 +37,8 @@ router.post('/ventas/:id/devoluciones', devolverVenta, postDevolucion);
 router.post('/ventas/cobros', operarVentas, postCobro);
 router.post('/ventas/cobros/:id/revertir', operarVentas, postRevertirCobro);
 
+router.get('/ventas/presentaciones', operarVentas, getPresentaciones);
+router.get('/ventas/saldos-favor', operarVentas, getSaldosFavor);
 router.get('/ventas/cuentas-por-cobrar', gestionarCredito, getCuentasPorCobrar);
 router.post('/ventas/cuentas-por-cobrar/cobros', gestionarCredito, postCobroCuenta);
 

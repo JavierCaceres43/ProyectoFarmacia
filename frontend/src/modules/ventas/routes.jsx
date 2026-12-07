@@ -1,5 +1,6 @@
 import './ventas.css'
 import RequireAuth from '../../components/RequireAuth.jsx'
+import DashboardVentas from './pages/DashboardVentas.jsx'
 import NuevaVenta from './pages/NuevaVenta.jsx'
 import ListarVentas from './pages/ListarVentas.jsx'
 import Cobros from './pages/Cobros.jsx'
@@ -8,6 +9,14 @@ import Anulaciones from './pages/Anulaciones.jsx'
 import CuentasPorCobrar from './pages/CuentasPorCobrar.jsx'
 
 export default [
+  {
+    path: 'ventas/dashboard',
+    element: (
+      <RequireAuth permiso="VENTAS_CONSULTAR">
+        <DashboardVentas />
+      </RequireAuth>
+    ),
+  },
   {
     path: 'ventas/nueva',
     element: (

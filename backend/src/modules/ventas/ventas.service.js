@@ -182,6 +182,7 @@ export async function registrarCobro(user, datos) {
     monto: [sql.Decimal(14, 2), monto],
     referencia: [sql.NVarChar(60), datos.referencia || null],
     id_usuario: [sql.Int, user.id_usuario],
+    id_saldo: [sql.Int, entero(datos.id_saldo, 'El saldo a favor')],
   }, { user });
   return firstRecord(recordsets);
 }
@@ -238,6 +239,25 @@ export async function listarDetalleVenta(user, idVenta) {
   if (!id) throw new HttpError(422, 'El id de venta es obligatorio.', 'VALIDATION_ERROR');
   const recordsets = await callProc('usp_Venta_Detalle_Listar', {
     id_venta: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return recordsets?.[0] || [];
+}
+
+export async function listarPresentaciones(user, idProducto) {
+  const producto = entero(idProducto, 'El producto');
+  if (!producto) throw new HttpError(422, 'El id de producto es obligatorio.', 'VALIDATION_ERROR');
+  const recordsets = await callProc('usp_Presentacion_Listar', {
+    id_producto: [sql.Int, producto],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return recordsets?.[0] || [];
+}
+
+export async function listarSaldosFavor(user, idCliente) {
+  const cliente = entero(idCliente, 'El cliente');
+  const recordsets = await callProc('usp_SaldoFavor_Listar', {
+    id_cliente: [sql.Int, cliente],
     id_usuario_consulta: [sql.Int, user.id_usuario],
   }, { user });
   return recordsets?.[0] || [];

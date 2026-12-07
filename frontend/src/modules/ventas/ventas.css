@@ -285,6 +285,44 @@
   display: none;
 }
 
+.ventas-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ventas-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.ventas-chart-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 90px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.ventas-chart-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.ventas-chart-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+}
+
+@media (max-width: 900px) {
+  .ventas-dashboard-grid { grid-template-columns: 1fr; }
+}
+
 @media print {
   body * { visibility: hidden; }
   .ventas-modal, .ventas-modal * { visibility: visible; }
