@@ -4,6 +4,7 @@ import DatosPersonales from './pages/DatosPersonales.jsx'
 import RolesPermisos from './pages/RolesPermisos.jsx'
 import Usuarios from './pages/Usuarios.jsx'
 import './seguridad.css'
+import '../seguridad-administracion.css'
 
 const rutasSeguridad = [
   {
