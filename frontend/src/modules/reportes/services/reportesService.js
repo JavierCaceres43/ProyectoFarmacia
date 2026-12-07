@@ -29,3 +29,10 @@ export const reporteInventario = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/inventario${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const antiguedadCobrar = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.fecha_corte) query.set('fecha_corte', filtros.fecha_corte)
+  const sufijo = query.toString()
+  return solicitar(`/reportes/antiguedad-cobrar${sufijo ? `?${sufijo}` : ''}`)
+}
