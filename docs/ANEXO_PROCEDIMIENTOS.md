@@ -306,7 +306,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
 | `usp_Reporte_Ventas` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 2989 |
-| `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3004 |
+| `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT, @fecha_base NVARCHAR(10) = N'Factura', @estado NVARCHAR(20) = NULL` | REPORTES_VER | no | no | 50001, 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
 
 ### Contrato de resultsets
@@ -327,6 +327,8 @@ Cada procedimiento devuelve varios resultsets independientes, **en este orden**.
 |---|---|---|
 | 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar` |
 | 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado` |
+
+Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`; `@fecha_base = N'Recepcion'` usa la última `Recepcion.fecha` confirmada. `@estado = NULL` incluye todos los estados menos `Anulada`; un valor filtra exactamente ese estado, incluso `Anulada`. Valores de `@estado`: `Registrada`, `Recibida parcial`, `Recibida`, `Anulada`.
 
 #### `usp_Reporte_Inventario` → `{ valorizado, vencimientos }`
 
