@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../services/AuthProvider.jsx'
-import { listarProveedores, consultarSaldoProveedor } from '../services/proveedoresClientesService.js'
+import { listarTodosProveedores, consultarSaldoProveedor } from '../services/proveedoresClientesService.js'
 import '../proveedores-clientes.css'
 
 const formatoMoneda = new Intl.NumberFormat('es-BO', {
@@ -20,10 +20,10 @@ export default function SaldosProveedores() {
     let activo = true
     setCargando(true)
     setError('')
-    listarProveedores({ incluirDeshabilitados: 1 })
+    listarTodosProveedores({ incluirDeshabilitados: true })
       .then(async (data) => {
         if (!activo) return
-        const proveedores = Array.isArray(data?.items) ? data.items : []
+        const proveedores = Array.isArray(data) ? data : []
         const enriquecidos = await Promise.all(
           proveedores.map(async (p) => {
             try {

@@ -1,0 +1,165 @@
+:is(.seguridad-module, .administracion-module) {
+  --gestion-accent: #752640;
+  --gestion-dark: #421022;
+  --gestion-border: #eadce1;
+  --gestion-tint: #f8edf1;
+  padding: clamp(14px, 3vw, 32px);
+}
+
+.main-content:has(> :is(.seguridad-module, .administracion-module)) {
+  background:
+    radial-gradient(circle, #75264016 1px, transparent 1.5px) top right / 20px 20px,
+    radial-gradient(ellipse at top right, #efd9e4, transparent 62%),
+    linear-gradient(155deg, #fffdfa, #f7eee9);
+}
+
+:is(.seguridad-module, .administracion-module) .module-header {
+  align-items: center;
+  flex-wrap: wrap;
+  padding: clamp(19px, 3vw, 32px);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top right, #98506c70, transparent 65%),
+    linear-gradient(120deg, var(--gestion-dark), var(--gestion-accent));
+}
+
+:is(.seguridad-module, .administracion-module) .module-header h1 {
+  color: #fff9f6;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.18;
+}
+
+:is(.seguridad-module, .administracion-module) .module-header :is(.module-kicker, .module-subtitle) {
+  color: #f9e2ea;
+}
+
+:is(.seguridad-module, .administracion-module) :is(.card, .role-option, .permission-option) {
+  min-width: 0;
+  border-color: var(--gestion-border);
+}
+
+:is(.seguridad-module, .administracion-module) .card {
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #4210220c;
+}
+
+:is(.seguridad-module, .administracion-module) .card h2 {
+  color: var(--gestion-dark);
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+:is(.seguridad-module, .administracion-module) .data-table th {
+  background: var(--gestion-tint);
+  color: var(--gestion-dark);
+}
+
+:is(.seguridad-module, .administracion-module) .data-table td {
+  border-color: var(--gestion-border);
+}
+
+:is(.seguridad-module, .administracion-module) .data-table tbody tr:hover {
+  background: #fdf6f8;
+}
+
+:is(.seguridad-module, .administracion-module) .btn-primary {
+  background: var(--gestion-accent);
+  border-color: var(--gestion-accent);
+  color: #fff;
+}
+
+:is(.seguridad-module, .administracion-module) .btn-primary:hover:not(:disabled) {
+  background: var(--gestion-dark);
+}
+
+:is(.seguridad-module, .administracion-module) .module-header .btn {
+  background: #fff9f6;
+  border-color: #fff9f6;
+  color: var(--gestion-dark);
+}
+
+:is(.seguridad-module, .administracion-module) .module-header .btn:hover:not(:disabled) {
+  background: #f7dfe8;
+}
+
+:is(.seguridad-module, .administracion-module) :is(input, select, textarea):focus {
+  border-color: var(--gestion-accent);
+  box-shadow: 0 0 0 3px #75264026;
+}
+
+:is(.seguridad-module, .administracion-module) :is(button, a):focus-visible {
+  outline: 2px solid var(--gestion-accent);
+  outline-offset: 3px;
+}
+
+:is(.seguridad-module, .administracion-module) .module-header :is(button, a):focus-visible {
+  outline-color: #fff;
+}
+
+.seguridad-module .role-option.selected,
+.seguridad-module .permission-option:has(input:checked) {
+  background: var(--gestion-tint);
+  border-color: var(--gestion-accent);
+}
+
+.administracion-module :is(.parameter-key, .backup-path) {
+  background: var(--gestion-tint);
+  color: var(--gestion-dark);
+}
+
+@media (min-width: 900px) {
+  :is(.seguridad-module, .administracion-module) .module-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 144px;
+    overflow: hidden;
+    padding-inline-end: 148px;
+    background:
+      radial-gradient(circle at calc(100% - 66px) 50%, #f6bac82b 0 49px, transparent 50px),
+      radial-gradient(circle at calc(100% - 66px) 50%, transparent 0 57px, #f6bac850 58px 59px, transparent 60px),
+      radial-gradient(circle at calc(100% - 66px) 50%, transparent 0 77px, #f6bac830 78px 79px, transparent 80px),
+      linear-gradient(120deg, var(--gestion-dark), #87334f);
+  }
+
+  :is(.seguridad-module, .administracion-module) .module-header::before,
+  :is(.seguridad-module, .administracion-module) .module-header::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    pointer-events: none;
+  }
+
+  .seguridad-module .module-header::before {
+    right: 37px;
+    width: 58px;
+    height: 67px;
+    transform: translateY(-50%);
+    background: linear-gradient(135deg, #fff4ee, #d78ca7);
+    clip-path: polygon(50% 0, 98% 17%, 94% 58%, 80% 78%, 50% 100%, 20% 78%, 6% 58%, 2% 17%);
+  }
+
+  .seguridad-module .module-header::after {
+    right: 54px;
+    width: 24px;
+    height: 13px;
+    border-bottom: 4px solid #61203a;
+    border-left: 4px solid #61203a;
+    transform: translateY(-68%) rotate(-45deg);
+  }
+
+  .administracion-module .module-header::before {
+    right: 38px;
+    width: 56px;
+    height: 66px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #fff4ee, #d78ca7);
+    transform: translateY(-50%) rotate(8deg);
+  }
+
+  .administracion-module .module-header::after {
+    right: 51px;
+    width: 30px;
+    height: 32px;
+    background: repeating-linear-gradient(to bottom, #752640 0 3px, transparent 3px 10px);
+    transform: translateY(-50%) rotate(8deg);
+  }
+}

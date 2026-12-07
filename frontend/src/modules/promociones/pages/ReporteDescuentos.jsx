@@ -1,5 +1,50 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { reporteDescuentos } from '../services/promocionesService.js'
+
+const fmtBs = (valor) => new Intl.NumberFormat('es-BO', {
+  style: 'currency',
+  currency: 'BOB',
+}).format(Number(valor || 0))
+
+const fmtNum = (valor) => (valor === null || valor === undefined ? '—' : String(valor))
+
+const fmtPct = (valor) => {
+  if (valor === null || valor === undefined) return '—'
+  const n = Number(valor)
+  if (!Number.isFinite(n)) return '—'
+  const conSigno = n > 0 ? `+${n.toFixed(2)}` : n.toFixed(2)
+  return `${conSigno}%`
+}
+
+const COLUMNAS = [
+  { key: 'promocion', label: 'Promoción', render: (f) => f.promocion ?? '—' },
+  {
+    key: 'producto',
+    label: 'Producto',
+    render: (f) => f.producto ?? '—',
+  },
+  { key: 'marca', label: 'Marca', render: (f) => fmtNum(f.marca) },
+  { key: 'presentacion', label: 'Presentación', render: (f) => fmtNum(f.presentacion) },
+  { key: 'unidades', label: 'Unidades', render: (f) => fmtNum(f.unidades) },
+  { key: 'descuento_promocion', label: 'Desc. promoción', render: (f) => fmtBs(f.descuento_promocion) },
+  { key: 'descuento_manual', label: 'Desc. manual', render: (f) => fmtBs(f.descuento_manual) },
+  { key: 'descuento_total', label: 'Total desc.', render: (f) => fmtBs(f.descuento_total) },
+  { key: 'ventas_netas', label: 'Ventas netas', render: (f) => fmtBs(f.ventas_netas) },
+  {
+    key: 'unidades_anterior',
+    label: 'Unidades periodo anterior',
+    numerico: true,
+    render: (f) => fmtNum(f.unidades_anterior),
+  },
+  {
+    key: 'ventas_netas_anterior',
+    label: 'Ventas netas periodo anterior',
+    numerico: true,
+    render: (f) => (f.ventas_netas_anterior === null || f.ventas_netas_anterior === undefined ? '—' : fmtBs(f.ventas_netas_anterior)),
+  },
+  { key: 'variacion_unidades_pct', label: 'Var. unidades', render: (f) => fmtPct(f.variacion_unidades_pct) },
+  { key: 'variacion_ventas_pct', label: 'Var. ventas', render: (f) => fmtPct(f.variacion_ventas_pct) },
+]
 
 export default function ReporteDescuentos() {
   const [reporte, setReporte] = useState([])
@@ -12,6 +57,10 @@ export default function ReporteDescuentos() {
       setError('Las fechas de inicio y fin son obligatorias.')
       return
     }
+    if (filtros.hasta < filtros.desde) {
+      setError('La fecha de fin no puede ser anterior a la de inicio.')
+      return
+    }
     setCargando(true)
     setError('')
     try {
@@ -19,6 +68,7 @@ export default function ReporteDescuentos() {
       setReporte(Array.isArray(datos) ? datos : [])
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
+      setReporte([])
     } finally {
       setCargando(false)
     }
@@ -35,7 +85,10 @@ export default function ReporteDescuentos() {
         <div>
           <p className="module-kicker">Promociones y descuentos</p>
           <h1>Reporte de descuentos</h1>
-          <p className="module-subtitle">Consulte el reporte de descuentos aplicados.</p>
+          <p className="module-subtitle">
+            Consulte el reporte de descuentos aplicados, agrupado por promoción y producto,
+            con comparación contra el periodo anterior de igual duración.
+          </p>
         </div>
       </div>
 
@@ -71,16 +124,16 @@ export default function ReporteDescuentos() {
             <table className="data-table">
               <thead>
                 <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
+                  {COLUMNAS.map((col) => (
+                    <th key={col.key} scope="col">{col.label}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{val !== null && val !== undefined ? String(val) : '—'}</td>
+                {reporte.map((fila) => (
+                  <tr key={`${fila.id_promocion ?? 'm'}-${fila.id_producto}`}>
+                    {COLUMNAS.map((col) => (
+                      <td key={col.key}>{col.render(fila)}</td>
                     ))}
                   </tr>
                 ))}

@@ -4,6 +4,7 @@ import {
   postCliente,
   putCliente,
   postDeshabilitarCliente,
+  postHabilitarCliente,
   getProveedores,
   postProveedor,
   putProveedor,
@@ -11,6 +12,9 @@ import {
   postHabilitarProveedor,
   getSaldoProveedor,
   getSaldoCliente,
+  getPreciosProveedor,
+  postPrecioProveedor,
+  getProductosPrecio,
 } from './proveedores-clientes.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -65,6 +69,29 @@ router.post(
   '/proveedores-clientes/clientes/:id/deshabilitar',
   requirePermission('CLIENTES_GESTIONAR'),
   postDeshabilitarCliente,
+);
+router.post(
+  '/proveedores-clientes/clientes/:id/habilitar',
+  requirePermission('CLIENTES_GESTIONAR'),
+  postHabilitarCliente,
+);
+
+// ---------- Precios por proveedor ----------
+
+router.get(
+  '/proveedores-clientes/precios-proveedor',
+  requirePermission('PROVEEDORES_GESTIONAR', 'COMPRAS_CONSULTAR'),
+  getPreciosProveedor,
+);
+router.post(
+  '/proveedores-clientes/precios-proveedor',
+  requirePermission('PROVEEDORES_GESTIONAR'),
+  postPrecioProveedor,
+);
+router.get(
+  '/proveedores-clientes/productos',
+  requirePermission('PROVEEDORES_GESTIONAR'),
+  getProductosPrecio,
 );
 
 // ---------- Saldos ----------

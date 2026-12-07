@@ -165,7 +165,7 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 | `usp_Lote_MarcarVencidos` | `—` | — | no | no | — | 1786 |
 | `usp_MovimientoInventario_Consultar` | `@id_producto INT = NULL, @id_lote INT = NULL, @desde DATE = NULL, @hasta DATE = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1794 |
 | `usp_Inventario_Ajustar` | `@id_lote INT, @tipo NVARCHAR(15), @cantidad INT, @motivo NVARCHAR(200), @id_usuario INT, @id_aprobador INT` | INVENTARIO_AJUSTAR, INVENTARIO_AJUSTE_APROBAR | sí | sí | 50001, 50003 | 1806 |
-| `usp_Inventario_AlertasVencimiento` | `@dias INT = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1821 |
+| `usp_Inventario_AlertasVencimiento` | `@dias INT = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR, REPORTES_VER | no | no | 50003 | 1821 |
 
 
 ## Ventas y crédito (`ventas`)
@@ -306,8 +306,38 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
 | `usp_Reporte_Ventas` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 2989 |
-| `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3004 |
+| `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT, @fecha_base NVARCHAR(10) = N'Factura', @estado NVARCHAR(20) = NULL` | REPORTES_VER | no | no | 50001, 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
+
+### Contrato de resultsets
+
+Cada procedimiento devuelve varios resultsets independientes, **en este orden**. El backend no los mezcla ni descarta; los entrega con los nombres indicados. Un resultset sin filas es un array vacío.
+
+#### `usp_Reporte_Ventas` → `{ porDia, porProducto, porMedioPago }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `porDia` | `dia`, `ventas`, `total`, `descuentos`, `devoluciones`, `total_neto` |
+| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `importe`, `devueltas`, `importe_neto` |
+| 3 | `porMedioPago` | `medio_pago`, `tipo_cobro`, `cobros`, `importe` |
+
+#### `usp_Reporte_Compras` → `{ porProveedor, porProducto }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar` |
+| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado` |
+
+Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`; `@fecha_base = N'Recepcion'` usa la última `Recepcion.fecha` confirmada. `@estado = NULL` incluye todos los estados menos `Anulada`; un valor filtra exactamente ese estado, incluso `Anulada`. Valores de `@estado`: `Registrada`, `Recibida parcial`, `Recibida`, `Anulada`.
+
+#### `usp_Reporte_Inventario` → `{ valorizado, vencimientos }`
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `valorizado` | `producto`, `marca`, `presentacion`, `unidades`, `valor_al_costo` |
+| 2 | `vencimientos` | `id_producto`, `nombre`, `presentacion`, `id_lote`, `numero_lote`, `fecha_vencimiento`, `cantidad`, `dias_restantes`, `situacion` |
+
+`usp_Reporte_Inventario` obtiene `vencimientos` ejecutando `usp_Inventario_AlertasVencimiento`. `@dias_vencimiento` se pasa a ese procedimiento; `NULL` usa `DIAS_ALERTA_VENCIMIENTO`.
 
 
 ## Procedimientos internos / auxiliares

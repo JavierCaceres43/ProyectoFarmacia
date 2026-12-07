@@ -16,7 +16,7 @@ export const reporteVentas = (filtros = {}) => {
 
 export const reporteCompras = (filtros = {}) => {
   const query = new URLSearchParams()
-  for (const nombre of ['desde', 'hasta']) {
+  for (const nombre of ['desde', 'hasta', 'fecha_base', 'estado']) {
     if (filtros[nombre]) query.set(nombre, filtros[nombre])
   }
   const sufijo = query.toString()

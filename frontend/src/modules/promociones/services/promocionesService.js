@@ -9,6 +9,8 @@ function cuerpo(method, data) {
   return { method, body: JSON.stringify(data) }
 }
 
+export const simularPromocion = (id) => solicitar(`/promociones/${id}/simulacion`)
+
 export const listarPromociones = (filtros = {}) => {
   const query = new URLSearchParams()
   if (filtros.id_campana) query.set('id_campana', filtros.id_campana)
@@ -17,9 +19,28 @@ export const listarPromociones = (filtros = {}) => {
   return solicitar(`/promociones${sufijo ? `?${sufijo}` : ''}`)
 }
 
+export const listarPromocionesVigentes = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.id_campana) query.set('id_campana', filtros.id_campana)
+  const sufijo = query.toString()
+  return solicitar(`/promociones/vigentes${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const listarCampanas = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.estado) query.set('estado', filtros.estado)
+  const sufijo = query.toString()
+  return solicitar(`/promociones/campanas${sufijo ? `?${sufijo}` : ''}`)
+}
+
 export const registrarCampana = (datos) => solicitar(
   '/promociones/campanas',
   cuerpo('POST', datos),
+)
+
+export const modificarCampana = (id, datos) => solicitar(
+  `/promociones/campanas/${id}`,
+  cuerpo('PUT', datos),
 )
 
 export const activarCampana = (id) => solicitar(
@@ -50,6 +71,11 @@ export const configurarDescuento = (id, datos) => solicitar(
 export const asignarProductos = (id, productos) => solicitar(
   `/promociones/${id}/productos`,
   cuerpo('POST', { productos }),
+)
+
+export const asignarAlcance = (id, alcances) => solicitar(
+  `/promociones/${id}/alcances`,
+  cuerpo('POST', { alcances }),
 )
 
 export const desactivarPromocion = (id, motivo) => solicitar(

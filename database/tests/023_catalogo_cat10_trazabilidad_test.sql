@@ -179,10 +179,10 @@ BEGIN TRY
         BEGIN CATCH
             SET @n = ERROR_NUMBER(); SET @msg = ERROR_MESSAGE();
         END CATCH
-        IF @n <> 50001
-            THROW 51000, N'FALLO CAT-10 6a: stock sin confirmar debe dar 50001.', 1;
-        IF CHARINDEX(N'stock disponible', @msg) = 0
-            THROW 51000, N'FALLO CAT-10 6b: mensaje debe mencionar stock disponible.', 1;
+        IF @n <> 50002
+            THROW 51000, N'FALLO CAT-10 6a: stock sin confirmar debe dar 50002.', 1;
+        IF CHARINDEX(N'unidad(es) en stock', @msg) = 0
+            THROW 51000, N'FALLO CAT-10 6b: mensaje debe mencionar unidad(es) en stock.', 1;
     ROLLBACK;
 
     /* ---------- 7. Regresion CAT-07: busqueda por presentacion y acentos ---------- */

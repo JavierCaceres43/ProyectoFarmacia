@@ -32,7 +32,7 @@ export default function CambiarContrasena() {
   }
 
   return (
-    <div className="module-page module-page-narrow">
+    <div className="module-page module-page-narrow seguridad-module">
       <div className="module-header">
         <div>
           <p className="module-kicker">Seguridad</p>

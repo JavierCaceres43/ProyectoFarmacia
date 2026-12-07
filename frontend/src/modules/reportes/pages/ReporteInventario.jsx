@@ -1,18 +1,35 @@
 import { useEffect, useState } from 'react'
 import { reporteInventario } from '../services/reportesService.js'
+import ReporteTabla from '../components/ReporteTabla.jsx'
+import { filtrarFilas } from '../filtros.js'
 
 export default function ReporteInventario() {
-  const [reporte, setReporte] = useState([])
+  const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [diasVencimiento, setDiasVencimiento] = useState('60')
+  const [texto, setTexto] = useState('')
+  const [situacion, setSituacion] = useState('Todas')
 
   const buscar = async () => {
+    const mensajeDias = 'Los días de vencimiento deben ser un número entero mayor o igual a 0.'
+    const campoDias = document.getElementById('dias_vencimiento')
+    if (campoDias?.validity?.badInput) {
+      setError(mensajeDias)
+      return
+    }
+    if (diasVencimiento.trim() !== '') {
+      const dias = Number(diasVencimiento)
+      if (!Number.isInteger(dias) || dias < 0) {
+        setError(mensajeDias)
+        return
+      }
+    }
     setCargando(true)
     setError('')
     try {
       const datos = await reporteInventario({ dias_vencimiento: diasVencimiento })
-      setReporte(Array.isArray(datos) ? datos : [])
+      setReporte(datos ?? {})
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
     } finally {
@@ -25,6 +42,14 @@ export default function ReporteInventario() {
     buscar().then(() => { if (!activo) return })
     return () => { activo = false }
   }, [])
+
+  const valorizado = reporte.valorizado ?? []
+  const vencimientos = reporte.vencimientos ?? []
+  const valorizadoFiltrado = filtrarFilas(valorizado, texto)
+  const vencimientosPorTexto = filtrarFilas(vencimientos, texto)
+  const vencimientosFiltrados = situacion === 'Todas'
+    ? vencimientosPorTexto
+    : vencimientosPorTexto.filter((fila) => fila.situacion === situacion)
 
   return (
     <div className="module-page">
@@ -40,10 +65,46 @@ export default function ReporteInventario() {
         <div className="toolbar-group">
           <div className="form-group">
             <label htmlFor="dias_vencimiento">Días de vencimiento</label>
-            <input id="dias_vencimiento" type="number" value={diasVencimiento} onChange={(e) => setDiasVencimiento(e.target.value)} />
+            <input
+              id="dias_vencimiento"
+              type="number"
+              value={diasVencimiento}
+              min="0"
+              step="1"
+              onChange={(e) => setDiasVencimiento(e.target.value)}
+            />
           </div>
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
+          </button>
+          <div className="form-group">
+            <label htmlFor="filtro-producto-lote">Filtrar producto/lote</label>
+            <input
+              id="filtro-producto-lote"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="situacion-vencimiento">Situación</label>
+            <select
+              id="situacion-vencimiento"
+              value={situacion}
+              onChange={(e) => setSituacion(e.target.value)}
+            >
+              <option value="Todas">Todas</option>
+              <option value="Vencido">Vencido</option>
+              <option value="Por vencer">Por vencer</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => { setTexto(''); setSituacion('Todas') }}
+            disabled={!texto && situacion === 'Todas'}
+          >
+            Limpiar
           </button>
         </div>
       </div>
@@ -52,31 +113,38 @@ export default function ReporteInventario() {
 
       {cargando ? (
         <div className="loading-state" role="status">Generando reporte...</div>
-      ) : reporte.length === 0 ? (
-        <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{val !== null && val !== undefined ? String(val) : '—'}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <p className="module-subtitle">{valorizadoFiltrado.length} de {valorizado.length} filas</p>
+          <ReporteTabla
+            titulo="Inventario valorizado"
+            filas={valorizadoFiltrado}
+            etiquetas={{
+              producto: 'Producto',
+              marca: 'Marca',
+              presentacion: 'Presentación',
+              unidades: 'Unidades',
+              valor_al_costo: 'Valor al costo',
+            }}
+            moneda={['valor_al_costo']}
+          />
+          <p className="module-subtitle">{vencimientosFiltrados.length} de {vencimientos.length} filas</p>
+          <ReporteTabla
+            titulo="Vencimientos"
+            filas={vencimientosFiltrados}
+            etiquetas={{
+              id_producto: 'ID producto',
+              nombre: 'Producto',
+              presentacion: 'Presentación',
+              id_lote: 'ID lote',
+              numero_lote: 'Número de lote',
+              fecha_vencimiento: 'Fecha de vencimiento',
+              cantidad: 'Cantidad',
+              dias_restantes: 'Días restantes',
+              situacion: 'Situación',
+            }}
+          />
+        </>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../services/AuthProvider.jsx'
-import { listarClientes, consultarSaldoCliente } from '../services/proveedoresClientesService.js'
+import { listarTodosClientes, consultarSaldoCliente } from '../services/proveedoresClientesService.js'
 import '../proveedores-clientes.css'
 
 const formatoMoneda = new Intl.NumberFormat('es-BO', {
@@ -20,7 +20,7 @@ export default function SaldosClientes() {
     let activo = true
     setCargando(true)
     setError('')
-    listarClientes({ incluirDeshabilitados: 1 })
+    listarTodosClientes({ incluirDeshabilitados: true })
       .then(async (data) => {
         if (!activo) return
         const clientes = Array.isArray(data) ? data : []
@@ -108,7 +108,7 @@ export default function SaldosClientes() {
                   return (
                     <tr key={c.id_cliente}>
                       <td>{c.nombre}</td>
-                      <td>{c.documento}</td>
+                      <td>{c.documento || '—'}</td>
                       <td className="pc-num">{formatoMoneda.format(limite)}</td>
                       <td className={`pc-num ${adeudado > 0 ? 'pc-saldo-alto' : ''}`}>
                         {formatoMoneda.format(adeudado)}

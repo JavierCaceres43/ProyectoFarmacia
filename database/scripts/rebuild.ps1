@@ -14,6 +14,10 @@
     Ejecuta la prueba de flujo completo (07) despues de la instalacion.
     La base queda con datos de prueba.
 
+.PARAMETER ConDemo
+    Carga los datos de demostracion (database\demo\datos_demo.sql) despues de la instalacion.
+    La base queda con datos de ejemplo en todos los modulos. No se combina con -ConPrueba.
+
 .PARAMETER ConRoles
     Aplica los roles de SQL Server (08) al final.
 
@@ -30,12 +34,14 @@
     .\rebuild.ps1 -DryRun
     .\rebuild.ps1 -Force
     .\rebuild.ps1 -Force -ConPrueba
+    .\rebuild.ps1 -Force -ConDemo
     .\rebuild.ps1 -Force -ConRoles -Servidor "localhost\SQLEXPRESS"
 #>
 
 param(
     [switch]$Force,
     [switch]$ConPrueba,
+    [switch]$ConDemo,
     [switch]$ConRoles,
     [string]$Servidor = 'localhost',
     [switch]$PermitirServidorRemoto,
@@ -72,6 +78,7 @@ $raiz = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dirInstall = Join-Path $raiz 'database\install'
 $dirMigrations = Join-Path $raiz 'database\migrations'
 $dirTests = Join-Path $raiz 'database\tests'
+$demoFile = Join-Path $raiz 'database\demo\datos_demo.sql'
 
 # ---------------------------------------------------------------------------
 # 4. Directorio de logs (limpiar si existe)
@@ -187,6 +194,16 @@ if ($ConPrueba) {
     }
 }
 
+# Validar -ConDemo: necesita una base recien creada, igual que la prueba 07
+if ($ConDemo -and $ConPrueba) {
+    Write-Host 'ERROR: -ConDemo y -ConPrueba no se combinan: ambos esperan una base recien creada.' -ForegroundColor Red
+    exit 1
+}
+if ($ConDemo -and -not (Test-Path $demoFile)) {
+    Write-Host "ERROR: Se pidio -ConDemo pero no existe $demoFile" -ForegroundColor Red
+    exit 1
+}
+
 # Validar 08 si -ConRoles
 if ($ConRoles) {
     $rolesFile = Join-Path $dirInstall '08_seguridad_roles_sql.sql'
@@ -285,6 +302,9 @@ if ($DryRun) {
     } else {
         Write-Host '  (no se ejecutara; agrega -ConPrueba)'
     }
+    Write-Host ''
+    Write-Host 'Datos de demostracion:' -ForegroundColor Cyan
+    if ($ConDemo) { Write-Host "  $demoFile" } else { Write-Host '  (no se cargaran; agrega -ConDemo)' }
     Write-Host ''
     Write-Host 'Roles:' -ForegroundColor Cyan
     if ($ConRoles) {
@@ -386,6 +406,29 @@ if ($ConPrueba) {
 }
 
 # ---------------------------------------------------------------------------
+# 10b. Datos de demostracion (opcional)
+# ---------------------------------------------------------------------------
+$demoCargada = $false
+if ($ConDemo) {
+    Write-Host 'Cargando datos de demostracion...' -ForegroundColor Cyan
+    $ok = Ejecutar-Sql -Archivo $demoFile -NombreLog 'datos_demo' -BaseDatos 'FarmaciaMaman'
+    if (-not $ok) {
+        Write-Host 'Fallo la carga de datos de demostracion (no se guardo nada). Revisa el log.' -ForegroundColor Red
+        exit 1
+    }
+    $logDemo = Join-Path $logDir 'datos_demo.log'
+    if ((Test-Path $logDemo) -and ((Get-Content $logDemo -Encoding UTF8 -Raw) -match 'DATOS DE DEMOSTRACI')) { $demoCargada = $true }
+    if (-not $demoCargada) {
+        Write-Host 'ERROR: No se encontro DATOS DE DEMOSTRACION CARGADOS en el log.' -ForegroundColor Red
+        exit 1
+    }
+    Write-Host ''
+    Write-Host 'AVISO: la base quedo con datos de demostracion. Usuarios: demo, demo.cajera, demo.cajero,' -ForegroundColor Yellow
+    Write-Host '  demo.contadora y demo.farmaceutico (sin contrasena). Para asignarles una, en backend\:' -ForegroundColor Yellow
+    Write-Host "  `$env:DEMO_PASSWORD = '<clave>'; npm run demo:claves" -ForegroundColor Yellow
+}
+
+# ---------------------------------------------------------------------------
 # 11. Roles de SQL (opcional, al final)
 # ---------------------------------------------------------------------------
 if ($ConRoles) {
@@ -432,6 +475,10 @@ if ($ConPrueba) {
     if ($huboFall) {
         Write-Host '  (Se encontro texto FALL en el log de la prueba)' -ForegroundColor Yellow
     }
+}
+
+if ($ConDemo) {
+    Write-Host '  Datos de demostracion: cargados' -ForegroundColor Green
 }
 
 Write-Host "Logs en: $logDir"

@@ -21,7 +21,7 @@ GO
 DECLARE @admin INT, @cat INT, @prod1 INT, @prod2 INT, @cod_id INT, @nuevo_id INT;
 DECLARE @n INT, @msg NVARCHAR(400), @hist_before INT, @hist_after INT;
 DECLARE @id_result TABLE (id_producto INT);
-DECLARE @codigo TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), estado NVARCHAR(12), stock_disponible INT, proximo_vencimiento DATE);
+DECLARE @codigo TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), estado NVARCHAR(12), stock_disponible INT, proximo_vencimiento DATE, tipo_dispensacion NVARCHAR(20), es_fraccionable BIT, unidad_base NVARCHAR(30), controla_lote BIT, cadena_frio BIT, es_medicamento BIT);
 DECLARE @firma TABLE (parameter_id INT PRIMARY KEY, nombre SYSNAME NOT NULL);
 
 BEGIN TRY

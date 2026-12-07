@@ -20,6 +20,18 @@ function fecha(valor, nombre) {
   return fechaValida;
 }
 
+// Fecha sin hora (columnas DATE): construir en hora local para no correr un dia
+// por el uso de useUTC:false en el pool. Las fechas completas se dejan tal cual.
+function fechaSQL(valor, nombre) {
+  const base = fecha(valor, nombre);
+  if (!base) return null;
+  if (typeof valor === 'string') {
+    const m = valor.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  return base;
+}
+
 function texto(valor, nombre, maximo) {
   if (typeof valor !== 'string' || !valor.trim() || valor.length > maximo) {
     throw new HttpError(422, `${nombre} es obligatorio y debe tener hasta ${maximo} caracteres.`, 'VALIDATION_ERROR');
@@ -27,11 +39,27 @@ function texto(valor, nombre, maximo) {
   return valor.trim();
 }
 
+const ESTADOS_CAMPANA = ['Pendiente', 'Vigente', 'Finalizada', 'Desactivada'];
+const TIPOS_CAMPANA = ['Descuento', 'General', '2x1', 'Combo'];
+
+export async function listarCampanas(user, filtros) {
+  const estado = filtros?.estado ? texto(filtros.estado, 'El estado', 20) : null;
+  if (estado && !ESTADOS_CAMPANA.includes(estado)) {
+    throw new HttpError(422, 'El estado debe ser Pendiente, Vigente, Finalizada o Desactivada.', 'VALIDATION_ERROR');
+  }
+  const [recordsets] = await callProc('usp_Campana_Listar', {
+    estado: [sql.NVarChar(20), estado],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function registrarCampana(user, datos) {
   const nombre = texto(datos.nombre, 'El nombre', 100);
   const tipo = texto(datos.tipo, 'El tipo', 40);
-  const fechaInicio = fecha(datos.fecha_inicio, 'La fecha de inicio');
-  const fechaFin = fecha(datos.fecha_fin, 'La fecha de fin');
+  if (!TIPOS_CAMPANA.includes(tipo)) throw new HttpError(422, 'El tipo de campaña no es válido.', 'VALIDATION_ERROR');
+  const fechaInicio = fechaSQL(datos.fecha_inicio, 'La fecha de inicio');
+  const fechaFin = fechaSQL(datos.fecha_fin, 'La fecha de fin');
   if (!fechaInicio || !fechaFin) {
     throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
   }
@@ -46,6 +74,31 @@ export async function registrarCampana(user, datos) {
     id_usuario: [sql.Int, user.id_usuario],
   }, { user });
   return firstRecord(recordsets);
+}
+
+export async function modificarCampana(user, idCampana, datos) {
+  const id = entero(idCampana, 'El id de campaña');
+  if (!id) throw new HttpError(422, 'El id de campaña es obligatorio.', 'VALIDATION_ERROR');
+  const nombre = texto(datos.nombre, 'El nombre', 100);
+  const tipo = texto(datos.tipo, 'El tipo', 40);
+  if (!TIPOS_CAMPANA.includes(tipo)) throw new HttpError(422, 'El tipo de campaña no es válido.', 'VALIDATION_ERROR');
+  const fechaInicio = fechaSQL(datos.fecha_inicio, 'La fecha de inicio');
+  const fechaFin = fechaSQL(datos.fecha_fin, 'La fecha de fin');
+  if (!fechaInicio || !fechaFin) {
+    throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
+  }
+  if (fechaFin <= fechaInicio) {
+    throw new HttpError(422, 'La fecha de fin debe ser posterior a la fecha de inicio.', 'VALIDATION_ERROR');
+  }
+  await callProc('usp_Campana_Modificar', {
+    id_campana: [sql.Int, id],
+    nombre: [sql.NVarChar(100), nombre],
+    tipo: [sql.NVarChar(40), tipo],
+    fecha_inicio: [sql.Date, fechaInicio],
+    fecha_fin: [sql.Date, fechaFin],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return { id_campana: id };
 }
 
 export async function activarCampana(user, idCampana) {
@@ -134,6 +187,18 @@ export async function asignarProductos(user, idPromocion, productos) {
   return firstRecord(recordsets);
 }
 
+export async function asignarAlcance(user, idPromocion, alcances) {
+  const id = entero(idPromocion, 'El id de promoción');
+  if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
+  if (!Array.isArray(alcances)) throw new HttpError(422, 'El alcance debe ser una lista.', 'VALIDATION_ERROR');
+  await callProc('usp_Promocion_AsignarAlcance', {
+    id_promocion: [sql.Int, id],
+    alcances: [sql.NVarChar(sql.MAX), JSON.stringify(alcances)],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return { id_promocion: id };
+}
+
 export async function desactivarPromocion(user, idPromocion, motivo) {
   const id = entero(idPromocion, 'El id de promoción');
   if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
@@ -144,6 +209,16 @@ export async function desactivarPromocion(user, idPromocion, motivo) {
     id_usuario: [sql.Int, user.id_usuario],
   }, { user });
   return firstRecord(recordsets);
+}
+
+export async function simularPromocion(user, idPromocion) {
+  const id = entero(idPromocion, 'El id de promoción');
+  if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
+  const [recordsets] = await callProc('usp_Promocion_Simular', {
+    id_promocion: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
 }
 
 export async function listarPromociones(user, filtros) {
@@ -157,9 +232,18 @@ export async function listarPromociones(user, filtros) {
   return firstRecordset(recordsets);
 }
 
+export async function listarPromocionesVigentes(user, filtros) {
+  const idCampana = entero(filtros?.id_campana, 'El id de campaña');
+  const [recordsets] = await callProc('usp_Promocion_ListarVigentes', {
+    id_campana: [sql.Int, idCampana],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function historialPromociones(user, filtros) {
-  const desde = fecha(filtros?.desde, 'La fecha inicial');
-  const hasta = fecha(filtros?.hasta, 'La fecha final');
+  const desde = fechaSQL(filtros?.desde, 'La fecha inicial');
+  const hasta = fechaSQL(filtros?.hasta, 'La fecha final');
   const [recordsets] = await callProc('usp_Promocion_Historial', {
     desde: [sql.Date, desde],
     hasta: [sql.Date, hasta],
@@ -169,8 +253,8 @@ export async function historialPromociones(user, filtros) {
 }
 
 export async function reporteDescuentos(user, filtros) {
-  const desde = fecha(filtros?.desde, 'La fecha inicial');
-  const hasta = fecha(filtros?.hasta, 'La fecha final');
+  const desde = fechaSQL(filtros?.desde, 'La fecha inicial');
+  const hasta = fechaSQL(filtros?.hasta, 'La fecha final');
   if (!desde || !hasta) {
     throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
   }

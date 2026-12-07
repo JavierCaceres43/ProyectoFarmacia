@@ -1,22 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
+import ReporteTabla from '../components/ReporteTabla.jsx'
+import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteCompras() {
-  const [reporte, setReporte] = useState([])
+  const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
-  const [filtros, setFiltros] = useState({ desde: '', hasta: '' })
+  const [filtros, setFiltros] = useState(() => ({
+    ...rangoMesActual(),
+    fecha_base: 'Factura',
+    estado: '',
+  }))
+  const [texto, setTexto] = useState('')
 
   const buscar = async () => {
     if (!filtros.desde || !filtros.hasta) {
       setError('Las fechas de inicio y fin son obligatorias.')
       return
     }
+    if (filtros.desde > filtros.hasta) {
+      setError('La fecha inicial no puede ser posterior a la fecha final.')
+      return
+    }
     setCargando(true)
     setError('')
     try {
       const datos = await reporteCompras(filtros)
-      setReporte(Array.isArray(datos) ? datos : [])
+      setReporte(datos ?? {})
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
     } finally {
@@ -28,6 +39,11 @@ export default function ReporteCompras() {
     const { name, value } = e.target
     setFiltros((actual) => ({ ...actual, [name]: value }))
   }
+
+  const porProveedor = reporte.porProveedor ?? []
+  const porProducto = reporte.porProducto ?? []
+  const porProveedorFiltrado = filtrarFilas(porProveedor, texto)
+  const porProductoFiltrado = filtrarFilas(porProducto, texto)
 
   return (
     <div className="module-page">
@@ -47,10 +63,39 @@ export default function ReporteCompras() {
           </div>
           <div className="form-group">
             <label htmlFor="hasta">Hasta</label>
-            <input id="hasta" name="hasta" type="date" value={filtros.hasta} onChange={cambiarFiltro} />
+            <input id="hasta" name="hasta" type="date" value={filtros.hasta} min={filtros.desde} onChange={cambiarFiltro} />
+          </div>
+          <div className="form-group">
+            <label htmlFor="fecha_base">Fecha base</label>
+            <select id="fecha_base" name="fecha_base" value={filtros.fecha_base} onChange={cambiarFiltro}>
+              <option value="Factura">Factura</option>
+              <option value="Recepcion">Recepción</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="estado">Estado</label>
+            <select id="estado" name="estado" value={filtros.estado} onChange={cambiarFiltro}>
+              <option value="">Todos</option>
+              <option value="Registrada">Registrada</option>
+              <option value="Recibida parcial">Recibida parcial</option>
+              <option value="Recibida">Recibida</option>
+              <option value="Anulada">Anulada</option>
+            </select>
           </div>
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
+          </button>
+          <div className="form-group">
+            <label htmlFor="filtro-proveedor-producto">Filtrar proveedor/producto</label>
+            <input
+              id="filtro-proveedor-producto"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </div>
+          <button type="button" className="btn" onClick={() => setTexto('')} disabled={!texto}>
+            Limpiar
           </button>
         </div>
       </div>
@@ -59,31 +104,35 @@ export default function ReporteCompras() {
 
       {cargando ? (
         <div className="loading-state" role="status">Generando reporte...</div>
-      ) : reporte.length === 0 ? (
-        <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{val !== null && val !== undefined ? String(val) : '—'}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <p className="module-subtitle">{porProveedorFiltrado.length} de {porProveedor.length} filas</p>
+          <ReporteTabla
+            titulo="Compras por proveedor"
+            filas={porProveedorFiltrado}
+            etiquetas={{
+              proveedor: 'Proveedor',
+              compras: 'Compras',
+              total_comprado: 'Total comprado',
+              saldo_por_pagar: 'Saldo por pagar',
+            }}
+            moneda={['total_comprado', 'saldo_por_pagar']}
+          />
+          <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
+          <ReporteTabla
+            titulo="Productos comprados"
+            filas={porProductoFiltrado}
+            etiquetas={{
+              producto: 'Producto',
+              marca: 'Marca',
+              presentacion: 'Presentación',
+              unidades: 'Unidades',
+              costo_factura: 'Costo en factura',
+              costo_ajustado: 'Costo ajustado',
+            }}
+            moneda={['costo_factura', 'costo_ajustado']}
+          />
+        </>
       )}
     </div>
   )
