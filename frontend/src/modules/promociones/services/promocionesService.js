@@ -17,6 +17,13 @@ export const listarPromociones = (filtros = {}) => {
   return solicitar(`/promociones${sufijo ? `?${sufijo}` : ''}`)
 }
 
+export const listarPromocionesVigentes = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.id_campana) query.set('id_campana', filtros.id_campana)
+  const sufijo = query.toString()
+  return solicitar(`/promociones/vigentes${sufijo ? `?${sufijo}` : ''}`)
+}
+
 export const listarCampanas = (filtros = {}) => {
   const query = new URLSearchParams()
   if (filtros.estado) query.set('estado', filtros.estado)
