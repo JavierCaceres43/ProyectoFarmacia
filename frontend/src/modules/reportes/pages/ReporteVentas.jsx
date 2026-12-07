@@ -118,6 +118,7 @@ export default function ReporteVentas() {
             filas={porMedioPagoFiltrado}
             etiquetas={{
               medio_pago: 'Medio de pago',
+              tipo_cobro: 'Tipo de cobro',
               cobros: 'Cobros',
               importe: 'Importe',
             }}
