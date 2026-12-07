@@ -60,6 +60,8 @@ export async function reporteCompras(user, filtros) {
     desde: [sql.Date, desde],
     hasta: [sql.Date, hasta],
     id_usuario: [sql.Int, user.id_usuario],
+    fecha_base: [sql.NVarChar(10), filtros?.fecha_base || 'Factura'],
+    estado: [sql.NVarChar(20), filtros?.estado || null],
   }, { user });
   return resultados(recordsets, ['porProveedor', 'porProducto']);
 }

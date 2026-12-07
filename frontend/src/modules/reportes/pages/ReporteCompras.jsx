@@ -7,7 +7,11 @@ export default function ReporteCompras() {
   const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
-  const [filtros, setFiltros] = useState(rangoMesActual)
+  const [filtros, setFiltros] = useState(() => ({
+    ...rangoMesActual(),
+    fecha_base: 'Factura',
+    estado: '',
+  }))
   const [texto, setTexto] = useState('')
 
   const buscar = async () => {
@@ -60,6 +64,23 @@ export default function ReporteCompras() {
           <div className="form-group">
             <label htmlFor="hasta">Hasta</label>
             <input id="hasta" name="hasta" type="date" value={filtros.hasta} min={filtros.desde} onChange={cambiarFiltro} />
+          </div>
+          <div className="form-group">
+            <label htmlFor="fecha_base">Fecha base</label>
+            <select id="fecha_base" name="fecha_base" value={filtros.fecha_base} onChange={cambiarFiltro}>
+              <option value="Factura">Factura</option>
+              <option value="Recepcion">Recepción</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="estado">Estado</label>
+            <select id="estado" name="estado" value={filtros.estado} onChange={cambiarFiltro}>
+              <option value="">Todos</option>
+              <option value="Registrada">Registrada</option>
+              <option value="Recibida parcial">Recibida parcial</option>
+              <option value="Recibida">Recibida</option>
+              <option value="Anulada">Anulada</option>
+            </select>
           </div>
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
