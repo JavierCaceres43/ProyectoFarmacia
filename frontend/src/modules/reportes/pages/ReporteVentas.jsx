@@ -96,8 +96,10 @@ export default function ReporteVentas() {
               ventas: 'Ventas',
               total: 'Total',
               descuentos: 'Descuentos',
+              devoluciones: 'Devoluciones',
+              total_neto: 'Total neto',
             }}
-            moneda={['total', 'descuentos']}
+            moneda={['total', 'descuentos', 'devoluciones', 'total_neto']}
           />
           <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
           <ReporteTabla
@@ -109,8 +111,10 @@ export default function ReporteVentas() {
               presentacion: 'Presentación',
               unidades: 'Unidades',
               importe: 'Importe',
+              devueltas: 'Devueltas',
+              importe_neto: 'Importe neto',
             }}
-            moneda={['importe']}
+            moneda={['importe', 'importe_neto']}
           />
           <p className="module-subtitle">{porMedioPagoFiltrado.length} de {porMedioPago.length} filas</p>
           <ReporteTabla
