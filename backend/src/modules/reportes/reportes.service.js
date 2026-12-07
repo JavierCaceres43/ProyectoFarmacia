@@ -74,3 +74,12 @@ export async function reporteInventario(user, filtros) {
   }, { user });
   return resultados(recordsets, ['valorizado', 'vencimientos']);
 }
+
+export async function antiguedadCobrar(user, filtros) {
+  const fechaCorte = fecha(filtros?.fecha_corte, 'La fecha de corte');
+  const recordsets = await callProc('usp_Reporte_AntiguedadCobrar', {
+    id_usuario: [sql.Int, user.id_usuario],
+    fecha_corte: [sql.Date, fechaCorte],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}

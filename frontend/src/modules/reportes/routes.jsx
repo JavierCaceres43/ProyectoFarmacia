@@ -2,6 +2,7 @@ import RequireAuth from '../../components/RequireAuth.jsx'
 import ReporteVentas from './pages/ReporteVentas.jsx'
 import ReporteCompras from './pages/ReporteCompras.jsx'
 import ReporteInventario from './pages/ReporteInventario.jsx'
+import AntiguedadCobrar from './pages/AntiguedadCobrar.jsx'
 
 export default [
   {
@@ -25,6 +26,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <ReporteInventario />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/antiguedad-cobrar',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <AntiguedadCobrar />
       </RequireAuth>
     ),
   },

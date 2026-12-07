@@ -301,13 +301,14 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (3)**
+**Procedimientos (4)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
 | `usp_Reporte_Ventas` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 2989 |
 | `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT, @fecha_base NVARCHAR(10) = N'Factura', @estado NVARCHAR(20) = NULL` | REPORTES_VER | no | no | 50001, 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
+| `usp_Reporte_AntiguedadCobrar` | `@id_usuario INT, @fecha_corte DATE = NULL` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -338,6 +339,16 @@ Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`;
 | 2 | `vencimientos` | `id_producto`, `nombre`, `presentacion`, `id_lote`, `numero_lote`, `fecha_vencimiento`, `cantidad`, `dias_restantes`, `situacion` |
 
 `usp_Reporte_Inventario` obtiene `vencimientos` ejecutando `usp_Inventario_AlertasVencimiento`. `@dias_vencimiento` se pasa a ese procedimiento; `NULL` usa `DIAS_ALERTA_VENCIMIENTO`.
+
+#### `usp_Reporte_AntiguedadCobrar` → `data`
+
+Un solo resultset. `@fecha_corte = NULL` usa hoy. Lee `CuentaPorCobrar` con `saldo > 0` y estado distinto de `Pagada`, agrupado por cliente.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `id_cliente`, `cliente`, `documentos`, `corriente`, `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `vencido`, `total`, `vencimiento_mas_antiguo` |
+
+`corriente`: vencimiento `>=` corte. Los tramos vencidos son `d1_30` (1–30), `d31_60` (31–60), `d61_90` (61–90) y `d91_mas` (91+). `vencido = d1_30 + d31_60 + d61_90 + d91_mas`; `total = corriente + vencido`. `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `corriente`, `vencido`, `total` contienen montos. `vencimiento_mas_antiguo` es el vencimiento más antiguo del cliente.
 
 
 ## Procedimientos internos / auxiliares
