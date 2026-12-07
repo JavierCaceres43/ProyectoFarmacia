@@ -125,8 +125,14 @@ export default function ReporteInventario() {
               presentacion: 'Presentación',
               unidades: 'Unidades',
               valor_al_costo: 'Valor al costo',
+              unidades_reservadas: 'Unidades reservadas',
+              unidades_disponibles: 'Unidades disponibles',
+              unidades_vencidas: 'Unidades vencidas',
+              unidades_bloqueadas: 'Unidades bloqueadas',
+              valor_vencido: 'Valor vencido',
+              valor_bloqueado: 'Valor bloqueado',
             }}
-            moneda={['valor_al_costo']}
+            moneda={['valor_al_costo', 'valor_vencido', 'valor_bloqueado']}
           />
           <p className="module-subtitle">{vencimientosFiltrados.length} de {vencimientos.length} filas</p>
           <ReporteTabla
