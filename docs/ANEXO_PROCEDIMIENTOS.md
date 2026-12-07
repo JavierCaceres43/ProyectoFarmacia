@@ -317,8 +317,8 @@ Cada procedimiento devuelve varios resultsets independientes, **en este orden**.
 
 | Resultset | Clave del backend | Columnas |
 |---|---|---|
-| 1 | `porDia` | `dia`, `ventas`, `total`, `descuentos` |
-| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `importe` |
+| 1 | `porDia` | `dia`, `ventas`, `total`, `descuentos`, `devoluciones`, `total_neto` |
+| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `importe`, `devueltas`, `importe_neto` |
 | 3 | `porMedioPago` | `medio_pago`, `tipo_cobro`, `cobros`, `importe` |
 
 #### `usp_Reporte_Compras` → `{ porProveedor, porProducto }`
