@@ -219,8 +219,8 @@ export async function historialPromociones(user, filtros) {
 }
 
 export async function reporteDescuentos(user, filtros) {
-  const desde = fecha(filtros?.desde, 'La fecha inicial');
-  const hasta = fecha(filtros?.hasta, 'La fecha final');
+  const desde = fechaSQL(filtros?.desde, 'La fecha inicial');
+  const hasta = fechaSQL(filtros?.hasta, 'La fecha final');
   if (!desde || !hasta) {
     throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
   }
