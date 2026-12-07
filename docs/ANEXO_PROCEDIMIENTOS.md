@@ -319,7 +319,7 @@ Cada procedimiento devuelve varios resultsets independientes, **en este orden**.
 |---|---|---|
 | 1 | `porDia` | `dia`, `ventas`, `total`, `descuentos` |
 | 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `importe` |
-| 3 | `porMedioPago` | `medio_pago`, `cobros`, `importe` |
+| 3 | `porMedioPago` | `medio_pago`, `tipo_cobro`, `cobros`, `importe` |
 
 #### `usp_Reporte_Compras` → `{ porProveedor, porProducto }`
 
