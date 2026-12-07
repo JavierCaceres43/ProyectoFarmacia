@@ -103,6 +103,8 @@ export default function ReporteCompras() {
             filas={porProductoFiltrado}
             etiquetas={{
               producto: 'Producto',
+              marca: 'Marca',
+              presentacion: 'Presentación',
               unidades: 'Unidades',
               costo_factura: 'Costo en factura',
               costo_ajustado: 'Costo ajustado',

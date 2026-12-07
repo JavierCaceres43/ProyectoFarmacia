@@ -121,6 +121,8 @@ export default function ReporteInventario() {
             filas={valorizadoFiltrado}
             etiquetas={{
               producto: 'Producto',
+              marca: 'Marca',
+              presentacion: 'Presentación',
               unidades: 'Unidades',
               valor_al_costo: 'Valor al costo',
             }}
