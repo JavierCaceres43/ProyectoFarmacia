@@ -13,6 +13,10 @@ export default function ReporteCompras() {
       setError('Las fechas de inicio y fin son obligatorias.')
       return
     }
+    if (filtros.desde > filtros.hasta) {
+      setError('La fecha inicial no puede ser posterior a la fecha final.')
+      return
+    }
     setCargando(true)
     setError('')
     try {
@@ -48,7 +52,7 @@ export default function ReporteCompras() {
           </div>
           <div className="form-group">
             <label htmlFor="hasta">Hasta</label>
-            <input id="hasta" name="hasta" type="date" value={filtros.hasta} onChange={cambiarFiltro} />
+            <input id="hasta" name="hasta" type="date" value={filtros.hasta} min={filtros.desde} onChange={cambiarFiltro} />
           </div>
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}

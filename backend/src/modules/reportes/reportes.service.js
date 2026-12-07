@@ -11,6 +11,32 @@ function fecha(valor, nombre) {
   return fechaValida;
 }
 
+function rangoFechas(filtros) {
+  const desde = fecha(filtros?.desde, 'La fecha inicial');
+  const hasta = fecha(filtros?.hasta, 'La fecha final');
+  if (!desde || !hasta) {
+    throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
+  }
+  if (desde.getTime() > hasta.getTime()) {
+    throw new HttpError(422, 'La fecha inicial no puede ser posterior a la fecha final.', 'VALIDATION_ERROR');
+  }
+  return { desde, hasta };
+}
+
+function diasVencimiento(valor) {
+  if (valor === undefined || valor === null || valor === ''
+    || (typeof valor === 'string' && valor.trim() === '')) return null;
+  const dias = Number(valor);
+  if (!Number.isInteger(dias) || dias < 0) {
+    throw new HttpError(
+      422,
+      'Los días de vencimiento deben ser un número entero mayor o igual a 0.',
+      'VALIDATION_ERROR',
+    );
+  }
+  return dias;
+}
+
 function resultados(recordsets, nombres) {
   return Object.fromEntries(nombres.map((nombre, indice) => [
     nombre,
@@ -19,11 +45,7 @@ function resultados(recordsets, nombres) {
 }
 
 export async function reporteVentas(user, filtros) {
-  const desde = fecha(filtros?.desde, 'La fecha inicial');
-  const hasta = fecha(filtros?.hasta, 'La fecha final');
-  if (!desde || !hasta) {
-    throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
-  }
+  const { desde, hasta } = rangoFechas(filtros);
   const recordsets = await callProc('usp_Reporte_Ventas', {
     desde: [sql.Date, desde],
     hasta: [sql.Date, hasta],
@@ -33,11 +55,7 @@ export async function reporteVentas(user, filtros) {
 }
 
 export async function reporteCompras(user, filtros) {
-  const desde = fecha(filtros?.desde, 'La fecha inicial');
-  const hasta = fecha(filtros?.hasta, 'La fecha final');
-  if (!desde || !hasta) {
-    throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
-  }
+  const { desde, hasta } = rangoFechas(filtros);
   const recordsets = await callProc('usp_Reporte_Compras', {
     desde: [sql.Date, desde],
     hasta: [sql.Date, hasta],
@@ -47,9 +65,9 @@ export async function reporteCompras(user, filtros) {
 }
 
 export async function reporteInventario(user, filtros) {
-  const diasVencimiento = filtros?.dias_vencimiento ? Number(filtros.dias_vencimiento) : null;
+  const dias = diasVencimiento(filtros?.dias_vencimiento);
   const recordsets = await callProc('usp_Reporte_Inventario', {
-    dias_vencimiento: [sql.Int, diasVencimiento],
+    dias_vencimiento: [sql.Int, dias],
     id_usuario: [sql.Int, user.id_usuario],
   }, { user });
   return resultados(recordsets, ['valorizado', 'vencimientos']);

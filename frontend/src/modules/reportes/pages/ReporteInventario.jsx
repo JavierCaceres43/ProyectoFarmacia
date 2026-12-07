@@ -9,6 +9,19 @@ export default function ReporteInventario() {
   const [diasVencimiento, setDiasVencimiento] = useState('60')
 
   const buscar = async () => {
+    const mensajeDias = 'Los días de vencimiento deben ser un número entero mayor o igual a 0.'
+    const campoDias = document.getElementById('dias_vencimiento')
+    if (campoDias?.validity?.badInput) {
+      setError(mensajeDias)
+      return
+    }
+    if (diasVencimiento.trim() !== '') {
+      const dias = Number(diasVencimiento)
+      if (!Number.isInteger(dias) || dias < 0) {
+        setError(mensajeDias)
+        return
+      }
+    }
     setCargando(true)
     setError('')
     try {
@@ -41,7 +54,14 @@ export default function ReporteInventario() {
         <div className="toolbar-group">
           <div className="form-group">
             <label htmlFor="dias_vencimiento">Días de vencimiento</label>
-            <input id="dias_vencimiento" type="number" value={diasVencimiento} onChange={(e) => setDiasVencimiento(e.target.value)} />
+            <input
+              id="dias_vencimiento"
+              type="number"
+              value={diasVencimiento}
+              min="0"
+              step="1"
+              onChange={(e) => setDiasVencimiento(e.target.value)}
+            />
           </div>
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
