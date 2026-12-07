@@ -1,5 +1,6 @@
 import {
   activarCampana,
+  asignarAlcance,
   asignarProductos,
   configurarDescuento,
   desactivarPromocion,
@@ -53,6 +54,11 @@ export async function putConfigurarDescuento(req, res, next) {
 
 export async function postAsignarProductos(req, res, next) {
   try { responder(res, await asignarProductos(req.user, req.params.id, req.body?.productos)); } catch (err) { next(err); }
+}
+
+export async function postAsignarAlcance(req, res, next) {
+  const alcances = Array.isArray(req.body) ? req.body : req.body?.alcances;
+  try { responder(res, await asignarAlcance(req.user, req.params.id, alcances)); } catch (err) { next(err); }
 }
 
 export async function postDesactivarPromocion(req, res, next) {

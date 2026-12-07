@@ -6,6 +6,7 @@ import {
   getPromocionesVigentes,
   getReporteDescuentos,
   postActivarCampana,
+  postAsignarAlcance,
   postAsignarProductos,
   postCampana,
   postDesactivarPromocion,
@@ -32,6 +33,7 @@ router.post('/promociones', gestionarPromociones, postPromocion);
 router.put('/promociones/:id', gestionarPromociones, putPromocion);
 router.put('/promociones/:id/descuento', gestionarPromociones, putConfigurarDescuento);
 router.post('/promociones/:id/productos', gestionarPromociones, postAsignarProductos);
+router.post('/promociones/:id/alcances', gestionarPromociones, postAsignarAlcance);
 router.post('/promociones/:id/desactivar', gestionarPromociones, postDesactivarPromocion);
 
 router.get('/promociones', gestionarPromociones, getPromociones);
