@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { reporteInventario } from '../services/reportesService.js'
+import { formatearCelda } from '../formato.js'
 
 export default function ReporteInventario() {
   const [reporte, setReporte] = useState([])
@@ -69,7 +70,7 @@ export default function ReporteInventario() {
                 {reporte.map((fila, i) => (
                   <tr key={i}>
                     {Object.values(fila).map((val, j) => (
-                      <td key={j}>{val !== null && val !== undefined ? String(val) : '—'}</td>
+                      <td key={j}>{formatearCelda(val)}</td>
                     ))}
                   </tr>
                 ))}

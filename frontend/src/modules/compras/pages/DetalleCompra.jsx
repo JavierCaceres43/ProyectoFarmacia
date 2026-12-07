@@ -523,7 +523,7 @@ export default function DetalleCompra() {
       )}
 
       {seccion === 'recepcion' && (
-        <section className="card form-card compras-bloque">
+        <section className="card form-card compras-bloque" style={{ maxWidth: 900 }}>
           <h2 className="compras-titulo">Recepción de mercadería</h2>
           {(['Registrada', 'Recibida parcial'].includes(compra.estado) && tienePermiso('RECEPCION_REGISTRAR')) ? (
             <form onSubmit={guardarRecepcion}>
@@ -550,6 +550,7 @@ export default function DetalleCompra() {
                           <input
                             aria-label={`Recibir ${linea.producto}`}
                             type="number" min="0" step="1" value={linea.cantidad}
+                            style={{ minWidth: 80 }}
                             onChange={(e) => setRecepcion((actual) => ({
                               ...actual,
                               lineas: actual.lineas.map((l, i) => i === indice ? { ...l, cantidad: e.target.value } : l),
@@ -561,6 +562,7 @@ export default function DetalleCompra() {
                           <input
                             aria-label={`Dañados de ${linea.producto}`}
                             type="number" min="0" step="1" value={linea.cant_danada}
+                            style={{ minWidth: 80 }}
                             onChange={(e) => setRecepcion((actual) => ({
                               ...actual,
                               lineas: actual.lineas.map((l, i) => i === indice ? { ...l, cant_danada: e.target.value } : l),
@@ -572,6 +574,7 @@ export default function DetalleCompra() {
                           <input
                             aria-label={`Lote de ${linea.producto}`}
                             maxLength={50} value={linea.numero_lote}
+                            style={{ minWidth: 130 }}
                             onChange={(e) => setRecepcion((actual) => ({
                               ...actual,
                               lineas: actual.lineas.map((l, i) => i === indice ? { ...l, numero_lote: e.target.value } : l),
