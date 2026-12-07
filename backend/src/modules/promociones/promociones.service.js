@@ -40,6 +40,7 @@ function texto(valor, nombre, maximo) {
 }
 
 const ESTADOS_CAMPANA = ['Pendiente', 'Vigente', 'Finalizada', 'Desactivada'];
+const TIPOS_CAMPANA = ['Descuento', 'General', '2x1', 'Combo'];
 
 export async function listarCampanas(user, filtros) {
   const estado = filtros?.estado ? texto(filtros.estado, 'El estado', 20) : null;
@@ -56,6 +57,7 @@ export async function listarCampanas(user, filtros) {
 export async function registrarCampana(user, datos) {
   const nombre = texto(datos.nombre, 'El nombre', 100);
   const tipo = texto(datos.tipo, 'El tipo', 40);
+  if (!TIPOS_CAMPANA.includes(tipo)) throw new HttpError(422, 'El tipo de campaña no es válido.', 'VALIDATION_ERROR');
   const fechaInicio = fecha(datos.fecha_inicio, 'La fecha de inicio');
   const fechaFin = fecha(datos.fecha_fin, 'La fecha de fin');
   if (!fechaInicio || !fechaFin) {
@@ -79,6 +81,7 @@ export async function modificarCampana(user, idCampana, datos) {
   if (!id) throw new HttpError(422, 'El id de campaña es obligatorio.', 'VALIDATION_ERROR');
   const nombre = texto(datos.nombre, 'El nombre', 100);
   const tipo = texto(datos.tipo, 'El tipo', 40);
+  if (!TIPOS_CAMPANA.includes(tipo)) throw new HttpError(422, 'El tipo de campaña no es válido.', 'VALIDATION_ERROR');
   const fechaInicio = fechaSQL(datos.fecha_inicio, 'La fecha de inicio');
   const fechaFin = fechaSQL(datos.fecha_fin, 'La fecha de fin');
   if (!fechaInicio || !fechaFin) {
