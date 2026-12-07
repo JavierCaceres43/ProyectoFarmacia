@@ -165,7 +165,7 @@ Funciones transversales (las usan todos los módulos): `fn_TienePermiso(@id_usua
 | `usp_Lote_MarcarVencidos` | `—` | — | no | no | — | 1786 |
 | `usp_MovimientoInventario_Consultar` | `@id_producto INT = NULL, @id_lote INT = NULL, @desde DATE = NULL, @hasta DATE = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1794 |
 | `usp_Inventario_Ajustar` | `@id_lote INT, @tipo NVARCHAR(15), @cantidad INT, @motivo NVARCHAR(200), @id_usuario INT, @id_aprobador INT` | INVENTARIO_AJUSTAR, INVENTARIO_AJUSTE_APROBAR | sí | sí | 50001, 50003 | 1806 |
-| `usp_Inventario_AlertasVencimiento` | `@dias INT = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR | no | no | 50003 | 1821 |
+| `usp_Inventario_AlertasVencimiento` | `@dias INT = NULL, @id_usuario_consulta INT` | INVENTARIO_CONSULTAR, REPORTES_VER | no | no | 50003 | 1821 |
 
 
 ## Ventas y crédito (`ventas`)
