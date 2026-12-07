@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
-import { formatearCelda } from '../formato.js'
+import ReporteTabla from '../components/ReporteTabla.jsx'
 
 export default function ReporteCompras() {
-  const [reporte, setReporte] = useState([])
+  const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [filtros, setFiltros] = useState({ desde: '', hasta: '' })
@@ -17,7 +17,7 @@ export default function ReporteCompras() {
     setError('')
     try {
       const datos = await reporteCompras(filtros)
-      setReporte(Array.isArray(datos) ? datos : [])
+      setReporte(datos ?? {})
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
     } finally {
@@ -60,31 +60,31 @@ export default function ReporteCompras() {
 
       {cargando ? (
         <div className="loading-state" role="status">Generando reporte...</div>
-      ) : reporte.length === 0 ? (
-        <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{formatearCelda(val)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <ReporteTabla
+            titulo="Compras por proveedor"
+            filas={reporte.porProveedor ?? []}
+            etiquetas={{
+              proveedor: 'Proveedor',
+              compras: 'Compras',
+              total_comprado: 'Total comprado',
+              saldo_por_pagar: 'Saldo por pagar',
+            }}
+            moneda={['total_comprado', 'saldo_por_pagar']}
+          />
+          <ReporteTabla
+            titulo="Productos comprados"
+            filas={reporte.porProducto ?? []}
+            etiquetas={{
+              producto: 'Producto',
+              unidades: 'Unidades',
+              costo_factura: 'Costo en factura',
+              costo_ajustado: 'Costo ajustado',
+            }}
+            moneda={['costo_factura', 'costo_ajustado']}
+          />
+        </>
       )}
     </div>
   )

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { reporteVentas } from '../services/reportesService.js'
-import { formatearCelda } from '../formato.js'
+import ReporteTabla from '../components/ReporteTabla.jsx'
 
 export default function ReporteVentas() {
-  const [reporte, setReporte] = useState([])
+  const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [filtros, setFiltros] = useState({ desde: '', hasta: '' })
@@ -17,7 +17,7 @@ export default function ReporteVentas() {
     setError('')
     try {
       const datos = await reporteVentas(filtros)
-      setReporte(Array.isArray(datos) ? datos : [])
+      setReporte(datos ?? {})
     } catch (err) {
       setError(err.message || 'No se pudo generar el reporte.')
     } finally {
@@ -60,31 +60,40 @@ export default function ReporteVentas() {
 
       {cargando ? (
         <div className="loading-state" role="status">Generando reporte...</div>
-      ) : reporte.length === 0 ? (
-        <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  {Object.keys(reporte[0]).map((key) => (
-                    <th key={key} scope="col">{key}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.map((fila, i) => (
-                  <tr key={i}>
-                    {Object.values(fila).map((val, j) => (
-                      <td key={j}>{formatearCelda(val)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <ReporteTabla
+            titulo="Ventas por día"
+            filas={reporte.porDia ?? []}
+            etiquetas={{
+              dia: 'Día',
+              ventas: 'Ventas',
+              total: 'Total',
+              descuentos: 'Descuentos',
+            }}
+            moneda={['total', 'descuentos']}
+          />
+          <ReporteTabla
+            titulo="Productos vendidos"
+            filas={reporte.porProducto ?? []}
+            etiquetas={{
+              producto: 'Producto',
+              unidades: 'Unidades',
+              importe: 'Importe',
+            }}
+            moneda={['importe']}
+          />
+          <ReporteTabla
+            titulo="Cobros por medio de pago"
+            filas={reporte.porMedioPago ?? []}
+            etiquetas={{
+              medio_pago: 'Medio de pago',
+              cobros: 'Cobros',
+              importe: 'Importe',
+            }}
+            moneda={['importe']}
+          />
+        </>
       )}
     </div>
   )
