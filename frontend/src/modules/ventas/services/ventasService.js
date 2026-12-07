@@ -40,6 +40,12 @@ export const registrarDevolucion = (id, datos) =>
 
 export const registrarCobro = (datos) => solicitar('/ventas/cobros', cuerpo('POST', datos))
 
+export const listarPresentaciones = (idProducto) =>
+  solicitar(`/ventas/presentaciones?id_producto=${idProducto}`)
+
+export const listarSaldosFavor = (idCliente) =>
+  solicitar(`/ventas/saldos-favor${idCliente ? `?id_cliente=${idCliente}` : ''}`)
+
 export const revertirCobro = (id, motivo) =>
   solicitar(`/ventas/cobros/${id}/revertir`, cuerpo('POST', { motivo }))
 
