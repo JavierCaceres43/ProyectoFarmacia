@@ -20,6 +20,18 @@ function fecha(valor, nombre) {
   return fechaValida;
 }
 
+// Fecha sin hora (columnas DATE): construir en hora local para no correr un dia
+// por el uso de useUTC:false en el pool. Las fechas completas se dejan tal cual.
+function fechaSQL(valor, nombre) {
+  const base = fecha(valor, nombre);
+  if (!base) return null;
+  if (typeof valor === 'string') {
+    const m = valor.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  return base;
+}
+
 function texto(valor, nombre, maximo) {
   if (typeof valor !== 'string' || !valor.trim() || valor.length > maximo) {
     throw new HttpError(422, `${nombre} es obligatorio y debe tener hasta ${maximo} caracteres.`, 'VALIDATION_ERROR');
@@ -60,6 +72,30 @@ export async function registrarCampana(user, datos) {
     id_usuario: [sql.Int, user.id_usuario],
   }, { user });
   return firstRecord(recordsets);
+}
+
+export async function modificarCampana(user, idCampana, datos) {
+  const id = entero(idCampana, 'El id de campaña');
+  if (!id) throw new HttpError(422, 'El id de campaña es obligatorio.', 'VALIDATION_ERROR');
+  const nombre = texto(datos.nombre, 'El nombre', 100);
+  const tipo = texto(datos.tipo, 'El tipo', 40);
+  const fechaInicio = fechaSQL(datos.fecha_inicio, 'La fecha de inicio');
+  const fechaFin = fechaSQL(datos.fecha_fin, 'La fecha de fin');
+  if (!fechaInicio || !fechaFin) {
+    throw new HttpError(422, 'Las fechas de inicio y fin son obligatorias.', 'VALIDATION_ERROR');
+  }
+  if (fechaFin <= fechaInicio) {
+    throw new HttpError(422, 'La fecha de fin debe ser posterior a la fecha de inicio.', 'VALIDATION_ERROR');
+  }
+  await callProc('usp_Campana_Modificar', {
+    id_campana: [sql.Int, id],
+    nombre: [sql.NVarChar(100), nombre],
+    tipo: [sql.NVarChar(40), tipo],
+    fecha_inicio: [sql.Date, fechaInicio],
+    fecha_fin: [sql.Date, fechaFin],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return { id_campana: id };
 }
 
 export async function activarCampana(user, idCampana) {
