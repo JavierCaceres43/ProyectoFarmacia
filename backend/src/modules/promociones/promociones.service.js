@@ -207,6 +207,15 @@ export async function listarPromociones(user, filtros) {
   return firstRecordset(recordsets);
 }
 
+export async function listarPromocionesVigentes(user, filtros) {
+  const idCampana = entero(filtros?.id_campana, 'El id de campaña');
+  const [recordsets] = await callProc('usp_Promocion_ListarVigentes', {
+    id_campana: [sql.Int, idCampana],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function historialPromociones(user, filtros) {
   const desde = fecha(filtros?.desde, 'La fecha inicial');
   const hasta = fecha(filtros?.hasta, 'La fecha final');
