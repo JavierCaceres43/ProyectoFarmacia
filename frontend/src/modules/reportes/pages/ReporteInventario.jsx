@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { reporteInventario } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import { filtrarFilas } from '../filtros.js'
 
 export default function ReporteInventario() {
   const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [diasVencimiento, setDiasVencimiento] = useState('60')
+  const [texto, setTexto] = useState('')
+  const [situacion, setSituacion] = useState('Todas')
 
   const buscar = async () => {
     const mensajeDias = 'Los días de vencimiento deben ser un número entero mayor o igual a 0.'
@@ -40,6 +43,14 @@ export default function ReporteInventario() {
     return () => { activo = false }
   }, [])
 
+  const valorizado = reporte.valorizado ?? []
+  const vencimientos = reporte.vencimientos ?? []
+  const valorizadoFiltrado = filtrarFilas(valorizado, texto)
+  const vencimientosPorTexto = filtrarFilas(vencimientos, texto)
+  const vencimientosFiltrados = situacion === 'Todas'
+    ? vencimientosPorTexto
+    : vencimientosPorTexto.filter((fila) => fila.situacion === situacion)
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -66,6 +77,35 @@ export default function ReporteInventario() {
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
           </button>
+          <div className="form-group">
+            <label htmlFor="filtro-producto-lote">Filtrar producto/lote</label>
+            <input
+              id="filtro-producto-lote"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="situacion-vencimiento">Situación</label>
+            <select
+              id="situacion-vencimiento"
+              value={situacion}
+              onChange={(e) => setSituacion(e.target.value)}
+            >
+              <option value="Todas">Todas</option>
+              <option value="Vencido">Vencido</option>
+              <option value="Por vencer">Por vencer</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => { setTexto(''); setSituacion('Todas') }}
+            disabled={!texto && situacion === 'Todas'}
+          >
+            Limpiar
+          </button>
         </div>
       </div>
 
@@ -75,9 +115,10 @@ export default function ReporteInventario() {
         <div className="loading-state" role="status">Generando reporte...</div>
       ) : (
         <>
+          <p className="module-subtitle">{valorizadoFiltrado.length} de {valorizado.length} filas</p>
           <ReporteTabla
             titulo="Inventario valorizado"
-            filas={reporte.valorizado ?? []}
+            filas={valorizadoFiltrado}
             etiquetas={{
               producto: 'Producto',
               unidades: 'Unidades',
@@ -85,9 +126,10 @@ export default function ReporteInventario() {
             }}
             moneda={['valor_al_costo']}
           />
+          <p className="module-subtitle">{vencimientosFiltrados.length} de {vencimientos.length} filas</p>
           <ReporteTabla
             titulo="Vencimientos"
-            filas={reporte.vencimientos ?? []}
+            filas={vencimientosFiltrados}
             etiquetas={{
               id_producto: 'ID producto',
               nombre: 'Producto',

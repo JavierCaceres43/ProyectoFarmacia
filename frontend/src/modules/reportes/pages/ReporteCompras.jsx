@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteCompras() {
   const [reporte, setReporte] = useState({})
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
-  const [filtros, setFiltros] = useState({ desde: '', hasta: '' })
+  const [filtros, setFiltros] = useState(rangoMesActual)
+  const [texto, setTexto] = useState('')
 
   const buscar = async () => {
     if (!filtros.desde || !filtros.hasta) {
@@ -34,6 +36,11 @@ export default function ReporteCompras() {
     setFiltros((actual) => ({ ...actual, [name]: value }))
   }
 
+  const porProveedor = reporte.porProveedor ?? []
+  const porProducto = reporte.porProducto ?? []
+  const porProveedorFiltrado = filtrarFilas(porProveedor, texto)
+  const porProductoFiltrado = filtrarFilas(porProducto, texto)
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -57,6 +64,18 @@ export default function ReporteCompras() {
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
           </button>
+          <div className="form-group">
+            <label htmlFor="filtro-proveedor-producto">Filtrar proveedor/producto</label>
+            <input
+              id="filtro-proveedor-producto"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+          </div>
+          <button type="button" className="btn" onClick={() => setTexto('')} disabled={!texto}>
+            Limpiar
+          </button>
         </div>
       </div>
 
@@ -66,9 +85,10 @@ export default function ReporteCompras() {
         <div className="loading-state" role="status">Generando reporte...</div>
       ) : (
         <>
+          <p className="module-subtitle">{porProveedorFiltrado.length} de {porProveedor.length} filas</p>
           <ReporteTabla
             titulo="Compras por proveedor"
-            filas={reporte.porProveedor ?? []}
+            filas={porProveedorFiltrado}
             etiquetas={{
               proveedor: 'Proveedor',
               compras: 'Compras',
@@ -77,9 +97,10 @@ export default function ReporteCompras() {
             }}
             moneda={['total_comprado', 'saldo_por_pagar']}
           />
+          <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
           <ReporteTabla
             titulo="Productos comprados"
-            filas={reporte.porProducto ?? []}
+            filas={porProductoFiltrado}
             etiquetas={{
               producto: 'Producto',
               unidades: 'Unidades',
