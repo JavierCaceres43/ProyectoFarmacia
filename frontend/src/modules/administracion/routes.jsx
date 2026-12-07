@@ -3,6 +3,7 @@ import Historial from './pages/Historial.jsx'
 import Parametros from './pages/Parametros.jsx'
 import Respaldos from './pages/Respaldos.jsx'
 import './administracion.css'
+import '../seguridad-administracion.css'
 
 const rutasAdministracion = [
   {
