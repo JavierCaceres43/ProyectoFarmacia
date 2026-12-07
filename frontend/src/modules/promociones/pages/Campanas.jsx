@@ -294,6 +294,7 @@ export default function Campanas() {
                 />
                 <datalist id="tipos-campana">
                   <option value="Descuento" />
+                  <option value="General" />
                   <option value="2x1" />
                   <option value="Combo" />
                 </datalist>
@@ -563,6 +564,7 @@ export default function Campanas() {
                   />
                   <datalist id="tipos-campana-edit">
                     <option value="Descuento" />
+                    <option value="General" />
                     <option value="2x1" />
                     <option value="Combo" />
                   </datalist>

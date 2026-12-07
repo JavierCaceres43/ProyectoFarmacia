@@ -139,7 +139,7 @@ BEGIN TRY
         SET @n = 0; SET @msg = NULL;
         BEGIN TRY
             EXEC dbo.usp_Campana_Modificar @id_campana = @camp, @nombre = N'PRO07 vigente tipo',
-                 @tipo = N'Otro tipo', @fecha_inicio = @hoy, @fecha_fin = @fin, @id_usuario = @admin;
+                 @tipo = N'Combo', @fecha_inicio = @hoy, @fecha_fin = @fin, @id_usuario = @admin;
         END TRY
         BEGIN CATCH SET @n = ERROR_NUMBER(); SET @msg = ERROR_MESSAGE(); END CATCH
 
