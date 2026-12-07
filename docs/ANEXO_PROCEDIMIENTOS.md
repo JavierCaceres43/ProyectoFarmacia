@@ -334,7 +334,7 @@ Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`;
 
 | Resultset | Clave del backend | Columnas |
 |---|---|---|
-| 1 | `valorizado` | `producto`, `marca`, `presentacion`, `unidades`, `valor_al_costo` |
+| 1 | `valorizado` | `producto`, `marca`, `presentacion`, `unidades`, `valor_al_costo`, `unidades_reservadas`, `unidades_disponibles`, `unidades_vencidas`, `unidades_bloqueadas`, `valor_vencido`, `valor_bloqueado` |
 | 2 | `vencimientos` | `id_producto`, `nombre`, `presentacion`, `id_lote`, `numero_lote`, `fecha_vencimiento`, `cantidad`, `dias_restantes`, `situacion` |
 
 `usp_Reporte_Inventario` obtiene `vencimientos` ejecutando `usp_Inventario_AlertasVencimiento`. `@dias_vencimiento` se pasa a ese procedimiento; `NULL` usa `DIAS_ALERTA_VENCIMIENTO`.
