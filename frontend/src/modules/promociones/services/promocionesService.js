@@ -71,6 +71,11 @@ export const asignarProductos = (id, productos) => solicitar(
   cuerpo('POST', { productos }),
 )
 
+export const asignarAlcance = (id, alcances) => solicitar(
+  `/promociones/${id}/alcances`,
+  cuerpo('POST', { alcances }),
+)
+
 export const desactivarPromocion = (id, motivo) => solicitar(
   `/promociones/${id}/desactivar`,
   cuerpo('POST', { motivo }),

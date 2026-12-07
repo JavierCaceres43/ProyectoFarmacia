@@ -187,6 +187,18 @@ export async function asignarProductos(user, idPromocion, productos) {
   return firstRecord(recordsets);
 }
 
+export async function asignarAlcance(user, idPromocion, alcances) {
+  const id = entero(idPromocion, 'El id de promoción');
+  if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
+  if (!Array.isArray(alcances)) throw new HttpError(422, 'El alcance debe ser una lista.', 'VALIDATION_ERROR');
+  await callProc('usp_Promocion_AsignarAlcance', {
+    id_promocion: [sql.Int, id],
+    alcances: [sql.NVarChar(sql.MAX), JSON.stringify(alcances)],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return { id_promocion: id };
+}
+
 export async function desactivarPromocion(user, idPromocion, motivo) {
   const id = entero(idPromocion, 'El id de promoción');
   if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
