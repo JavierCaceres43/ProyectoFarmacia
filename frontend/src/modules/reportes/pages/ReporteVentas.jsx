@@ -105,6 +105,8 @@ export default function ReporteVentas() {
             filas={porProductoFiltrado}
             etiquetas={{
               producto: 'Producto',
+              marca: 'Marca',
+              presentacion: 'Presentación',
               unidades: 'Unidades',
               importe: 'Importe',
             }}
