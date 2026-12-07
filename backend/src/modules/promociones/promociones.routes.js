@@ -5,6 +5,7 @@ import {
   getPromociones,
   getPromocionesVigentes,
   getReporteDescuentos,
+  getSimulacion,
   postActivarCampana,
   postAsignarAlcance,
   postAsignarProductos,
@@ -36,6 +37,7 @@ router.post('/promociones/:id/productos', gestionarPromociones, postAsignarProdu
 router.post('/promociones/:id/alcances', gestionarPromociones, postAsignarAlcance);
 router.post('/promociones/:id/desactivar', gestionarPromociones, postDesactivarPromocion);
 
+router.get('/promociones/:id/simulacion', gestionarPromociones, getSimulacion);
 router.get('/promociones', gestionarPromociones, getPromociones);
 router.get('/promociones/vigentes', requirePermission('PRODUCTOS_CONSULTAR', 'PROMOCIONES_GESTIONAR'), getPromocionesVigentes);
 router.get('/promociones/historial', gestionarPromociones, getHistorial);

@@ -9,6 +9,8 @@ function cuerpo(method, data) {
   return { method, body: JSON.stringify(data) }
 }
 
+export const simularPromocion = (id) => solicitar(`/promociones/${id}/simulacion`)
+
 export const listarPromociones = (filtros = {}) => {
   const query = new URLSearchParams()
   if (filtros.id_campana) query.set('id_campana', filtros.id_campana)

@@ -14,6 +14,7 @@ import {
   registrarCampana,
   registrarPromocion,
   reporteDescuentos,
+  simularPromocion,
 } from './promociones.service.js';
 
 function responder(res, data) {
@@ -63,6 +64,10 @@ export async function postAsignarAlcance(req, res, next) {
 
 export async function postDesactivarPromocion(req, res, next) {
   try { responder(res, await desactivarPromocion(req.user, req.params.id, req.body?.motivo)); } catch (err) { next(err); }
+}
+
+export async function getSimulacion(req, res, next) {
+  try { responder(res, await simularPromocion(req.user, req.params.id)); } catch (err) { next(err); }
 }
 
 export async function getPromociones(req, res, next) {

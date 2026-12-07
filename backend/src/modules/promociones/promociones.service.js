@@ -211,6 +211,16 @@ export async function desactivarPromocion(user, idPromocion, motivo) {
   return firstRecord(recordsets);
 }
 
+export async function simularPromocion(user, idPromocion) {
+  const id = entero(idPromocion, 'El id de promoción');
+  if (!id) throw new HttpError(422, 'El id de promoción es obligatorio.', 'VALIDATION_ERROR');
+  const [recordsets] = await callProc('usp_Promocion_Simular', {
+    id_promocion: [sql.Int, id],
+    id_usuario_consulta: [sql.Int, user.id_usuario],
+  }, { user });
+  return firstRecordset(recordsets);
+}
+
 export async function listarPromociones(user, filtros) {
   const idCampana = entero(filtros?.id_campana, 'El id de campaña');
   const soloVigentes = filtros?.solo_vigentes ? 1 : 0;
