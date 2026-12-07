@@ -7,6 +7,7 @@ import {
   historialPromociones,
   listarCampanas,
   listarPromociones,
+  modificarCampana,
   modificarPromocion,
   registrarCampana,
   registrarPromocion,
@@ -23,6 +24,10 @@ export async function getCampanas(req, res, next) {
 
 export async function postCampana(req, res, next) {
   try { responder(res, await registrarCampana(req.user, req.body || {})); } catch (err) { next(err); }
+}
+
+export async function putCampana(req, res, next) {
+  try { responder(res, await modificarCampana(req.user, req.params.id, req.body || {})); } catch (err) { next(err); }
 }
 
 export async function postActivarCampana(req, res, next) {

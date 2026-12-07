@@ -29,6 +29,11 @@ export const registrarCampana = (datos) => solicitar(
   cuerpo('POST', datos),
 )
 
+export const modificarCampana = (id, datos) => solicitar(
+  `/promociones/campanas/${id}`,
+  cuerpo('PUT', datos),
+)
+
 export const activarCampana = (id) => solicitar(
   `/promociones/campanas/${id}/activar`,
   { method: 'POST' },

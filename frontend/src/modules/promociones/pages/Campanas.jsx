@@ -3,6 +3,7 @@ import {
   activarCampana,
   finalizarCampana,
   listarCampanas,
+  modificarCampana,
   registrarCampana,
 } from '../services/promocionesService.js'
 
@@ -33,6 +34,11 @@ function fechaCorta(valor) {
   return dia && mes && anio ? `${dia}/${mes}/${anio}` : iso
 }
 
+function fechaISO(valor) {
+  if (!valor) return ''
+  return String(valor).slice(0, 10)
+}
+
 export default function Campanas() {
   const [campanas, setCampanas] = useState([])
   const [filtroEstado, setFiltroEstado] = useState('')
@@ -47,6 +53,9 @@ export default function Campanas() {
   const [motivo, setMotivo] = useState('')
   const [errorModal, setErrorModal] = useState('')
   const [accionId, setAccionId] = useState(null)
+  const [editando, setEditando] = useState(null)
+  const [editForm, setEditForm] = useState(formularioVacio)
+  const [editError, setEditError] = useState('')
   const primerCampoRef = useRef(null)
   const primeraCarga = useRef(true)
 
@@ -71,7 +80,7 @@ export default function Campanas() {
   }, [filtroEstado])
 
   useEffect(() => {
-    if (!modal && !mostrarFormulario) return undefined
+    if (!modal && !mostrarFormulario && !editando) return undefined
     const timer = setTimeout(() => primerCampoRef.current?.focus(), 0)
     const alPresionar = (event) => {
       if (event.key === 'Escape' && !guardando) cerrarTodo()
@@ -81,7 +90,7 @@ export default function Campanas() {
       clearTimeout(timer)
       window.removeEventListener('keydown', alPresionar)
     }
-  }, [modal, mostrarFormulario, guardando])
+  }, [modal, mostrarFormulario, editando, guardando])
 
   function cerrarTodo() {
     if (guardando) return
@@ -92,6 +101,9 @@ export default function Campanas() {
     setForm(formularioVacio)
     setFormError('')
     setAccionId(null)
+    setEditando(null)
+    setEditForm(formularioVacio)
+    setEditError('')
   }
 
   const cambiarCampo = (e) => {
@@ -170,6 +182,55 @@ export default function Campanas() {
       await cargar()
     } catch (err) {
       setErrorModal(err.message || 'No se pudo actualizar la campaña.')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  function abrirEditar(campana) {
+    setEditando(campana)
+    setEditForm({
+      nombre: campana.nombre ?? '',
+      tipo: campana.tipo ?? '',
+      fecha_inicio: fechaISO(campana.fecha_inicio),
+      fecha_fin: fechaISO(campana.fecha_fin),
+    })
+    setEditError('')
+  }
+
+  const cambiarCampoEdit = (e) => {
+    const { name, value } = e.target
+    setEditForm((actual) => ({ ...actual, [name]: value }))
+    setEditError('')
+  }
+
+  const guardarEditar = async (e) => {
+    e.preventDefault()
+    if (guardando || !editando) return
+    const vigente = editando.estado === 'Vigente'
+    const nombre = editForm.nombre.trim()
+    const tipo = editForm.tipo.trim()
+    const fechaInicio = editForm.fecha_inicio
+    const fechaFin = editForm.fecha_fin
+    if (!nombre) { setEditError('El nombre de la campaña es obligatorio.'); return }
+    if (!tipo) { setEditError('El tipo de campaña es obligatorio.'); return }
+    if (!fechaInicio || !fechaFin) { setEditError('Las fechas de inicio y fin son obligatorias.'); return }
+    if (fechaFin < fechaInicio) { setEditError('La fecha de fin no puede ser anterior a la de inicio.'); return }
+    if (vigente && fechaFin < fechaISO(editando.fecha_fin)) {
+      setEditError('Una campaña vigente no puede reducir su fecha de fin.')
+      return
+    }
+    setGuardando(true)
+    setEditError('')
+    try {
+      await modificarCampana(editando.id_campana, vigente
+        ? { nombre: editando.nombre, tipo: editando.tipo, fecha_inicio: fechaISO(editando.fecha_inicio), fecha_fin: fechaFin }
+        : { nombre, tipo, fecha_inicio: fechaInicio, fecha_fin: fechaFin })
+      setEditando(null)
+      setEditForm(formularioVacio)
+      await cargar()
+    } catch (err) {
+      setEditError(err.message || 'No se pudo modificar la campaña.')
     } finally {
       setGuardando(false)
     }
@@ -340,6 +401,14 @@ export default function Campanas() {
                             <button
                               type="button"
                               className="btn btn-small btn-outline"
+                              onClick={() => abrirEditar(c)}
+                              disabled={ocupado}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-small btn-outline"
                               onClick={() => abrirModal(c, 'finalizar')}
                               disabled={ocupado}
                             >
@@ -427,6 +496,109 @@ export default function Campanas() {
                   {guardando
                     ? 'Guardando...'
                     : modal.tipo === 'desactivar' ? 'Desactivar' : 'Finalizar'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {editando && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !guardando) cerrarTodo()
+          }}
+        >
+          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="campana-edit-titulo">
+            <div className="modal-header">
+              <div>
+                <h2 id="campana-edit-titulo">Editar campaña</h2>
+                <p>
+                  {editando.estado === 'Vigente'
+                    ? `Campaña vigente "${editando.nombre}". Solo puede ampliar la fecha de fin.`
+                    : `Campaña pendiente "${editando.nombre}". Puede modificar sus datos.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Cerrar"
+                onClick={cerrarTodo}
+                disabled={guardando}
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={guardarEditar}>
+              {editError && <div className="alert alert-error" role="alert">{editError}</div>}
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="edit-nombre">Nombre *</label>
+                  <input
+                    ref={primerCampoRef}
+                    id="edit-nombre"
+                    name="nombre"
+                    type="text"
+                    value={editForm.nombre}
+                    onChange={cambiarCampoEdit}
+                    required
+                    maxLength={NOMBRE_MAX}
+                    disabled={guardando || editando.estado === 'Vigente'}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="edit-tipo">Tipo *</label>
+                  <input
+                    id="edit-tipo"
+                    name="tipo"
+                    type="text"
+                    value={editForm.tipo}
+                    onChange={cambiarCampoEdit}
+                    required
+                    maxLength={TIPO_MAX}
+                    disabled={guardando || editando.estado === 'Vigente'}
+                    list="tipos-campana-edit"
+                  />
+                  <datalist id="tipos-campana-edit">
+                    <option value="Descuento" />
+                    <option value="2x1" />
+                    <option value="Combo" />
+                  </datalist>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="edit-fecha_inicio">Fecha inicio *</label>
+                  <input
+                    id="edit-fecha_inicio"
+                    name="fecha_inicio"
+                    type="date"
+                    value={editForm.fecha_inicio}
+                    onChange={cambiarCampoEdit}
+                    required
+                    disabled={guardando || editando.estado === 'Vigente'}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="edit-fecha_fin">Fecha fin *</label>
+                  <input
+                    id="edit-fecha_fin"
+                    name="fecha_fin"
+                    type="date"
+                    value={editForm.fecha_fin}
+                    onChange={cambiarCampoEdit}
+                    required
+                    disabled={guardando}
+                    min={editando.estado === 'Vigente' ? fechaISO(editando.fecha_fin) : editForm.fecha_inicio}
+                  />
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button type="button" className="btn btn-outline" onClick={cerrarTodo} disabled={guardando}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={guardando}>
+                  {guardando ? 'Guardando...' : 'Guardar cambios'}
                 </button>
               </div>
             </form>

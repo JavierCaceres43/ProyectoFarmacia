@@ -10,6 +10,7 @@ import {
   postDesactivarPromocion,
   postFinalizarCampana,
   postPromocion,
+  putCampana,
   putConfigurarDescuento,
   putPromocion,
 } from './promociones.controller.js';
@@ -22,6 +23,7 @@ const verReportes = requirePermission('REPORTES_VER');
 
 router.get('/promociones/campanas', gestionarPromociones, getCampanas);
 router.post('/promociones/campanas', gestionarPromociones, postCampana);
+router.put('/promociones/campanas/:id', gestionarPromociones, putCampana);
 router.post('/promociones/campanas/:id/activar', gestionarPromociones, postActivarCampana);
 router.post('/promociones/campanas/:id/finalizar', gestionarPromociones, postFinalizarCampana);
 
