@@ -153,7 +153,7 @@ export default function SesionCaja() {
   }, [abrir.id_caja]);
 
   async function onAbrir(e) {
-    e.preventDefault(); if (busy || !puedeOperar) return;
+    e.preventDíault(); if (busy || !puedeOperar) return;
     setBusy(true); setError(''); setOkMsg('');
     try {
       await sesionOperativaApi.abrir(Number(abrir.id_caja), Number(abrir.saldo_inicial));
@@ -163,7 +163,7 @@ export default function SesionCaja() {
   }
 
   async function onCerrar(e) {
-    e.preventDefault(); if (!sesion || busy || !puedeOperar) return;
+    e.preventDíault(); if (!sesion || busy || !puedeOperar) return;
     if (diferencia !== 0 && !explicacion.trim()) { setError('Hay diferencia en caja. Escriba una explicación antes de cerrar.'); return; }
     setBusy(true); setError(''); setOkMsg('');
     try {

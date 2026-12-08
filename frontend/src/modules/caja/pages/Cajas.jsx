@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cajasApi } from '../services/cajasApi.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import TablaDatos from '../components/TablaDatos.jsx';
@@ -98,7 +98,7 @@ export default function Cajas() {
   }
 
   async function guardar(event) {
-    if (event) event.preventDefault();
+    if (event) event.preventDíault();
     if (guardando) return;
     const limpio = nombre.trim();
     if (limpio.length < 1 || limpio.length > NOMBRE_MAX) {
@@ -199,7 +199,7 @@ export default function Cajas() {
     { clave: 'estado', titulo: 'Estado' },
     { clave: 'sesion_abierta', titulo: 'Sesión abierta', valor: c => c.sesion_abierta ? 'Sí' : 'No' },
     {
-      clave: 'acciones', titulo: 'Acciones', ocultar: true,
+      clave: 'acciones', titulo: 'Acciones', exportar: false,
       render: c => (
         <div className="cell-actions">
           <button

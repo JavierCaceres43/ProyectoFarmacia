@@ -13,7 +13,7 @@ Rama de trabajo: `feature/contabilidad-CONT-01`. No se ejecutaron `git add`, `co
   componentes reutilizables (`TablaDatos`, `RequirePermisoAny`) y configuración local.
 - `database/install/06_procedimientos_caja_contabilidad_reportes.sql`: contrato base.
   **No se editó.**
-- `database/migrations/030_contabilidad_CONT-01.sql`: redefiniciones con `CREATE OR ALTER`.
+- `database/migrations/032_contabilidad_CONT-01.sql`: redefiniciones con `CREATE OR ALTER`.
 
 La identidad del usuario nunca viene del navegador: `callProc(..., { user })`
 sobrescribe `id_usuario`, `id_usuario_actor`, `id_usuario_admin` e
@@ -84,10 +84,10 @@ Comando base:
 sqlcmd.exe -S localhost -E -C -f 65001 -b -d FarmaciaMaman -i <archivo.sql> -o <log>
 ```
 
-- Migración `030`: `EXIT=0`. La primera ejecución detectó 3 errores de sintaxis
+- Migración `032`: `EXIT=0`. La primera ejecución detectó 3 errores de sintaxis
   (`EXEC` con `CAST(...)` posicional); se corrigió con variables `@ref` y se
   reaplicó con `EXIT=0`.
-- `database/tests/030_contabilidad_CONT-01_test.sql`: `EXIT=0`,
+- `database/tests/032_contabilidad_CONT-01_test.sql`: `EXIT=0`,
   `PRUEBAS COMPLETADAS CONT-01` (4 casos: doble cierre, doble bloqueo, modelo
   idéntico, doble reversión; mensajes verificados con `CHARINDEX`).
 - Concurrencia controlada sobre `usp_PeriodoContable_Cerrar`: dos sesiones SQL

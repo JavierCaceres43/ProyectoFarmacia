@@ -11,9 +11,14 @@ import ActivosFijos from './pages/ActivosFijos.jsx'
 import LibroDiario from './pages/LibroDiario.jsx'
 import LibroMayor from './pages/LibroMayor.jsx'
 import Balance from './pages/Balance.jsx'
+import BalanceGeneral from './pages/BalanceGeneral.jsx'
 import Configuracion from './pages/Configuracion.jsx'
 
-const conConfig = (element) => <ConfigContabilidadProvider>{element}</ConfigContabilidadProvider>
+const conConfig = (element) => (
+  <ConfigContabilidadProvider>
+    <div className="cont-modulo">{element}</div>
+  </ConfigContabilidadProvider>
+)
 
 const protegida = (permiso, Pagina) => conConfig(
   <RequireAuth permiso={permiso}><Pagina /></RequireAuth>,
@@ -33,5 +38,6 @@ export default [
   { path: 'contabilidad/libro-diario', element: protegida('CONTABILIDAD_CONSULTAR', LibroDiario) },
   { path: 'contabilidad/libro-mayor', element: protegida('CONTABILIDAD_CONSULTAR', LibroMayor) },
   { path: 'contabilidad/balance', element: protegida('CONTABILIDAD_CONSULTAR', Balance) },
+  { path: 'contabilidad/balance-general', element: protegida('CONTABILIDAD_CONSULTAR', BalanceGeneral) },
   { path: 'contabilidad/configuracion', element: protegida('CONTABILIDAD_CONSULTAR', Configuracion) },
 ]

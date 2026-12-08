@@ -164,7 +164,7 @@ export default function Resumen() {
             <button type="button" className="cont-btn cont-btn-ghost cont-btn-small" onClick={() => navigate('/dashboard/contabilidad/plan-cuentas')}>Plan de cuentas</button>
           </div>
           <div className="cont-notice" style={{ marginTop: 14 }}>
-            El rango y la moneda se toman de la configuración guardada en este equipo. Puede cambiarlos en «Configuración».
+            El rango y la moneda se toman de la configuración guardada en este equipo. Puede cambiarlos en "Configuración"..
           </div>
         </Panel>
       </div>

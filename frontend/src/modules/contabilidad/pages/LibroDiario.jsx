@@ -60,7 +60,7 @@ export default function LibroDiario() {
     <div className="cont-page" data-farmacia={config.nombreFarmacia}>
       <Encabezado
         titulo="Libro diario"
-        descripcion="Detalle cronológico de todas las líneas de los asientos contabilizados en el rango seleccionado."
+        descripcion="Díalle cronológico de todas las líneas de los asientos contabilizados en el rango seleccionado."
         acciones={(
           <button type="button" className="cont-btn cont-btn-ghost cont-btn-small" onClick={() => setRango(rangoSegunConfig(config))}>
             Rango preferido

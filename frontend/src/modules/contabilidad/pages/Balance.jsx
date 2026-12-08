@@ -98,7 +98,7 @@ export default function Balance() {
           idFila={(fila) => fila.codigo}
           tamano={config.filasPorPagina}
           titulo="cuentas"
-          archivo="balance_comprobacion"
+          archivo="balance_comprobación"
           meta={meta}
           imprimir
           compacto={config.compacto}

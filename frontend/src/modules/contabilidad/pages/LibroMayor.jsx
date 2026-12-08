@@ -76,7 +76,7 @@ export default function LibroMayor() {
 
   const meta = useMemo(() => ({
     Farmacia: config.nombreFarmacia,
-    Cuenta: cuenta ? `${cuenta.codigo} · ${cuenta.nombre}` : '-',
+    Cuenta: cuenta ? `${cuenta.código} · ${cuenta.nombre}` : '-',
     Desde: rango.desde,
     Hasta: rango.hasta,
     Moneda: config.moneda,
@@ -96,14 +96,14 @@ export default function LibroMayor() {
 
       {error && <Aviso>{error}</Aviso>}
 
-      <Panel titulo={cuenta ? `${cuenta.codigo} · ${cuenta.nombre}` : 'Seleccione una cuenta'} sinEspacio>
+      <Panel titulo={cuenta ? `${cuenta.código} · ${cuenta.nombre}` : 'Seleccione una cuenta'} sinEspacio>
         <div className="cont-toolbar cont-print-hide">
           <Campo etiqueta="Cuenta" htmlFor="cont-mayor-cuenta">
             <select id="cont-mayor-cuenta" className="cont-select" value={idCuenta} disabled={cargandoCuentas}
               onChange={(e) => setIdCuenta(e.target.value)}>
               <option value="">Seleccione...</option>
               {cuentas.map((item) => (
-                <option key={item.id_cuenta} value={item.id_cuenta}>{item.codigo} · {item.nombre}</option>
+                <option key={item.id_cuenta} value={item.id_cuenta}>{item.código} - {item.nombre}</option>
               ))}
             </select>
           </Campo>
@@ -122,7 +122,7 @@ export default function LibroMayor() {
           idFila={(fila, indice) => `${fila.id_asiento}-${fila.fecha}-${indice}`}
           tamano={config.filasPorPagina}
           titulo="movimientos"
-          archivo={`libro_mayor_${cuenta?.codigo || 'cuenta'}`}
+          archivo={`libro_mayor_${cuenta?.código || 'cuenta'}`}
           meta={meta}
           imprimir
           compacto={config.compacto}

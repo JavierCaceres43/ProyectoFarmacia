@@ -227,6 +227,11 @@ BEGIN TRY
     IF XACT_STATE() = 0 BEGIN TRAN;
         INSERT dbo.Caja(nombre) VALUES (N'023 caja arqueo');
         SET @caja=SCOPE_IDENTITY();
+        -- La sesión real de @admin puede estar abierta: se cierra dentro de esta
+        -- transacción y el ROLLBACK la restaura.
+        UPDATE dbo.SesionCaja
+        SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+        WHERE id_usuario=@admin AND estado=N'Abierta';
         INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,100.00,N'Abierta');
         SET @ses=SCOPE_IDENTITY();
         SET @medio_efectivo = (SELECT TOP 1 id_medio FROM dbo.MedioPago WHERE tipo=N'Efectivo' AND estado=N'Habilitado' ORDER BY id_medio);
@@ -246,6 +251,11 @@ BEGIN TRY
     IF XACT_STATE() = 0 BEGIN TRAN;
         INSERT dbo.Caja(nombre) VALUES (N'023 caja depósito');
         SET @caja=SCOPE_IDENTITY();
+        -- La sesión real de @admin puede estar abierta: se cierra dentro de esta
+        -- transacción y el ROLLBACK la restaura.
+        UPDATE dbo.SesionCaja
+        SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+        WHERE id_usuario=@admin AND estado=N'Abierta';
         INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,100.00,N'Abierta');
         SET @ses=SCOPE_IDENTITY();
         INSERT dbo.Usuario(nombre,usuario,contrasena_cifrada,estado,id_rol)
@@ -267,6 +277,11 @@ BEGIN TRY
     IF XACT_STATE() = 0 BEGIN TRAN;
         INSERT dbo.Caja(nombre) VALUES (N'023 caja depósito propio');
         SET @caja=SCOPE_IDENTITY();
+        -- La sesión real de @admin puede estar abierta: se cierra dentro de esta
+        -- transacción y el ROLLBACK la restaura.
+        UPDATE dbo.SesionCaja
+        SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+        WHERE id_usuario=@admin AND estado=N'Abierta';
         INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,100.00,N'Abierta');
         SET @ses=SCOPE_IDENTITY();
         EXEC dbo.usp_CuentaBancaria_Registrar @banco=N'023 Banco', @numero=N'023-0013', @moneda=N'BOB',
@@ -284,6 +299,10 @@ BEGIN TRY
     IF XACT_STATE() = 0 BEGIN TRAN;
         INSERT dbo.Caja(nombre) VALUES (N'023 caja forzado');
         SET @caja=SCOPE_IDENTITY();
+        -- La sesión real de @admin puede estar abierta: el ROLLBACK la restaura.
+        UPDATE dbo.SesionCaja
+        SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+        WHERE id_usuario=@admin AND estado=N'Abierta';
         INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,10.00,N'Abierta');
         SET @ses=SCOPE_IDENTITY();
         EXEC dbo.usp_SesionCaja_CerrarForzado @id_sesion=@ses, @saldo_contado=8.00,

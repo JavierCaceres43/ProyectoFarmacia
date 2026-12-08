@@ -65,5 +65,11 @@ export const registrarCobroCuenta = (datos) =>
 // Datos de otros módulos: solo se consumen, no se modifican.
 export const obtenerSesionActual = () => solicitar('/caja/sesion-actual')
 export const listarProductos = () => solicitar('/productos')
-export const listarClientes = () => solicitar('/proveedores-clientes/clientes')
+export const listarClientes = async () => {
+  const data = await solicitar('/proveedores-clientes/clientes')
+  // API devuelve {items,total,pagina,tamano} o array
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  return []
+}
 export const listarMediosPago = () => solicitar('/caja/medios-pago')

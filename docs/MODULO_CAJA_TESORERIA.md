@@ -42,7 +42,7 @@ Todos bajo `/api` con sesión JWT:
 
 ## Idempotencia (CAJ-07)
 
-`database/migrations/031_caja_idempotencia_CAJ-07.sql` crea
+`database/migrations/033_caja_idempotencia_CAJ-07.sql` crea
 `dbo.MovimientoBancarioIdempotencia` (clave primaria por clave de idempotencia)
 y agrega el parámetro opcional `@clave_idempotencia` al final de:
 
@@ -85,11 +85,13 @@ local: `019`, `020`, `021`, `022`, `023`; después `030` y `031`.
 | `021_caja_tes01_test.sql` | `EXIT=0`, `PRUEBAS COMPLETADAS TES-01` |
 | `022_caja_tes02_reportes_bancos_test.sql` | `EXIT=0`, `022_TES02_OK` |
 | `023_caja_tesoreria_financiero_test.sql` | `EXIT=0`, `023_FINANCIERO_OK` (tras corregir el resultset sin clave) |
-| `031_caja_idempotencia_CAJ-07_test.sql` | `EXIT=0`, `PRUEBAS COMPLETADAS CAJ-07` |
+| `033_caja_idempotencia_CAJ-07_test.sql` | `EXIT=0`, `PRUEBAS COMPLETADAS CAJ-07` |
 
-La prueba `031` cubre: reenvío de transferencia, reenvío de depósito, reuso de
+La prueba `033` cubre: reenvío de transferencia, reenvío de depósito, reuso de
 clave para otra operación y verificación de mensaje con `CHARINDEX`. Todo dentro
-de `BEGIN TRAN ... ROLLBACK`.
+de `BEGIN TRAN ... ROLLBACK`. La prueba crea su propio usuario, caja, cuentas y
+claves con sufijo único, así que no depende de sesiones abiertas ni de datos
+previos de la base.
 
 Además se verificó el flujo HTTP completo en `:3002` con dos pares de llamadas
 reales usando la misma `Idempotency-Key`: transferencia `201` → `200` y depósito

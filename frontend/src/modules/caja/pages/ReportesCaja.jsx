@@ -59,7 +59,7 @@ export default function ReportesCaja(){
   const [hasta,setHasta]=useState(today());
   const [idCaja,setIdCaja]=useState('');
   const [cajas,setCajas]=useState([]);
-  const [data,setData]=useState(null);
+  const [data,setDía]=useState(null);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
 
@@ -68,10 +68,10 @@ export default function ReportesCaja(){
   async function consultar(){
     setLoading(true); setError('');
     try{
-      if(tab==='diario') setData(await reportesCajaApi.diario({desde,hasta,id_caja:idCaja||undefined}));
-      else if(tab==='diferencias') setData(await reportesCajaApi.diferencias({desde,hasta}));
-      else setData(await reportesCajaApi.resumenMedios({desde,hasta}));
-    }catch(e){ setError(e.message||'Error al consultar reporte'); setData(null); }
+      if(tab==='diario') setDía(await reportesCajaApi.diario({desde,hasta,id_caja:idCaja||undefined}));
+      else if(tab==='diferencias') setDía(await reportesCajaApi.diferencias({desde,hasta}));
+      else setDía(await reportesCajaApi.resumenMedios({desde,hasta}));
+    }catch(e){ setError(e.message||'Error al consultar reporte'); setDía(null); }
     finally{ setLoading(false); }
   }
   useEffect(()=>{ consultar(); /* eslint-disable-next-line */ },[tab]);

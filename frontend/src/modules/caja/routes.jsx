@@ -1,4 +1,4 @@
-﻿import './caja.css'
+import './caja.css'
 import Cajas from './pages/Cajas.jsx'
 import MediosPago from './pages/MediosPago.jsx'
 import CuentasBancarias from './pages/CuentasBancarias.jsx'
@@ -11,7 +11,11 @@ import RequireAuth from '../../components/RequireAuth.jsx'
 import RequirePermisoAny from './components/RequirePermisoAny.jsx'
 import { ConfigCajaProvider } from './context/ConfigCajaContext.jsx'
 
-const conConfig = (element) => <ConfigCajaProvider>{element}</ConfigCajaProvider>
+const conConfig = (element) => (
+  <ConfigCajaProvider>
+    <div className="caja-modulo">{element}</div>
+  </ConfigCajaProvider>
+)
 
 export default [
   { path: 'caja/cajas', element: conConfig(<RequireAuth permiso="CAJA_GESTIONAR"><Cajas /></RequireAuth>) },

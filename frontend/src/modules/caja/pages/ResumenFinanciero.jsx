@@ -49,16 +49,42 @@ export default function ResumenFinanciero() {
 
   useEffect(() => { cargar(); }, []); // eslint-disable-line
 
-  return (
-    <div className="p-4 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-semibold">Resumen financiero</h1>
-        <button className="px-3 py-2 rounded border" onClick={cargar} disabled={loading}>Actualizar</button>
-      </div>
-      {error && <div className="mb-3 p-3 rounded bg-red-50 text-red-700 border border-red-200">{error}</div>}
+  const totalBancos = data.cuentas.reduce((s, c) => s + Number(c.saldo_actual || 0), 0);
+  const cajasAbiertas = data.cajas.filter(c => c.estado === 'Abierta').length;
 
-      <section className="bg-white border rounded p-4 mb-4">
-        <h2 className="font-medium mb-3">Cuentas bancarias</h2>
+  return (
+    <div className="module-page">
+      <div className="module-header">
+        <div>
+          <p className="module-kicker">Caja y tesorería</p>
+          <h1>Resumen financiero</h1>
+          <p className="module-subtitle">Vista general del dinero en bancos y el estado de las cajas. Montos en bolivianos (Bs.).</p>
+        </div>
+        <div className="cell-actions">
+          <button type="button" className="btn btn-outline" onClick={cargar} disabled={loading}>Actualizar</button>
+        </div>
+      </div>
+
+      {error && <div className="alert alert-error" aria-live="polite">{error}</div>}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ color: '#6b7280', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Saldo total en bancos</div>
+          <div style={{ marginTop: 6, fontSize: 28, fontWeight: 750, color: '#1f2937' }}>{fmt(totalBancos)} Bs</div>
+        </div>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ color: '#6b7280', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Cuentas bancarias</div>
+          <div style={{ marginTop: 6, fontSize: 28, fontWeight: 750, color: '#1f2937' }}>{data.cuentas.length}</div>
+        </div>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ color: '#6b7280', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Cajas abiertas</div>
+          <div style={{ marginTop: 6, fontSize: 28, fontWeight: 750, color: '#1f2937' }}>{cajasAbiertas}</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Cuentas bancarias</h2>
+        <p style={{ marginTop: -4, color: '#6b7280', fontSize: 13 }}>Saldo actual calculado a partir del saldo inicial y los movimientos activos.</p>
         <TablaDatos
           columnas={COLUMNAS_CUENTAS}
           filas={data.cuentas}
@@ -66,14 +92,15 @@ export default function ResumenFinanciero() {
           titulo="cuentas bancarias"
           archivo="resumen-cuentas-bancarias"
           cargando={loading}
-          vacio="Sin cuentas bancarias."
+          vacio="No hay cuentas bancarias registradas."
           meta={{ Fuente: 'Resumen financiero', Montos: 'Bs' }}
           imprimir
         />
-      </section>
+      </div>
 
-      <section className="bg-white border rounded p-4">
-        <h2 className="font-medium mb-3">Cajas con sesión abierta</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Cajas</h2>
+        <p style={{ marginTop: -4, color: '#6b7280', fontSize: 13 }}>Estado y saldo esperado de las cajas activas.</p>
         <TablaDatos
           columnas={COLUMNAS_CAJAS}
           filas={data.cajas}
@@ -81,11 +108,11 @@ export default function ResumenFinanciero() {
           titulo="cajas"
           archivo="resumen-cajas"
           cargando={loading}
-          vacio="Sin cajas activas."
+          vacio="No hay cajas activas."
           meta={{ Fuente: 'Resumen financiero', Montos: 'Bs' }}
           imprimir
         />
-      </section>
+      </div>
     </div>
   );
 }

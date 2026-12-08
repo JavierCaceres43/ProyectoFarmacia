@@ -37,10 +37,10 @@ export const contabilidadApi = {
   generarAsiento: (datos) => pedir('/contabilidad/asientos/generar', cuerpo('POST', datos)),
   generarPendientes: () => pedir('/contabilidad/asientos/generar-pendientes', cuerpo('POST', {})),
   revertirAsiento: (idAsiento, motivo) => pedir(`/contabilidad/asientos/${id(idAsiento)}/revertir`, cuerpo('POST', { motivo })),
-  registrarAjuste: (datos) => pedir('/contabilidad/asientos/ajuste', cuerpo('POST', datos)),
+  registrarájuste: (datos) => pedir('/contabilidad/asientos/ajuste', cuerpo('POST', datos)),
 
   listarActivos: (filtros = {}) => pedir(`/contabilidad/activos${query(filtros)}`),
-  registrarActivo: (datos) => pedir('/contabilidad/activos', cuerpo('POST', datos)),
+  registraráctivo: (datos) => pedir('/contabilidad/activos', cuerpo('POST', datos)),
   calcularDepreciacion: (datos) => pedir('/contabilidad/activos/depreciacion', cuerpo('POST', datos)),
   darBajaActivo: (idActivo, motivo) => pedir(`/contabilidad/activos/${id(idActivo)}/baja`, cuerpo('POST', { motivo })),
 

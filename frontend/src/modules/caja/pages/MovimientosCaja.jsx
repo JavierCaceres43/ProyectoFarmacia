@@ -44,12 +44,12 @@ export default function MovimientosCaja() {
   useEffect(() => { cargar(); }, []); // eslint-disable-line
 
   async function onRegistrar(e) {
-    e.preventDefault(); if (!sesion || busy || !puedeOperar) return;
+    e.preventDíault(); if (!sesion || busy || !puedeOperar) return;
     setBusy(true); setError(''); setOkMsg('');
     try {
       await movimientosCajaApi.registrar({ id_sesion: sesion.id_sesion, tipo: nuevo.tipo, monto: Number(nuevo.monto), concepto: nuevo.concepto.trim() });
       setNuevo({ tipo: 'Ingreso', monto: '', concepto: '' }); setOkMsg('Movimiento registrado.'); await cargar();
-    } catch (err) { setError(err.message || 'Error al registrar movimiento'); }
+    } catch (err) { setError(err.message || 'Error al registrar el movimiento'); }
     finally { setBusy(false); }
   }
 
@@ -127,7 +127,7 @@ export default function MovimientosCaja() {
       render: m => <span style={{ padding: '2px 8px', borderRadius: 12, background: m.estado === 'Activo' ? '#e7f5ec' : '#f5e7e7', color: m.estado === 'Activo' ? '#1b7f3a' : '#8a1c1c' }}>{m.estado}</span>,
     },
     {
-      clave: 'acciones', titulo: 'Acciones', ocultar: true,
+      clave: 'acciones', titulo: 'Acciones', exportar: false,
       render: m => (
         <div className="cell-actions">
           {puedeEditar(m) && <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setEdit({ id_movimiento: m.id_movimiento, monto: m.monto, concepto: m.concepto })}>Editar</button>}
@@ -169,7 +169,7 @@ export default function MovimientosCaja() {
           />
         </div>
       ) : !sesion ? (
-        <div className="card"><p>Todavía no tiene una caja abierta. Abra una caja para registrar movimientos.</p></div>
+        <div className="card"><p>Todavía no tiene una caja abierta. Abra una caja para registrarámovimientos.</p></div>
       ) : (
         <>
           <div className="card" style={{ marginBottom: 16 }}>

@@ -95,15 +95,36 @@ function SubArrow() {
   )
 }
 
+function filtrarItems(items, permitido) {
+  return items
+    .map((item) => (item.items ? { ...item, items: filtrarItems(item.items, permitido) } : item))
+    .filter((item) => (item.items ? item.items.length > 0 : permitido(item)))
+}
+
+function tieneRutaActiva(items, pathname) {
+  return items.some((item) => (
+    item.items
+      ? tieneRutaActiva(item.items, pathname)
+      : pathname === item.to || pathname.startsWith(`${item.to}/`)
+  ))
+}
+
 export default function Sidebar({ onLogout }) {
   const { usuario, tienePermiso } = useAuth()
   const [openId, setOpenId] = useState(null)
+  const [openSubId, setOpenSubId] = useState(null)
   const [manual, setManual] = useState(false)
+  const [manualSub, setManualSub] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
   const { pathname } = useLocation()
+  const permitido = (entrada) => (
+    entrada.permisos
+      ? entrada.permisos.some((permiso) => tienePermiso(permiso))
+      : tienePermiso(entrada.permiso)
+  )
   const menu = menuBase
-    .filter((group) => tienePermiso(group.permiso))
-    .map((group) => ({ ...group, items: group.items.filter((item) => tienePermiso(item.permiso)) }))
+    .filter(permitido)
+    .map((group) => ({ ...group, items: filtrarItems(group.items, permitido) }))
     .filter((group) => group.to || group.items.length)
 
   const isItemActive = (to) =>
@@ -111,7 +132,13 @@ export default function Sidebar({ onLogout }) {
 
   const isGroupOpen = (group) => {
     if (manual) return openId === group.id
-    return openId === group.id || Boolean(group.items?.some((item) => isItemActive(item.to)))
+    return openId === group.id || Boolean(tieneRutaActiva(group.items || [], pathname))
+  }
+
+  const isSubGroupOpen = (groupId, item) => {
+    const id = `${groupId}:${item.label}`
+    if (manualSub) return openSubId === id
+    return openSubId === id || tieneRutaActiva(item.items || [], pathname)
   }
 
   const toggle = (group) => {
@@ -124,9 +151,22 @@ export default function Sidebar({ onLogout }) {
     }
   }
 
+  const toggleSub = (groupId, item) => {
+    const id = `${groupId}:${item.label}`
+    if (manualSub && openSubId === id) {
+      setManualSub(false)
+      setOpenSubId(null)
+    } else {
+      setManualSub(true)
+      setOpenSubId(id)
+    }
+  }
+
   useEffect(() => {
     setManual(false)
     setOpenId(null)
+    setManualSub(false)
+    setOpenSubId(null)
   }, [pathname])
 
   return (
@@ -182,18 +222,66 @@ export default function Sidebar({ onLogout }) {
 
               {isOpen && (
                 <div className="nav-sub">
-                  {group.items.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      className={({ isActive }) =>
-                        `nav-sub-item${isActive ? ' active' : ''}`
-                      }
-                    >
-                      <SubArrow />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  ))}
+                  {group.items.map((item) => {
+                    if (item.items?.length) {
+                      const subId = `${group.id}:${item.label}`
+                      const subOpen = isSubGroupOpen(group.id, item)
+                      return (
+                        <div key={subId} className="nav-sub-group">
+                          <button
+                            type="button"
+                            className={`nav-sub-item nav-sub-toggle${subOpen ? ' active' : ''}`}
+                            onClick={() => toggleSub(group.id, item)}
+                            aria-expanded={subOpen}
+                          >
+                            <SubArrow />
+                            <span>{item.label}</span>
+                            <svg
+                              className={`nav-chevron nav-sub-chevron${subOpen ? ' open' : ''}`}
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </button>
+                          {subOpen && (
+                            <div className="nav-sub nav-sub-nested">
+                              {item.items.map((sub) => (
+                                <NavLink
+                                  key={sub.to}
+                                  to={sub.to}
+                                  className={({ isActive }) =>
+                                    `nav-sub-item nav-sub-item-nested${isActive ? ' active' : ''}`
+                                  }
+                                >
+                                  <SubArrow />
+                                  <span>{sub.label}</span>
+                                </NavLink>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    }
+
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        className={({ isActive }) =>
+                          `nav-sub-item${isActive ? ' active' : ''}`
+                        }
+                      >
+                        <SubArrow />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    )
+                  })}
                 </div>
               )}
             </div>

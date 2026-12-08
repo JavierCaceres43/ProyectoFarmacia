@@ -21,7 +21,7 @@ function textoCelda(valor) {
 }
 
 function columnasVisibles(columnas) {
-  return columnas.filter((columna) => columna.ocultar !== true)
+  return columnas.filter((columna) => columna.ocultar !== true && columna.exportar !== false)
 }
 
 function valorDe(columna, fila) {

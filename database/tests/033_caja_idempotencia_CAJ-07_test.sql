@@ -17,8 +17,11 @@ SET QUOTED_IDENTIFIER ON; SET ANSI_NULLS ON;
 SET XACT_ABORT OFF;
 GO
 
-DECLARE @admin INT;
+DECLARE @usuario INT;
 DECLARE @err INT, @msg NVARCHAR(4000);
+DECLARE @sufijo NVARCHAR(36) = REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N'');
+DECLARE @clave_trans NVARCHAR(100) = N'CAJ07-TRANSFER-' + @sufijo;
+DECLARE @clave_dep NVARCHAR(100) = N'CAJ07-DEP-' + @sufijo;
 DECLARE @id_caja INT, @cta1 INT, @cta2 INT, @id_sesion INT;
 DECLARE @salida1 INT, @entrada1 INT, @grupo1 UNIQUEIDENTIFIER, @salida2 INT, @entrada2 INT, @grupo2 UNIQUEIDENTIFIER;
 DECLARE @reutiliza_trans BIT, @mov1 INT, @movcaja1 INT, @mov2 INT, @movcaja2 INT, @reutiliza_dep BIT;
@@ -27,10 +30,11 @@ DECLARE @res TABLE(id_salida INT, id_entrada INT, id_grupo_transferencia UNIQUEI
 DECLARE @resdep TABLE(id_movimiento INT, id_movimiento_caja INT, reutilizado BIT);
 
 BEGIN TRY
-    SET @admin = (SELECT id_usuario FROM dbo.Usuario WHERE usuario = N'admin');
-    IF @admin IS NULL THROW 51000, N'FALLÓ CAJ-07: no existe el usuario admin.', 1;
-
     BEGIN TRAN;
+        -- Usuario temporal para no depender de sesiones abiertas de usuarios reales.
+        INSERT dbo.Usuario(nombre, usuario, contrasena_cifrada, estado, id_rol)
+        VALUES (N'CAJ-07 prueba', N'caj07_' + @sufijo, N'x', N'Habilitado', 1);
+        SET @usuario = SCOPE_IDENTITY();
         INSERT dbo.Caja(nombre) VALUES (N'CAJ-07 prueba');
         SET @id_caja = SCOPE_IDENTITY();
         INSERT dbo.CuentaBancaria(banco,numero,moneda,id_cuenta_contable)
@@ -39,14 +43,14 @@ BEGIN TRY
         INSERT dbo.CuentaBancaria(banco,numero,moneda,id_cuenta_contable)
         VALUES (N'Banco CAJ-07 B', N'CAJ07-B', N'BOB', 2);
         SET @cta2 = SCOPE_IDENTITY();
-        INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial) VALUES (@id_caja,@admin,100);
+        INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial) VALUES (@id_caja,@usuario,100);
         SET @id_sesion = SCOPE_IDENTITY();
 
         PRINT N'CAJ-07 1: transferencia con idempotencia';
         DELETE @res;
         INSERT @res EXEC dbo.usp_MovimientoBancario_Transferencia
             @id_cuenta_origen = @cta1, @id_cuenta_destino = @cta2, @monto = 25,
-            @id_usuario = @admin, @referencia = N'T031', @clave_idempotencia = N'CAJ07-TRANSFER-1';
+            @id_usuario = @usuario, @referencia = N'T031', @clave_idempotencia = @clave_trans;
         SELECT @salida1 = id_salida, @entrada1 = id_entrada, @grupo1 = id_grupo_transferencia FROM @res;
         IF @salida1 IS NULL OR @entrada1 IS NULL OR @grupo1 IS NULL
             THROW 51000, N'FALLÓ CAJ-07 1a: la primera transferencia no devolvió identificadores.', 1;
@@ -54,7 +58,7 @@ BEGIN TRY
         DELETE @res;
         INSERT @res EXEC dbo.usp_MovimientoBancario_Transferencia
             @id_cuenta_origen = @cta1, @id_cuenta_destino = @cta2, @monto = 25,
-            @id_usuario = @admin, @referencia = N'T031', @clave_idempotencia = N'CAJ07-TRANSFER-1';
+            @id_usuario = @usuario, @referencia = N'T031', @clave_idempotencia = @clave_trans;
         SELECT @salida2 = id_salida, @entrada2 = id_entrada, @grupo2 = id_grupo_transferencia,
                @reutiliza_trans = reutilizado FROM @res;
         IF @salida2 <> @salida1 OR @entrada2 <> @entrada1 OR @grupo2 <> @grupo1
@@ -69,7 +73,7 @@ BEGIN TRY
         DELETE @resdep;
         INSERT @resdep EXEC dbo.usp_MovimientoBancario_DepositoDesdeCaja
             @id_cuenta = @cta1, @id_sesion = @id_sesion, @monto = 50,
-            @id_usuario = @admin, @clave_idempotencia = N'CAJ07-DEP-1';
+            @id_usuario = @usuario, @clave_idempotencia = @clave_dep;
         SELECT @mov1 = id_movimiento, @movcaja1 = id_movimiento_caja FROM @resdep;
         IF @mov1 IS NULL OR @movcaja1 IS NULL
             THROW 51000, N'FALLÓ CAJ-07 2a: el primer depósito no devolvió identificadores.', 1;
@@ -77,7 +81,7 @@ BEGIN TRY
         DELETE @resdep;
         INSERT @resdep EXEC dbo.usp_MovimientoBancario_DepositoDesdeCaja
             @id_cuenta = @cta1, @id_sesion = @id_sesion, @monto = 50,
-            @id_usuario = @admin, @clave_idempotencia = N'CAJ07-DEP-1';
+            @id_usuario = @usuario, @clave_idempotencia = @clave_dep;
         SELECT @mov2 = id_movimiento, @movcaja2 = id_movimiento_caja, @reutiliza_dep = reutilizado FROM @resdep;
         IF @mov2 <> @mov1 OR @movcaja2 <> @movcaja1
             THROW 51000, N'FALLÓ CAJ-07 2b: el reenvío debía devolver los mismos identificadores.', 1;
@@ -87,7 +91,7 @@ BEGIN TRY
         SET @movs_banc = (SELECT COUNT(*) FROM dbo.MovimientoBancario WHERE id_sesion = @id_sesion);
         IF @movs_caja <> 1 OR @movs_banc <> 1
             THROW 51000, N'FALLÓ CAJ-07 2d: el reenvío no debía crear otro egreso ni otro movimiento bancario.', 1;
-        SET @claves = (SELECT COUNT(*) FROM dbo.MovimientoBancarioIdempotencia);
+        SET @claves = (SELECT COUNT(*) FROM dbo.MovimientoBancarioIdempotencia WHERE clave IN (@clave_trans, @clave_dep));
         IF @claves <> 2
             THROW 51000, N'FALLÓ CAJ-07 2e: debía haber exactamente dos claves de idempotencia.', 1;
 
@@ -96,7 +100,7 @@ BEGIN TRY
         BEGIN TRY
             EXEC dbo.usp_MovimientoBancario_DepositoDesdeCaja
                 @id_cuenta = @cta1, @id_sesion = @id_sesion, @monto = 10,
-                @id_usuario = @admin, @clave_idempotencia = N'CAJ07-TRANSFER-1';
+                @id_usuario = @usuario, @clave_idempotencia = @clave_trans;
         END TRY
         BEGIN CATCH
             SET @err = ERROR_NUMBER();

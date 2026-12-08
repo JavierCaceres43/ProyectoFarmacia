@@ -73,7 +73,7 @@ export default function ActivosFijos() {
   }
 
   async function calcularDepreciacion(evento) {
-    evento.preventDefault()
+    evento.preventDíault()
     setGuardando(true)
     setError('')
     try {

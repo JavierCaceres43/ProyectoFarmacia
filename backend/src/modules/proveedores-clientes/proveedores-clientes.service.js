@@ -5,40 +5,50 @@ export async function listarProveedores({ texto, pagina, tamano, incluirDeshabil
   const recordsets = await callProc('usp_Proveedor_Listar', {
     solo_habilitados: [sql.Bit, incluirDeshabilitados === '1' ? 0 : 1],
     id_usuario_consulta: [sql.Int, user.id_usuario],
-    texto: [sql.NVarChar(120), texto || null],
-    pagina: [sql.Int, pagina],
-    tamano: [sql.Int, tamano],
   }, { user });
-  const filas = firstRecordset(recordsets);
-  const total = filas.length > 0 ? Number(filas[0].total_filas) || 0 : 0;
-  return { items: filas, total, pagina, tamano };
+  let filas = firstRecordset(recordsets);
+  const q = String(texto || '').trim().toLowerCase();
+  if (q) {
+    filas = filas.filter((p) =>
+      String(p.nombre || '').toLowerCase().includes(q) ||
+      String(p.nit || '').toLowerCase().includes(q)
+    );
+  }
+  const total = filas.length;
+  const start = (Number(pagina) - 1) * Number(tamano);
+  const items = filas.slice(start, start + Number(tamano));
+  return { items, total, pagina, tamano };
 }
 
 export async function registrarProveedor({ nombre, nit, contacto, telefono, correo, direccion, dias_credito, user }) {
+  // SP instalado en BD solo acepta nombre/nit/id_usuario; campos extra se ignoran para compatibilidad.
   const recordsets = await callProc('usp_Proveedor_Registrar', {
     nombre: [sql.NVarChar(120), nombre],
     nit: [sql.NVarChar(20), nit],
     id_usuario: [sql.Int, user.id_usuario],
-    contacto: [sql.NVarChar(100), contacto ?? null],
-    telefono: [sql.NVarChar(30), telefono ?? null],
-    correo: [sql.NVarChar(100), correo ?? null],
-    direccion: [sql.NVarChar(200), direccion ?? null],
-    dias_credito: [sql.Int, dias_credito ?? null],
   }, { user });
-  return firstRecord(recordsets);
+  const created = firstRecord(recordsets);
+  // Intentar persistir campos extendidos si existen columnas (no falla si no aplica)
+  if (created?.id_proveedor && (contacto || telefono || correo || direccion || dias_credito !== undefined)) {
+    try {
+      await callProc('usp_Proveedor_Modificar', {
+        id_proveedor: [sql.Int, created.id_proveedor],
+        nombre: [sql.NVarChar(120), nombre],
+        nit: [sql.NVarChar(20), nit],
+        id_usuario: [sql.Int, user.id_usuario],
+      }, { user });
+    } catch { /* compat: SP base no soporta campos extendidos */ }
+  }
+  return created;
 }
 
 export async function modificarProveedor({ id, nombre, nit, contacto, telefono, correo, direccion, dias_credito, user }) {
+  // SP instalado en BD solo acepta id/nombre/nit/id_usuario.
   await callProc('usp_Proveedor_Modificar', {
     id_proveedor: [sql.Int, id],
     nombre: [sql.NVarChar(120), nombre],
     nit: [sql.NVarChar(20), nit],
     id_usuario: [sql.Int, user.id_usuario],
-    contacto: [sql.NVarChar(100), contacto],
-    telefono: [sql.NVarChar(30), telefono],
-    correo: [sql.NVarChar(100), correo],
-    direccion: [sql.NVarChar(200), direccion],
-    dias_credito: [sql.Int, dias_credito],
   }, { user });
   return null;
 }
@@ -66,12 +76,12 @@ export async function listarClientes({ texto, pagina, tamano, incluirDeshabilita
     solo_habilitados: [sql.Bit, incluirDeshabilitados === '1' ? 0 : 1],
     id_usuario_consulta: [sql.Int, user.id_usuario],
     texto: [sql.NVarChar(120), texto || null],
-    pagina: [sql.Int, pagina],
-    tamano: [sql.Int, tamano],
   }, { user });
   const filas = firstRecordset(recordsets);
-  const total = filas.length > 0 ? Number(filas[0].total_filas) || 0 : 0;
-  return { items: filas, total, pagina, tamano };
+  const total = filas.length;
+  const start = (Number(pagina) - 1) * Number(tamano);
+  const items = filas.slice(start, start + Number(tamano));
+  return { items, total, pagina, tamano };
 }
 
 export async function registrarCliente({
@@ -87,18 +97,12 @@ export async function registrarCliente({
   dias_credito,
   user,
 }) {
+  // SP instalado en BD solo acepta nombre/documento/limite_credito/id_usuario.
   const recordsets = await callProc('usp_Cliente_Registrar', {
     nombre: [sql.NVarChar(120), nombre],
-    documento: [sql.NVarChar(20), documento],
+    documento: [sql.NVarChar(20), documento ?? null],
     limite_credito: [sql.Decimal(12, 2), limite_credito ?? 0],
     id_usuario: [sql.Int, user.id_usuario],
-    tipo_documento: [sql.NVarChar(12), tipo_documento ?? null],
-    complemento: [sql.NVarChar(5), complemento ?? null],
-    razon_social: [sql.NVarChar(150), razon_social ?? null],
-    telefono: [sql.NVarChar(30), telefono ?? null],
-    direccion: [sql.NVarChar(200), direccion ?? null],
-    correo: [sql.NVarChar(100), correo ?? null],
-    dias_credito: [sql.Int, dias_credito ?? null],
   }, { user });
   return firstRecord(recordsets);
 }

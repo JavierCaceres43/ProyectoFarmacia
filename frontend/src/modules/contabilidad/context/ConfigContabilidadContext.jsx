@@ -121,7 +121,7 @@ export function ConfigContabilidadProvider({ children }) {
 
   const restablecer = useCallback(() => setConfig(sanitizarConfig(CONFIG_POR_DEFECTO)), [])
 
-  const registrarBitacora = useCallback(({ accion, detalle = '', usuario = '' }) => {
+  const registraráitacora = useCallback(({ accion, detalle = '', usuario = '' }) => {
     const entrada = {
       fecha: new Date().toISOString(),
       usuario: texto(usuario, 40, 'desconocido'),
@@ -135,8 +135,8 @@ export function ConfigContabilidadProvider({ children }) {
   }, [])
 
   const valor = useMemo(
-    () => ({ config, actualizar, restablecer, registrarBitacora }),
-    [config, actualizar, restablecer, registrarBitacora],
+    () => ({ config, actualizar, restablecer, registraráitacora }),
+    [config, actualizar, restablecer, registraráitacora],
   )
 
   return <ConfigContext.Provider value={valor}>{children}</ConfigContext.Provider>

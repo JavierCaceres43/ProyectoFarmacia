@@ -47,7 +47,7 @@ export function Estado({ valor }) {
       ? 'cont-badge-ok'
       : ['Bloqueada', 'Inactivo', 'Pendiente'].includes(texto)
         ? 'cont-badge-warn'
-        : ['Cerrado', 'Revertido', 'DadoDeBaja'].includes(texto)
+        : ['Cerrado', 'Revertido', 'DadoDíaja'].includes(texto)
           ? 'cont-badge-muted'
           : 'cont-badge-info'
   return <span className={`cont-badge ${cls}`}>{texto}</span>

@@ -62,6 +62,11 @@ export default function TablaDatos({
     [columnas],
   )
 
+  const columnasExportables = useMemo(
+    () => columnasVisibles.filter((columna) => columna.exportar !== false),
+    [columnasVisibles],
+  )
+
   const filtradas = useMemo(() => {
     const busqueda = normalizar(texto.trim())
     if (!busqueda) return filas
@@ -97,17 +102,17 @@ export default function TablaDatos({
 
   function exportarCsv() {
     descargarCsv(`${nombreBase}.csv`, [
-      columnasVisibles.map((columna) => columna.titulo),
-      ...ordenadas.map((fila) => columnasVisibles.map((columna) => valorDe(columna, fila))),
+      columnasExportables.map((columna) => columna.titulo),
+      ...ordenadas.map((fila) => columnasExportables.map((columna) => valorDe(columna, fila))),
     ])
   }
 
   function exportarAExcel() {
-    exportarExcel({ nombre: nombreBase, titulo, columnas, filas: ordenadas, meta })
+    exportarExcel({ nombre: nombreBase, titulo, columnas: columnasExportables, filas: ordenadas, meta })
   }
 
   function exportarAPdf() {
-    exportarPdf({ titulo, columnas, filas: ordenadas, meta })
+    exportarPdf({ titulo, columnas: columnasExportables, filas: ordenadas, meta })
   }
 
   return (

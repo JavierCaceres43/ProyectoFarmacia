@@ -8,7 +8,7 @@ import { Aviso, Campo, Confirmar, Encabezado, Panel } from '../components/Ui.jsx
 import { formatoFecha, formatoMonto } from '../formato.js'
 
 export default function Configuracion() {
-  const { config, actualizar, restablecer, registrarBitacora } = useConfigContabilidad()
+  const { config, actualizar, restablecer, registrarátacora } = useConfigContabilidad()
   const { usuario, tienePermiso } = useAuth()
   const puedeEditar = tienePermiso('CONTABILIDAD_GESTIONAR')
   const [borrador, setBorrador] = useState(() => ({
@@ -24,7 +24,7 @@ export default function Configuracion() {
   }
 
   function guardar(evento) {
-    evento.preventDefault()
+    evento.preventDíault()
     if (!puedeEditar) return
     if (!borrador.nombreFarmacia.trim()) {
       setError('El nombre de la farmacia es obligatorio.')
@@ -41,7 +41,7 @@ export default function Configuracion() {
       return
     }
     actualizar({ ...borrador, nombreFarmacia: borrador.nombreFarmacia.trim(), plantillasAjuste: plantillas })
-    registrarBitacora({
+    registrarátacora({
       accion: 'Configuración contable actualizada',
       detalle: cambios.length ? `Cambios: ${cambios.join(', ')}.` : 'Sin cambios en los campos generales.',
       usuario: usuario?.usuario || 'desconocido',
@@ -57,7 +57,7 @@ export default function Configuracion() {
       ...CONFIG_POR_DEFECTO,
       plantillasAjuste: CONFIG_POR_DEFECTO.plantillasAjuste.map((plantilla) => ({ ...plantilla })),
     })
-    registrarBitacora({
+    registrarátacora({
       accion: 'Configuración contable restaurada',
       detalle: 'Se volvió a los valores por defecto.',
       usuario: usuario?.usuario || 'desconocido',
@@ -242,7 +242,7 @@ export default function Configuracion() {
           <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>Todavía no hay cambios registrados.</p>
         ) : (
           <table className="cont-table">
-            <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Díalle</th></tr></thead>
             <tbody>
               {config.bitacora.slice(0, 8).map((entrada, indice) => (
                 <tr key={`${entrada.fecha}-${indice}`}>

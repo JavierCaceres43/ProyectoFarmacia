@@ -2,6 +2,8 @@ import { sql } from '../../config/db.js';
 import { callProc, firstRecord, firstRecordset } from '../../shared/callProc.js';
 import { HttpError } from '../../shared/HttpError.js';
 
+const NVARCHAR_MAX = sql.NVarChar(sql.MAX);
+
 // Cada función envuelve UN procedimiento almacenado existente.
 // La lógica contable vive en SQL; aquí solo se declaran tipos, se traducen
 // conflictos de unicidad y se devuelven recordsets.
@@ -76,7 +78,7 @@ export async function listarModelos({ tipoOperacion, user }) {
 export async function configurarModelo({ tipoOperacion, lineas, user }) {
   const recordsets = await ejecutar('usp_ModeloContable_Configurar', {
     tipo_operacion: [sql.NVarChar(20), tipoOperacion],
-    lineas: [sql.NVarChar(MAX), lineas],
+    lineas: [NVARCHAR_MAX, lineas],
     id_usuario: [sql.Int, user.id_usuario],
   }, user);
   return firstRecord(recordsets);
@@ -164,7 +166,7 @@ export async function registrarAjuste({ fecha, glosa, lineas, user }) {
   const recordsets = await ejecutar('usp_Asiento_RegistrarAjuste', {
     fecha: [sql.Date, fecha],
     glosa: [sql.NVarChar(200), glosa],
-    lineas: [sql.NVarChar(MAX), lineas],
+    lineas: [NVARCHAR_MAX, lineas],
     id_usuario: [sql.Int, user.id_usuario],
   }, user);
   return firstRecord(recordsets);

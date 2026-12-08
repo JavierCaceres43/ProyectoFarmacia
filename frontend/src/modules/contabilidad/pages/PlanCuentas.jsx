@@ -9,7 +9,7 @@ import { useConfigContabilidad } from '../context/ConfigContabilidadContext.jsx'
 const normalizar = (texto) =>
   String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-const FORMULARIO_VACIO = { codigo: '', nombre: '', tipo: 'Activo', naturaleza: 'Deudora' }
+const FORMULARIO_VACIO = { código: '', nombre: '', tipo: 'Activo', naturaleza: 'Deudora' }
 
 export default function PlanCuentas() {
   const { tienePermiso } = useAuth()
@@ -48,7 +48,7 @@ export default function PlanCuentas() {
     return cuentas.filter((cuenta) => {
       if (tipo && cuenta.tipo !== tipo) return false
       if (!busqueda) return true
-      return normalizar(cuenta.codigo).includes(busqueda) || normalizar(cuenta.nombre).includes(busqueda)
+      return normalizar(cuenta.código).includes(busqueda) || normalizar(cuenta.nombre).includes(busqueda)
     })
   }, [cuentas, texto, tipo])
 
@@ -56,7 +56,7 @@ export default function PlanCuentas() {
   const bloqueadas = cuentas.filter((c) => c.estado === 'Bloqueada').length
 
   const columnas = useMemo(() => [
-    { clave: 'codigo', titulo: 'Código', ancho: '110px', ocultar: !config.mostrarCodigos },
+    { clave: 'código', titulo: 'Código', ancho: '110px', ocultar: !config.mostrarCódigos },
     { clave: 'nombre', titulo: 'Cuenta' },
     { clave: 'tipo', titulo: 'Tipo' },
     { clave: 'naturaleza', titulo: 'Naturaleza' },
@@ -77,10 +77,10 @@ export default function PlanCuentas() {
         </button>
       ),
     }] : []),
-  ], [config.mostrarCodigos, puedeGestionar, guardando])
+  ], [config.mostrarCódigos, puedeGestionar, guardando])
 
   async function registrar(evento) {
-    evento.preventDefault()
+    evento.preventDíault()
     setGuardando(true)
     setError('')
     try {
@@ -101,7 +101,7 @@ export default function PlanCuentas() {
     try {
       await contabilidadApi.bloquearCuenta(confirmacion.id_cuenta)
       setConfirmacion(null)
-      setAviso(`La cuenta ${confirmacion.codigo} fue bloqueada.`)
+      setAviso(`La cuenta ${confirmacion.código} fue bloqueada.`)
       await cargar()
     } catch (err) {
       setError(err?.message || 'No se pudo bloquear la cuenta.')
@@ -184,10 +184,10 @@ export default function PlanCuentas() {
             </>
           }
         >
-          <form id="cont-form-cuenta" onSubmit={registrar} className="cont-form-grid">
-            <Campo etiqueta="Código" htmlFor="cont-cuenta-codigo">
-              <input id="cont-cuenta-codigo" className="cont-input" maxLength={20} required
-                value={formulario.codigo} onChange={(e) => setFormulario({ ...formulario, codigo: e.target.value })} />
+          <form id="cont-form-cuenta" className="cont-form-grid" onSubmit={registrar}>
+            <Campo etiqueta="Código" htmlFor="cont-cuenta-código">
+              <input id="cont-cuenta-código" className="cont-input" maxLength={20} required
+                value={formulario.código} onChange={(e) => setFormulario({ ...formulario, código: e.target.value })} />
             </Campo>
             <Campo etiqueta="Nombre" htmlFor="cont-cuenta-nombre">
               <input id="cont-cuenta-nombre" className="cont-input" maxLength={100} required
@@ -212,7 +212,7 @@ export default function PlanCuentas() {
       {confirmacion && (
         <Confirmar
           titulo="Bloquear cuenta"
-          mensaje={`¿Bloquear la cuenta ${confirmacion.codigo} — ${confirmacion.nombre}? No se podrá usar en nuevos asientos ni modelos activos.`}
+          mensaje={`¿Bloquear la cuenta ${confirmacion.código} - ${confirmacion.nombre}? No se podrá usar en nuevos asientos ni modelos activos.`}
           etiqueta="Bloquear"
           peligro
           onCancelar={() => setConfirmacion(null)}

@@ -9,7 +9,7 @@ import { formatoFecha, formatoMonto } from '../formato.js'
 
 export default function Asientos() {
   const { tienePermiso, usuario } = useAuth()
-  const { config, actualizar, registrarBitacora } = useConfigContabilidad()
+  const { config, actualizar, registrarátacora } = useConfigContabilidad()
   const puedeGestionar = tienePermiso('CONTABILIDAD_GESTIONAR')
 
   const [filtros, setFiltros] = useState(() => ({
@@ -114,7 +114,7 @@ export default function Asientos() {
       return
     }
     actualizar({ plantillasAjuste: limpias })
-    registrarBitacora({
+    registrarátacora({
       accion: 'Plantillas de ajuste actualizadas',
       detalle: `${limpias.length} plantillas disponibles para asientos rápidos.`,
       usuario: usuario?.usuario || 'desconocido',
@@ -131,7 +131,7 @@ export default function Asientos() {
   }
 
   async function guardarGeneracion(evento) {
-    evento.preventDefault()
+    evento.preventDíault()
     setGuardando(true)
     setError('')
     try {
@@ -151,7 +151,7 @@ export default function Asientos() {
   }
 
   async function guardarAjuste(evento) {
-    evento.preventDefault()
+    evento.preventDíault()
     const debe = ajuste.lineas.reduce((suma, linea) => suma + Number(linea.debe || 0), 0)
     const haber = ajuste.lineas.reduce((suma, linea) => suma + Number(linea.haber || 0), 0)
     if (ajuste.lineas.length < 2) {
@@ -169,7 +169,7 @@ export default function Asientos() {
     setGuardando(true)
     setError('')
     try {
-      const resultado = await contabilidadApi.registrarAjuste({
+      const resultado = await contabilidadApi.registraráuste({
         fecha: ajuste.fecha,
         glosa: ajuste.glosa,
         lineas: ajuste.lineas.map((linea) => ({
@@ -183,7 +183,7 @@ export default function Asientos() {
       await cargar()
       if (resultado?.id_asiento) await verDetalle(resultado.id_asiento)
     } catch (err) {
-      setError(err?.message || 'No se pudo registrar el ajuste.')
+      setError(err?.message || 'No se pudo registrarál ajuste.')
     } finally {
       setGuardando(false)
     }
@@ -386,7 +386,7 @@ export default function Asientos() {
           <div className="cont-card-body">
             <dl className="cont-detail">
               <div><dt>Fecha</dt><dd>{formatoFecha(detalle.cabecera?.fecha)}</dd></div>
-              <div><dt>Origen</dt><dd>{detalle.cabecera?.tipo_origen} · {detalle.cabecera?.id_origen}</dd></div>
+              <div><dt>Origen</dt><dd>{detalle.cabecera?.tipo_origen} # {detalle.cabecera?.id_origen}</dd></div>
               <div><dt>Estado</dt><dd><Estado valor={detalle.cabecera?.estado} /></dd></div>
               <div><dt>Total</dt><dd>{formatoMonto(detalle.cabecera?.total_debe, config.moneda)}</dd></div>
             </dl>
@@ -466,7 +466,7 @@ export default function Asientos() {
       {modal === 'ajuste' && (
         <Modal
           titulo="Registrar ajuste contable"
-          descripcion="El debe debe ser igual al haber. El asiento queda vinculado al periodo de la fecha."
+          descripcion="El debe debe ser igual al haber. El asiento queda vinculado al período de la fecha."
           amplio
           onCerrar={() => setModal(null)}
           pie={
