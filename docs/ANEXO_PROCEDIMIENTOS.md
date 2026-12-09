@@ -296,7 +296,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_ActivoFijo_Listar` | `@solo_en_uso BIT = 1, @id_usuario_consulta INT` | ACTIVOS_GESTIONAR, CONTABILIDAD_CONSULTAR | no | no | 50003 | 2945 |
 | `usp_Reporte_LibroDiario` | `@desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2954 |
 | `usp_Reporte_Mayor` | `@id_cuenta INT, @desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50001, 50003 | 2963 |
-| `usp_Reporte_BalanceComprobacion` | `@desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2975 |
+| `usp_Reporte_BalanceComprobacion` | `@desde DATE, @hasta DATE, @id_usuario INT, @acumulado BIT = 0, @incluir_sin_movimiento BIT = 0` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2975 |
 
 
 ## Reportes operativos (`reportes`)
