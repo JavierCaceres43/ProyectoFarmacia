@@ -7,6 +7,7 @@ import UtilidadProducto from './pages/UtilidadProducto.jsx'
 import VentasCliente from './pages/VentasCliente.jsx'
 import GastosPeriodo from './pages/GastosPeriodo.jsx'
 import CierresCaja from './pages/CierresCaja.jsx'
+import VentasCategoria from './pages/VentasCategoria.jsx'
 
 export default [
   {
@@ -70,6 +71,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <CierresCaja />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/ventas-categoria',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <VentasCategoria />
       </RequireAuth>
     ),
   },

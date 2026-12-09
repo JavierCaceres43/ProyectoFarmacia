@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (8)**
+**Procedimientos (9)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -313,6 +313,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_VentasCliente` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_GastosPeriodo` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_CierresCaja` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasCategoria` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -393,6 +394,16 @@ Un solo resultset. Filtra `SesionCaja.apertura` por rango inclusivo; `@hasta` in
 | 1 | `data` | `id_sesion`, `caja`, `usuario`, `apertura`, `cierre`, `estado`, `saldo_inicial`, `saldo_final`, `diferencia` |
 
 `cierre`, `saldo_final`, `diferencia` son `NULL` en sesiones abiertas. `diferencia` es la registrada al cerrar, no se recalcula. `saldo_inicial`, `saldo_final`, `diferencia`. No expone `id_caja`, `id_usuario`.
+
+#### `usp_Reporte_VentasCategoria` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORDER BY importe DESC`. `id_categoria` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `categoria`, `productos`, `unidades`, `importe`, `participacion_pct` |
+
+`productos = COUNT(DISTINCT id_producto)`. `unidades = SUM(cantidad)`. `importe = SUM(subtotal)`. `participacion_pct = importe * 100.0 / NULLIF(SUM(importe) OVER (),0)`. Categorías sin ventas no aparecen. Ventas `Anulada`, `Pendiente` no se incluyen.
 
 
 ## Procedimientos internos / auxiliares
