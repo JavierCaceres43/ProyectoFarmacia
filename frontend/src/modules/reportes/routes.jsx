@@ -5,6 +5,7 @@ import ReporteInventario from './pages/ReporteInventario.jsx'
 import AntiguedadCobrar from './pages/AntiguedadCobrar.jsx'
 import UtilidadProducto from './pages/UtilidadProducto.jsx'
 import VentasCliente from './pages/VentasCliente.jsx'
+import GastosPeriodo from './pages/GastosPeriodo.jsx'
 
 export default [
   {
@@ -52,6 +53,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <VentasCliente />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/gastos-periodo',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <GastosPeriodo />
       </RequireAuth>
     ),
   },

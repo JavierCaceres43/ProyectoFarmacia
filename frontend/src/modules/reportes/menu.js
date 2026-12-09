@@ -9,5 +9,6 @@ export default {
     { label: 'Antigüedad por cobrar', to: '/dashboard/reportes/antiguedad-cobrar', permiso: 'REPORTES_VER' },
     { label: 'Utilidad por producto', to: '/dashboard/reportes/utilidad-producto', permiso: 'REPORTES_VER' },
     { label: 'Ventas por cliente', to: '/dashboard/reportes/ventas-cliente', permiso: 'REPORTES_VER' },
+    { label: 'Gastos por periodo', to: '/dashboard/reportes/gastos-periodo', permiso: 'REPORTES_VER' },
   ],
 }

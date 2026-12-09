@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (6)**
+**Procedimientos (7)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -311,6 +311,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_AntiguedadCobrar` | `@id_usuario INT, @fecha_corte DATE = NULL` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_UtilidadProducto` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasCliente` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_GastosPeriodo` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -371,6 +372,16 @@ Un solo resultset. Ventas `Confirmada`, `@desde` inclusivo, `@hasta` inclusivo; 
 | 1 | `data` | `cliente`, `documento`, `ventas`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
 
 `total = SUM(Venta.total)`. `descuentos = SUM(Venta.descuento_total)`. `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado = SUM(total) WHERE condicion='Contado'`; `credito = SUM(total) WHERE condicion='Credito'`. `ticket_promedio = total / ventas`. `total` en moneda. Ventas `Anulada`, `Pendiente` no se incluyen.
+
+#### `usp_Reporte_GastosPeriodo` → `data`
+
+Un solo resultset. `Gasto.fecha BETWEEN @desde AND @hasta`; agrupa `clasificacion`, `tipo`. `ORDER BY total DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `clasificacion`, `tipo`, `gastos`, `total` |
+
+`gastos = COUNT(*)`. `total = SUM(Gasto.importe)`. Tipos `Operativo`, `CompraInterna`. No agrega por proveedor ni medio; no resta reembolsos; no incluye `CostoAdicional`; no devuelve fila `TOTAL`.
 
 
 ## Procedimientos internos / auxiliares
