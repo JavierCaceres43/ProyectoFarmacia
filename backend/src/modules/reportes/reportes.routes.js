@@ -5,6 +5,7 @@ import {
   getReporteInventario,
   getReporteVentas,
   getUtilidadProducto,
+  getVentasCliente,
 } from './reportes.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -17,5 +18,6 @@ router.get('/reportes/compras', verReportes, getReporteCompras);
 router.get('/reportes/inventario', verReportes, getReporteInventario);
 router.get('/reportes/antiguedad-cobrar', verReportes, getAntiguedadCobrar);
 router.get('/reportes/utilidad-producto', verReportes, getUtilidadProducto);
+router.get('/reportes/ventas-cliente', verReportes, getVentasCliente);
 
 export default router;
