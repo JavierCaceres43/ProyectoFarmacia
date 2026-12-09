@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import ExportarReporte from '../components/ExportarReporte.jsx'
 import { antiguedadCobrar } from '../services/reportesService.js'
 import { isoLocal } from '../filtros.js'
 
@@ -81,6 +82,15 @@ export default function AntiguedadCobrar() {
           <button type="button" className="btn btn-primary" onClick={buscar} disabled={cargando}>
             {cargando ? 'Buscando...' : 'Buscar'}
           </button>
+          <ExportarReporte
+            nombre="reporte-antiguedad-cobrar"
+            secciones={[
+              { titulo: 'Antigüedad por cliente', filas: reporte, etiquetas: ETIQUETAS, moneda: CAMPOS_MONEDA },
+              ...(reporte.length > 0
+                ? [{ titulo: 'Total general', filas: [totales], etiquetas: ETIQUETAS, moneda: CAMPOS_MONEDA }]
+                : []),
+            ]}
+          />
         </div>
       </div>
 

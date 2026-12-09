@@ -1,15 +1,10 @@
-import { formatearCelda } from '../formato.js'
-
-const FORMATO_MONEDA = new Intl.NumberFormat('es-BO', {
-  style: 'currency',
-  currency: 'BOB',
-})
+import { formatearCelda, formatearMoneda } from '../formato.js'
 
 function renderizarCelda(valor, columna, moneda) {
   if (valor === null || valor === undefined || valor === '') return '—'
   if (moneda.includes(columna)) {
     const numero = Number(valor)
-    if (Number.isFinite(numero)) return FORMATO_MONEDA.format(numero)
+    if (Number.isFinite(numero)) return formatearMoneda(numero)
   }
   return formatearCelda(valor)
 }

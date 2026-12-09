@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { reporteVentas } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import ExportarReporte from '../components/ExportarReporte.jsx'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteVentas() {
@@ -78,6 +79,49 @@ export default function ReporteVentas() {
           <button type="button" className="btn" onClick={() => setTexto('')} disabled={!texto}>
             Limpiar
           </button>
+          <ExportarReporte
+            nombre="reporte-ventas"
+            secciones={[
+              {
+                titulo: 'Ventas por día',
+                filas: porDiaFiltrado,
+                etiquetas: {
+                  dia: 'Día',
+                  ventas: 'Ventas',
+                  total: 'Total',
+                  descuentos: 'Descuentos',
+                  devoluciones: 'Devoluciones',
+                  total_neto: 'Total neto',
+                },
+                moneda: ['total', 'descuentos', 'devoluciones', 'total_neto'],
+              },
+              {
+                titulo: 'Productos vendidos',
+                filas: porProductoFiltrado,
+                etiquetas: {
+                  producto: 'Producto',
+                  marca: 'Marca',
+                  presentacion: 'Presentación',
+                  unidades: 'Unidades',
+                  importe: 'Importe',
+                  devueltas: 'Devueltas',
+                  importe_neto: 'Importe neto',
+                },
+                moneda: ['importe', 'importe_neto'],
+              },
+              {
+                titulo: 'Cobros por medio de pago',
+                filas: porMedioPagoFiltrado,
+                etiquetas: {
+                  medio_pago: 'Medio de pago',
+                  tipo_cobro: 'Tipo de cobro',
+                  cobros: 'Cobros',
+                  importe: 'Importe',
+                },
+                moneda: ['importe'],
+              },
+            ]}
+          />
         </div>
       </div>
 
