@@ -63,3 +63,12 @@ export const gastosPeriodo = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/gastos-periodo${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const cierresCaja = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/cierres-caja${sufijo ? `?${sufijo}` : ''}`)
+}
