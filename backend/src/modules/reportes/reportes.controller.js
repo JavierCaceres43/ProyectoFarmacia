@@ -8,6 +8,7 @@ import {
   utilidadProducto,
   ventasCategoria,
   ventasCliente,
+  ventasVendedor,
 } from './reportes.service.js';
 
 function responder(res, data) {
@@ -48,4 +49,8 @@ export async function getCierresCaja(req, res, next) {
 
 export async function getVentasCategoria(req, res, next) {
   try { responder(res, await ventasCategoria(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getVentasVendedor(req, res, next) {
+  try { responder(res, await ventasVendedor(req.user, req.query)); } catch (err) { next(err); }
 }
