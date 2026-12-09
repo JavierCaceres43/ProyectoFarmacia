@@ -332,10 +332,12 @@ Cada procedimiento devuelve varios resultsets independientes, **en este orden**.
 
 | Resultset | Clave del backend | Columnas |
 |---|---|---|
-| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar` |
-| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado` |
+| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar`, `devoluciones`, `unidades_devueltas`, `dev_reembolso`, `dev_nota_credito`, `dev_reposicion`, `valor_reembolso`, `total_neto` |
+| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado`, `devueltas` |
 
 Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`; `@fecha_base = N'Recepcion'` usa la última `Recepcion.fecha` confirmada. `@estado = NULL` incluye todos los estados menos `Anulada`; un valor filtra exactamente ese estado, incluso `Anulada`. Valores de `@estado`: `Registrada`, `Recibida parcial`, `Recibida`, `Anulada`.
+
+Devoluciones a proveedor: `unidades_devueltas`, `devueltas` incluyen unidades físicas por compensación. `valor_reembolso` suma `cantidad * COALESCE(costo_ajustado, costo_unitario)` solo con `compensacion='Reembolso'`. `total_neto = total_comprado - valor_reembolso`. **No se resta `saldo_por_pagar`, `NotaCredito` ni `Reposicion`.** `saldo_por_pagar` refleja lo que `usp_DevolucionProveedor_Registrar` haya ajustado.
 
 #### `usp_Reporte_Inventario` → `{ valorizado, vencimientos }`
 
