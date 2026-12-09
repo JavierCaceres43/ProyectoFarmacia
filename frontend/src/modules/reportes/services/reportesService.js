@@ -36,3 +36,12 @@ export const antiguedadCobrar = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/antiguedad-cobrar${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const utilidadProducto = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/utilidad-producto${sufijo ? `?${sufijo}` : ''}`)
+}

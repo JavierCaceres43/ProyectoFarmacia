@@ -3,6 +3,7 @@ import ReporteVentas from './pages/ReporteVentas.jsx'
 import ReporteCompras from './pages/ReporteCompras.jsx'
 import ReporteInventario from './pages/ReporteInventario.jsx'
 import AntiguedadCobrar from './pages/AntiguedadCobrar.jsx'
+import UtilidadProducto from './pages/UtilidadProducto.jsx'
 
 export default [
   {
@@ -34,6 +35,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <AntiguedadCobrar />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/utilidad-producto',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <UtilidadProducto />
       </RequireAuth>
     ),
   },
