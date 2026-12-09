@@ -81,3 +81,12 @@ export const ventasCategoria = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/ventas-categoria${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const ventasVendedor = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas-vendedor${sufijo ? `?${sufijo}` : ''}`)
+}

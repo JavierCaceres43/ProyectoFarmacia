@@ -9,6 +9,7 @@ import {
   getUtilidadProducto,
   getVentasCategoria,
   getVentasCliente,
+  getVentasVendedor,
 } from './reportes.controller.js';
 import { requirePermission } from '../../middlewares/session.js';
 
@@ -25,5 +26,6 @@ router.get('/reportes/ventas-cliente', verReportes, getVentasCliente);
 router.get('/reportes/gastos-periodo', verReportes, getGastosPeriodo);
 router.get('/reportes/cierres-caja', verReportes, getCierresCaja);
 router.get('/reportes/ventas-categoria', verReportes, getVentasCategoria);
+router.get('/reportes/ventas-vendedor', verReportes, getVentasVendedor);
 
 export default router;

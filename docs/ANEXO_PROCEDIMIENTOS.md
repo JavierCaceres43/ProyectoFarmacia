@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (9)**
+**Procedimientos (10)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -314,6 +314,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_GastosPeriodo` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_CierresCaja` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasCategoria` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasVendedor` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -404,6 +405,16 @@ Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORD
 | 1 | `data` | `categoria`, `productos`, `unidades`, `importe`, `participacion_pct` |
 
 `productos = COUNT(DISTINCT id_producto)`. `unidades = SUM(cantidad)`. `importe = SUM(subtotal)`. `participacion_pct = importe * 100.0 / NULLIF(SUM(importe) OVER (),0)`. Categorías sin ventas no aparecen. Ventas `Anulada`, `Pendiente` no se incluyen.
+
+#### `usp_Reporte_VentasVendedor` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORDER BY total DESC`. `id_usuario` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `vendedor`, `usuario_login`, `ventas`, `clientes`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
+
+`vendedor`, `usuario`. `ventas=COUNT(*)`. `clientes=COUNT(DISTINCT id_cliente)`. `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado=SUM(total WHERE condicion='Contado')`; `credito=SUM(total WHERE condicion='Credito')`. `ticket_promedio=total / ventas`. Ventas `Anulada`, `Pendiente` no se incluyen.
 
 
 ## Procedimientos internos / auxiliares
