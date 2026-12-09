@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (7)**
+**Procedimientos (8)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -312,6 +312,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_UtilidadProducto` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasCliente` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_GastosPeriodo` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_CierresCaja` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -382,6 +383,16 @@ Un solo resultset. `Gasto.fecha BETWEEN @desde AND @hasta`; agrupa `clasificacio
 | 1 | `data` | `clasificacion`, `tipo`, `gastos`, `total` |
 
 `gastos = COUNT(*)`. `total = SUM(Gasto.importe)`. Tipos `Operativo`, `CompraInterna`. No agrega por proveedor ni medio; no resta reembolsos; no incluye `CostoAdicional`; no devuelve fila `TOTAL`.
+
+#### `usp_Reporte_CierresCaja` → `data`
+
+Un solo resultset. Filtra `SesionCaja.apertura` por rango inclusivo; `@hasta` incluye todo el día. Incluye `Abierta` y `Cerrada`. `ORDER BY apertura DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `id_sesion`, `caja`, `usuario`, `apertura`, `cierre`, `estado`, `saldo_inicial`, `saldo_final`, `diferencia` |
+
+`cierre`, `saldo_final`, `diferencia` son `NULL` en sesiones abiertas. `diferencia` es la registrada al cerrar, no se recalcula. `saldo_inicial`, `saldo_final`, `diferencia`. No expone `id_caja`, `id_usuario`.
 
 
 ## Procedimientos internos / auxiliares

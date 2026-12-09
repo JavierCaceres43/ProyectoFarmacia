@@ -10,5 +10,6 @@ export default {
     { label: 'Utilidad por producto', to: '/dashboard/reportes/utilidad-producto', permiso: 'REPORTES_VER' },
     { label: 'Ventas por cliente', to: '/dashboard/reportes/ventas-cliente', permiso: 'REPORTES_VER' },
     { label: 'Gastos por periodo', to: '/dashboard/reportes/gastos-periodo', permiso: 'REPORTES_VER' },
+    { label: 'Cierres de caja', to: '/dashboard/reportes/cierres-caja', permiso: 'REPORTES_VER' },
   ],
 }

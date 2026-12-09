@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getAntiguedadCobrar,
+  getCierresCaja,
   getGastosPeriodo,
   getReporteCompras,
   getReporteInventario,
@@ -21,5 +22,6 @@ router.get('/reportes/antiguedad-cobrar', verReportes, getAntiguedadCobrar);
 router.get('/reportes/utilidad-producto', verReportes, getUtilidadProducto);
 router.get('/reportes/ventas-cliente', verReportes, getVentasCliente);
 router.get('/reportes/gastos-periodo', verReportes, getGastosPeriodo);
+router.get('/reportes/cierres-caja', verReportes, getCierresCaja);
 
 export default router;

@@ -1,5 +1,6 @@
 import {
   antiguedadCobrar,
+  cierresCaja,
   gastosPeriodo,
   reporteCompras,
   reporteInventario,
@@ -38,4 +39,8 @@ export async function getVentasCliente(req, res, next) {
 
 export async function getGastosPeriodo(req, res, next) {
   try { responder(res, await gastosPeriodo(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getCierresCaja(req, res, next) {
+  try { responder(res, await cierresCaja(req.user, req.query)); } catch (err) { next(err); }
 }

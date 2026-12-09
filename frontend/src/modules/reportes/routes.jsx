@@ -6,6 +6,7 @@ import AntiguedadCobrar from './pages/AntiguedadCobrar.jsx'
 import UtilidadProducto from './pages/UtilidadProducto.jsx'
 import VentasCliente from './pages/VentasCliente.jsx'
 import GastosPeriodo from './pages/GastosPeriodo.jsx'
+import CierresCaja from './pages/CierresCaja.jsx'
 
 export default [
   {
@@ -61,6 +62,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <GastosPeriodo />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/cierres-caja',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <CierresCaja />
       </RequireAuth>
     ),
   },

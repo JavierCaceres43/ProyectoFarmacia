@@ -113,3 +113,13 @@ export async function gastosPeriodo(user, filtros) {
   }, { user });
   return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
 }
+
+export async function cierresCaja(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_CierresCaja', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
