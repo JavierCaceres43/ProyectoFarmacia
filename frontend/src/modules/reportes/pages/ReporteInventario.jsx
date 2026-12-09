@@ -4,11 +4,13 @@ import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
 import { filtrarFilas } from '../filtros.js'
 
+const DIAS_VENCIMIENTO_INICIAL = '60'
+
 export default function ReporteInventario() {
   const [reporte, setReporte] = useState({})
-  const [cargando, setCargando] = useState(false)
+  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
-  const [diasVencimiento, setDiasVencimiento] = useState('60')
+  const [diasVencimiento, setDiasVencimiento] = useState(DIAS_VENCIMIENTO_INICIAL)
   const [texto, setTexto] = useState('')
   const [situacion, setSituacion] = useState('Todas')
 
@@ -40,7 +42,17 @@ export default function ReporteInventario() {
 
   useEffect(() => {
     let activo = true
-    buscar().then(() => { if (!activo) return })
+    const cargar = async () => {
+      try {
+        const datos = await reporteInventario({ dias_vencimiento: DIAS_VENCIMIENTO_INICIAL })
+        if (activo) setReporte(datos ?? {})
+      } catch (err) {
+        if (activo) setError(err.message || 'No se pudo generar el reporte.')
+      } finally {
+        if (activo) setCargando(false)
+      }
+    }
+    cargar()
     return () => { activo = false }
   }, [])
 
