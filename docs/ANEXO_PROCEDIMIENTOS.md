@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (4)**
+**Procedimientos (5)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -309,6 +309,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT, @fecha_base NVARCHAR(10) = N'Factura', @estado NVARCHAR(20) = NULL` | REPORTES_VER | no | no | 50001, 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
 | `usp_Reporte_AntiguedadCobrar` | `@id_usuario INT, @fecha_corte DATE = NULL` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_UtilidadProducto` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -349,6 +350,16 @@ Un solo resultset. `@fecha_corte = NULL` usa hoy. Lee `CuentaPorCobrar` con `sal
 | 1 | `data` | `id_cliente`, `cliente`, `documentos`, `corriente`, `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `vencido`, `total`, `vencimiento_mas_antiguo` |
 
 `corriente`: vencimiento `>=` corte. Los tramos vencidos son `d1_30` (1–30), `d31_60` (31–60), `d61_90` (61–90) y `d91_mas` (91+). `vencido = d1_30 + d31_60 + d61_90 + d91_mas`; `total = corriente + vencido`. `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `corriente`, `vencido`, `total` contienen montos. `vencimiento_mas_antiguo` es el vencimiento más antiguo del cliente.
+
+#### `usp_Reporte_UtilidadProducto` → `data`
+
+Un solo resultset. Ventas `Confirmada`, rango `@desde` inclusivo hasta el día `@hasta`; agrupa por `id_producto`, `nombre`, `marca`, `presentacion`. `id_producto` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `producto`, `marca`, `presentacion`, `unidades`, `importe`, `costo`, `utilidad`, `margen_pct`, `lineas_sin_costo` |
+
+`importe = SUM(DetalleVenta.subtotal)`. `costo = SUM(cantidad * COALESCE(DetalleVenta.costo_unitario, Producto.precio_costo))`. `utilidad = importe - costo`. `margen_pct = utilidad * 100 / importe`, `NULL` si `importe=0`. `lineas_sin_costo`: líneas donde `DetalleVenta.costo_unitario IS NULL`; en ellas se usa `Producto.precio_costo`. `ORDER BY utilidad DESC`. Devoluciones de venta no incluidas.
 
 
 ## Procedimientos internos / auxiliares

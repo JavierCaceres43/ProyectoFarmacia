@@ -83,3 +83,13 @@ export async function antiguedadCobrar(user, filtros) {
   }, { user });
   return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
 }
+
+export async function utilidadProducto(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_UtilidadProducto', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}

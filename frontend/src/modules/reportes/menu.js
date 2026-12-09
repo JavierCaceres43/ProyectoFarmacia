@@ -7,5 +7,6 @@ export default {
     { label: 'Compras', to: '/dashboard/reportes/compras', permiso: 'REPORTES_VER' },
     { label: 'Inventario valorizado', to: '/dashboard/reportes/inventario', permiso: 'REPORTES_VER' },
     { label: 'Antigüedad por cobrar', to: '/dashboard/reportes/antiguedad-cobrar', permiso: 'REPORTES_VER' },
+    { label: 'Utilidad por producto', to: '/dashboard/reportes/utilidad-producto', permiso: 'REPORTES_VER' },
   ],
 }

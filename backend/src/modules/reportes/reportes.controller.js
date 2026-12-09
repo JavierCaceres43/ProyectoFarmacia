@@ -1,4 +1,4 @@
-import { antiguedadCobrar, reporteCompras, reporteInventario, reporteVentas } from './reportes.service.js';
+import { antiguedadCobrar, reporteCompras, reporteInventario, reporteVentas, utilidadProducto } from './reportes.service.js';
 
 function responder(res, data) {
   res.json({ ok: true, data });
@@ -18,4 +18,8 @@ export async function getReporteInventario(req, res, next) {
 
 export async function getAntiguedadCobrar(req, res, next) {
   try { responder(res, await antiguedadCobrar(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getUtilidadProducto(req, res, next) {
+  try { responder(res, await utilidadProducto(req.user, req.query)); } catch (err) { next(err); }
 }
