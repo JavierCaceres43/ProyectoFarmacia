@@ -11,5 +11,6 @@ export default {
     { label: 'Ventas por cliente', to: '/dashboard/reportes/ventas-cliente', permiso: 'REPORTES_VER' },
     { label: 'Gastos por periodo', to: '/dashboard/reportes/gastos-periodo', permiso: 'REPORTES_VER' },
     { label: 'Cierres de caja', to: '/dashboard/reportes/cierres-caja', permiso: 'REPORTES_VER' },
+    { label: 'Ventas por categoría', to: '/dashboard/reportes/ventas-categoria', permiso: 'REPORTES_VER' },
   ],
 }
