@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (5)**
+**Procedimientos (6)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -310,6 +310,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
 | `usp_Reporte_AntiguedadCobrar` | `@id_usuario INT, @fecha_corte DATE = NULL` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_UtilidadProducto` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasCliente` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -360,6 +361,16 @@ Un solo resultset. Ventas `Confirmada`, rango `@desde` inclusivo hasta el día `
 | 1 | `data` | `producto`, `marca`, `presentacion`, `unidades`, `importe`, `costo`, `utilidad`, `margen_pct`, `lineas_sin_costo` |
 
 `importe = SUM(DetalleVenta.subtotal)`. `costo = SUM(cantidad * COALESCE(DetalleVenta.costo_unitario, Producto.precio_costo))`. `utilidad = importe - costo`. `margen_pct = utilidad * 100 / importe`, `NULL` si `importe=0`. `lineas_sin_costo`: líneas donde `DetalleVenta.costo_unitario IS NULL`; en ellas se usa `Producto.precio_costo`. `ORDER BY utilidad DESC`. Devoluciones de venta no incluidas.
+
+#### `usp_Reporte_VentasCliente` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde` inclusivo, `@hasta` inclusivo; `LEFT JOIN Cliente`. `(sin cliente)` cuando `Venta.id_cliente IS NULL`. Agrupa por `id_cliente`, `Cliente.nombre`, `Cliente.documento`; `id_cliente` no se devuelve. `ORDER BY total DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `cliente`, `documento`, `ventas`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
+
+`total = SUM(Venta.total)`. `descuentos = SUM(Venta.descuento_total)`. `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado = SUM(total) WHERE condicion='Contado'`; `credito = SUM(total) WHERE condicion='Credito'`. `ticket_promedio = total / ventas`. `total` en moneda. Ventas `Anulada`, `Pendiente` no se incluyen.
 
 
 ## Procedimientos internos / auxiliares

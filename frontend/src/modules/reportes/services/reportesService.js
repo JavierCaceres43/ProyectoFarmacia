@@ -45,3 +45,12 @@ export const utilidadProducto = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/utilidad-producto${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const ventasCliente = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas-cliente${sufijo ? `?${sufijo}` : ''}`)
+}
