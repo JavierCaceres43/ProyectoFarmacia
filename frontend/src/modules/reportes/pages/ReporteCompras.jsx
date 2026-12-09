@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import ExportarReporte from '../components/ExportarReporte.jsx'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteCompras() {
@@ -97,6 +98,35 @@ export default function ReporteCompras() {
           <button type="button" className="btn" onClick={() => setTexto('')} disabled={!texto}>
             Limpiar
           </button>
+          <ExportarReporte
+            nombre="reporte-compras"
+            secciones={[
+              {
+                titulo: 'Compras por proveedor',
+                filas: porProveedorFiltrado,
+                etiquetas: {
+                  proveedor: 'Proveedor',
+                  compras: 'Compras',
+                  total_comprado: 'Total comprado',
+                  saldo_por_pagar: 'Saldo por pagar',
+                },
+                moneda: ['total_comprado', 'saldo_por_pagar'],
+              },
+              {
+                titulo: 'Productos comprados',
+                filas: porProductoFiltrado,
+                etiquetas: {
+                  producto: 'Producto',
+                  marca: 'Marca',
+                  presentacion: 'Presentación',
+                  unidades: 'Unidades',
+                  costo_factura: 'Costo en factura',
+                  costo_ajustado: 'Costo ajustado',
+                },
+                moneda: ['costo_factura', 'costo_ajustado'],
+              },
+            ]}
+          />
         </div>
       </div>
 

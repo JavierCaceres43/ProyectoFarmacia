@@ -11,3 +11,13 @@ export function formatearCelda(valor) {
   }
   return String(valor)
 }
+
+const FORMATO_MONEDA = new Intl.NumberFormat('es-BO', {
+  style: 'currency',
+  currency: 'BOB',
+})
+
+export function formatearMoneda(valor) {
+  const numero = Number(valor)
+  return Number.isFinite(numero) ? FORMATO_MONEDA.format(numero) : formatearCelda(valor)
+}
