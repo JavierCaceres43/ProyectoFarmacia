@@ -24,7 +24,7 @@ export default function Configuracion() {
   }
 
   function guardar(evento) {
-    evento.preventDíault()
+    evento.preventDefault()
     if (!puedeEditar) return
     if (!borrador.nombreFarmacia.trim()) {
       setError('El nombre de la farmacia es obligatorio.')

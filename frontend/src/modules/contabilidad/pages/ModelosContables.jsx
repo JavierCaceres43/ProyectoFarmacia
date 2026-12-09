@@ -79,7 +79,7 @@ export default function ModelosContables() {
   }
 
   async function guardar(evento) {
-    evento.preventDíault()
+    evento.preventDefault()
     if (!formulario.lineas.some((linea) => linea.lado === 'D') || !formulario.lineas.some((linea) => linea.lado === 'H')) {
       setError('El modelo necesita al menos una línea al debe y una al haber.')
       return

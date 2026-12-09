@@ -26,14 +26,14 @@ export default function MovimientosBancarios(){
   const [error,setError]=useState('');
   const [msg,setMsg]=useState('');
   const [form, setForm] = useState({id_cuenta:'',tipo:'Depósito',monto:'',referencia:'',fecha:today()});
-  const [dep,setDep]=useState({id_cuenta:'',id_sesión:'',monto:'',referencia:''});
+  const [dep,setDep]=useState({id_cuenta:'',id_sesion:'',monto:'',referencia:''});
   const [transferencia,setTransferencia]=useState({id_cuenta_origen:'',id_cuenta_destino:'',monto:'',referencia:'',fecha:today()});
-  const [sesiónActual,setSesionActual]=useState(null);
+  const [sesionActual,setSesionActual]=useState(null);
   const [busyId,setBusyId]=useState(null);
-  const [confirmásetConfirm]=useState(null);
+  const [confirm,setConfirm]=useState(null);
 
   async function cargarCuentas(){ try{ const r=await cuentasBancariasApi.listar({todas:true}); setCuentas(r?.data||[]);}catch{} }
-  async function cargarSesion(){ try{ const r=await sesionesCajaApi.actual(); setSesionActual(r?.data||null); if(r?.data?.id_sesión) setDep(d=>({...d,id_sesión:String(r.data.id_sesión)})); }catch{} }
+  async function cargarSesion(){ try{ const r=await sesionesCajaApi.actual(); setSesionActual(r?.data||null); if(r?.data?.id_sesion) setDep(d=>({...d,id_sesion:String(r.data.id_sesion)})); }catch{} }
   async function cargar(parametros = f){
     setLoading(true); setError('');
     try{
@@ -85,7 +85,7 @@ export default function MovimientosBancarios(){
   }
 
   function pedirRegistro(e){
-    e.preventDíault();
+    e.preventDefault();
     if (busyId) return;
     pedirConfirmacion({
       title: 'Registrar movimiento bancario',
@@ -106,11 +106,11 @@ export default function MovimientosBancarios(){
   }
 
   function pedirDepósito(e){
-    e.preventDíault();
+    e.preventDefault();
     if (busyId) return;
     pedirConfirmacion({
       title: 'Depósito desde caja',
-      message: `Se registrará un depósito de ${fmtBob(dep.monto)} desde la sesión #${dep.id_sesión} a la cuenta ${nombreCuenta(dep.id_cuenta)}.`,
+      message: `Se registrará un depósito de ${fmtBob(dep.monto)} desde la sesión #${dep.id_sesion} a la cuenta ${nombreCuenta(dep.id_cuenta)}.`,
       confirmLabel: 'Depositar',
       confirmTone: 'primary',
       action: () => ejecutarDepósito(),
@@ -120,14 +120,14 @@ export default function MovimientosBancarios(){
   async function ejecutarDepósito(){
     setBusyId('depósito'); setError(''); setMsg('');
     try{
-      await movimientosBancariosApi.depositarDesdeCaja({...dep,monto:Number(dep.monto),id_cuenta:Number(dep.id_cuenta),id_sesión:Number(dep.id_sesión)});
+      await movimientosBancariosApi.depositarDesdeCaja({...dep,monto:Number(dep.monto),id_cuenta:Number(dep.id_cuenta),id_sesion:Number(dep.id_sesion)});
       setMsg('Depósito desde caja registrado.'); setDep(d=>({...d,monto:'',referencia:''})); cargar(); cargarSesion();
     }catch(e){ setError(e.message||'No se pudo registrar el depósito'); }
     finally{ setBusyId(null); }
   }
 
   function pedirTransferencia(e){
-    e.preventDíault();
+    e.preventDefault();
     if (busyId) return;
     if(!transferencia.id_cuenta_origen || !transferencia.id_cuenta_destino){ setError('Seleccione las dos cuentas de la transferencia.'); return; }
     if(transferencia.id_cuenta_origen===transferencia.id_cuenta_destino){ setError('Las cuentas de origen y destino deben ser distintas.'); return; }
@@ -194,7 +194,7 @@ export default function MovimientosBancarios(){
 
   function exportar(){
     const rowsCsv=[['Fecha','Cuenta','Banco','Tipo','Monto','Referencia','Estado','Conciliado','Sesión','Mov. caja','Usuario','Motivo anulación']];
-    rows.forEach(r=>rowsCsv.push([r.fecha,r.cuenta_numero,r.banco,r.tipo,r.monto,r.referencia||'',r.estado,r.conciliado?'Sí':'No',r.id_sesión||'',r.id_movimiento_caja||'',r.usuario_registro||'',r.motivo_anulación||'']));
+    rows.forEach(r=>rowsCsv.push([r.fecha,r.cuenta_numero,r.banco,r.tipo,r.monto,r.referencia||'',r.estado,r.conciliado?'Sí':'No',r.id_sesion||'',r.id_movimiento_caja||'',r.usuario_registro||'',r.motivo_anulación||'']));
     downloadCsv(`movimientos-bancarios-${today()}.csv`, rowsCsv);
   }
 
@@ -211,7 +211,7 @@ export default function MovimientosBancarios(){
       valor: r => r.id_movimiento_caja ? `Caja #${r.id_movimiento_caja}` : r.id_grupo_transferencia ? `Transferencia #${r.id_grupo_transferencia}` : 'Manual',
     },
     {
-      clave: 'acciónes', titulo: 'Acciones', exportar: false,
+      clave: 'acciónes', titulo: 'Acciónes', exportar: false,
       render: r => (
         <div className="cell-actions">
           {puedeGestionar && <button className="px-2 py-1 border rounded" disabled={busyId === r.id_movimiento || r.estado === 'Anulado'} onClick={() => pedirConciliar(r)}>{r.conciliado ? 'Desconciliar' : 'Conciliar'}</button>}
@@ -258,13 +258,13 @@ export default function MovimientosBancarios(){
           <option value="">Cuenta bancaria destino</option>
           {cuentas.filter(c=>c.estado==='Activa').map(c=><option key={c.id_cuenta} value={c.id_cuenta}>{c.banco} - {c.numero} ({c.moneda})</option>)}
         </select>
-        <input className="w-full border rounded px-2 py-2 bg-slate-50" value={dep.id_sesión ? `Sesión abierta #${dep.id_sesión}` : 'No hay sesión abierta'} readOnly />
+        <input className="w-full border rounded px-2 py-2 bg-slate-50" value={dep.id_sesion ? `Sesión abierta #${dep.id_sesion}` : 'No hay sesión abierta'} readOnly />
         <div className="grid grid-cols-2 gap-2">
           <input className="border rounded px-2 py-2" type="number" step="0.01" min="0.01" placeholder="Monto" value={dep.monto} onChange={e=>setDep({...dep,monto:e.target.value})} required />
           <input className="border rounded px-2 py-2" placeholder="Referencia" value={dep.referencia} onChange={e=>setDep({...dep,referencia:e.target.value})} maxLength={60} />
         </div>
-        <button className="px-4 py-2 rounded bg-emerald-600 text-white" disabled={!sesiónActual?.id_sesión || busyId !== null}>Depositar desde caja</button>
-        {!sesiónActual?.id_sesión && <div className="text-xs text-slate-500">Requiere una sesión de caja abierta.</div>}
+        <button className="px-4 py-2 rounded bg-emerald-600 text-white" disabled={!sesionActual?.id_sesion || busyId !== null}>Depositar desde caja</button>
+        {!sesionActual?.id_sesion && <div className="text-xs text-slate-500">Requiere una sesión de caja abierta.</div>}
       </form>
 
       <form onSubmit={pedirTransferencia} className="bg-white border rounded p-4 space-y-3">

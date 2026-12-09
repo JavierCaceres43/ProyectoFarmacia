@@ -44,7 +44,7 @@ export default function MovimientosCaja() {
   useEffect(() => { cargar(); }, []); // eslint-disable-line
 
   async function onRegistrar(e) {
-    e.preventDíault(); if (!sesion || busy || !puedeOperar) return;
+    e.preventDefault(); if (!sesion || busy || !puedeOperar) return;
     setBusy(true); setError(''); setOkMsg('');
     try {
       await movimientosCajaApi.registrar({ id_sesion: sesion.id_sesion, tipo: nuevo.tipo, monto: Number(nuevo.monto), concepto: nuevo.concepto.trim() });

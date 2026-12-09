@@ -4,9 +4,11 @@ import {
   cancelarVenta,
   confirmarVenta,
   listarClientes,
+  listarMediosPago,
   listarPresentaciones,
   listarProductos,
   obtenerSesionActual,
+  registrarCobro,
   registrarVenta,
 } from '../services/ventasService.js'
 import { Money, SeccionVacia, formatoBs } from '../components/VentasUI.jsx'
@@ -19,6 +21,7 @@ export default function NuevaVenta() {
   const [sesion, setSesion] = useState(null)
   const [productos, setProductos] = useState([])
   const [clientes, setClientes] = useState([])
+  const [medios, setMedios] = useState([])
   const [cargandoDatos, setCargandoDatos] = useState(true)
   const [buscarProducto, setBuscarProducto] = useState('')
   const [idCliente, setIdCliente] = useState('')
@@ -30,12 +33,13 @@ export default function NuevaVenta() {
 
   useEffect(() => {
     let activo = true
-    Promise.all([obtenerSesionActual(), listarProductos(), listarClientes()])
-      .then(([s, p, c]) => {
+    Promise.all([obtenerSesionActual(), listarProductos(), listarClientes(), listarMediosPago()])
+      .then(([s, p, c, m]) => {
         if (!activo) return
         setSesion(s)
         setProductos(Array.isArray(p) ? p : [])
         setClientes(Array.isArray(c) ? c : [])
+        setMedios(Array.isArray(m) ? m : [])
       })
       .catch((err) => { if (activo) setError(err.message) })
       .finally(() => { if (activo) setCargandoDatos(false) })
@@ -121,12 +125,24 @@ export default function NuevaVenta() {
     setError('')
     setExito('')
     try {
+      if (!aCredito) {
+        const medioEfectivo = medios.find((m) => m.tipo === 'Efectivo') || medios[0]
+        if (!medioEfectivo?.id_medio) throw new Error('No hay un medio de pago disponible para registrar el cobro en efectivo.')
+        const montoCobro = Number(venta?.total || totales.total || 0)
+        if (!(montoCobro > 0)) throw new Error('El total de la venta no es válido para registrar el cobro.')
+        await registrarCobro({
+          id_venta: Number(venta.id_venta),
+          id_medio: Number(medioEfectivo.id_medio),
+          monto: montoCobro,
+          referencia: null,
+        })
+      }
       const resultado = await confirmarVenta(venta.id_venta, {
         a_credito: aCredito,
         dias_credito: aCredito && diasCredito ? Number(diasCredito) : null,
       })
       setVenta((actual) => ({ ...actual, ...resultado, estado: 'Confirmada' }))
-      setExito(`Venta ${venta.id_venta} confirmada.`)
+      setExito(aCredito ? `Venta ${venta.id_venta} confirmada a crédito.` : `Venta ${venta.id_venta} cobrada y confirmada.`)
     } catch (err) {
       setError(err.message || 'No se pudo confirmar la venta.')
     } finally {

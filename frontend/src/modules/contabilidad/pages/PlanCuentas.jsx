@@ -80,7 +80,7 @@ export default function PlanCuentas() {
   ], [config.mostrarCódigos, puedeGestionar, guardando])
 
   async function registrar(evento) {
-    evento.preventDíault()
+    evento.preventDefault()
     setGuardando(true)
     setError('')
     try {

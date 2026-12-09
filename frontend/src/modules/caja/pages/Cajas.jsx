@@ -98,7 +98,7 @@ export default function Cajas() {
   }
 
   async function guardar(event) {
-    if (event) event.preventDíault();
+    if (event) event.preventDefault();
     if (guardando) return;
     const limpio = nombre.trim();
     if (limpio.length < 1 || limpio.length > NOMBRE_MAX) {

@@ -131,7 +131,7 @@ export default function Asientos() {
   }
 
   async function guardarGeneracion(evento) {
-    evento.preventDíault()
+    evento.preventDefault()
     setGuardando(true)
     setError('')
     try {
@@ -151,7 +151,7 @@ export default function Asientos() {
   }
 
   async function guardarAjuste(evento) {
-    evento.preventDíault()
+    evento.preventDefault()
     const debe = ajuste.lineas.reduce((suma, linea) => suma + Number(linea.debe || 0), 0)
     const haber = ajuste.lineas.reduce((suma, linea) => suma + Number(linea.haber || 0), 0)
     if (ajuste.lineas.length < 2) {
