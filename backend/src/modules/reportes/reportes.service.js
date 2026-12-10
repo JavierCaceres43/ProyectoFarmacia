@@ -74,3 +74,72 @@ export async function reporteInventario(user, filtros) {
   }, { user });
   return resultados(recordsets, ['valorizado', 'vencimientos']);
 }
+
+export async function antiguedadCobrar(user, filtros) {
+  const fechaCorte = fecha(filtros?.fecha_corte, 'La fecha de corte');
+  const recordsets = await callProc('usp_Reporte_AntiguedadCobrar', {
+    id_usuario: [sql.Int, user.id_usuario],
+    fecha_corte: [sql.Date, fechaCorte],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function utilidadProducto(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_UtilidadProducto', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function ventasCliente(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_VentasCliente', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function gastosPeriodo(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_GastosPeriodo', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function cierresCaja(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_CierresCaja', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function ventasCategoria(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_VentasCategoria', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}
+
+export async function ventasVendedor(user, filtros) {
+  const { desde, hasta } = rangoFechas(filtros);
+  const recordsets = await callProc('usp_Reporte_VentasVendedor', {
+    desde: [sql.Date, desde],
+    hasta: [sql.Date, hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}

@@ -29,3 +29,64 @@ export const reporteInventario = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/inventario${sufijo ? `?${sufijo}` : ''}`)
 }
+
+export const antiguedadCobrar = (filtros = {}) => {
+  const query = new URLSearchParams()
+  if (filtros.fecha_corte) query.set('fecha_corte', filtros.fecha_corte)
+  const sufijo = query.toString()
+  return solicitar(`/reportes/antiguedad-cobrar${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const utilidadProducto = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/utilidad-producto${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const ventasCliente = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas-cliente${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const gastosPeriodo = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/gastos-periodo${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const cierresCaja = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/cierres-caja${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const ventasCategoria = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas-categoria${sufijo ? `?${sufijo}` : ''}`)
+}
+
+export const ventasVendedor = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ventas-vendedor${sufijo ? `?${sufijo}` : ''}`)
+}

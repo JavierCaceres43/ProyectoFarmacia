@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
+import ExportarReporte from '../components/ExportarReporte.jsx'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteCompras() {
@@ -97,6 +98,43 @@ export default function ReporteCompras() {
           <button type="button" className="btn" onClick={() => setTexto('')} disabled={!texto}>
             Limpiar
           </button>
+          <ExportarReporte
+            nombre="reporte-compras"
+            secciones={[
+              {
+                titulo: 'Compras por proveedor',
+                filas: porProveedorFiltrado,
+                etiquetas: {
+                  proveedor: 'Proveedor',
+                  compras: 'Compras',
+                  total_comprado: 'Total comprado',
+                  saldo_por_pagar: 'Saldo por pagar',
+                  devoluciones: 'Devoluciones',
+                  unidades_devueltas: 'Unidades devueltas',
+                  dev_reembolso: 'Dev. reembolso',
+                  dev_nota_credito: 'Dev. nota crédito',
+                  dev_reposicion: 'Dev. reposición',
+                  valor_reembolso: 'Valor reembolso',
+                  total_neto: 'Total neto',
+                },
+                moneda: ['total_comprado', 'saldo_por_pagar', 'valor_reembolso', 'total_neto'],
+              },
+              {
+                titulo: 'Productos comprados',
+                filas: porProductoFiltrado,
+                etiquetas: {
+                  producto: 'Producto',
+                  marca: 'Marca',
+                  presentacion: 'Presentación',
+                  unidades: 'Unidades',
+                  costo_factura: 'Costo en factura',
+                  costo_ajustado: 'Costo ajustado',
+                  devueltas: 'Devueltas',
+                },
+                moneda: ['costo_factura', 'costo_ajustado'],
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -115,8 +153,15 @@ export default function ReporteCompras() {
               compras: 'Compras',
               total_comprado: 'Total comprado',
               saldo_por_pagar: 'Saldo por pagar',
+              devoluciones: 'Devoluciones',
+              unidades_devueltas: 'Unidades devueltas',
+              dev_reembolso: 'Dev. reembolso',
+              dev_nota_credito: 'Dev. nota crédito',
+              dev_reposicion: 'Dev. reposición',
+              valor_reembolso: 'Valor reembolso',
+              total_neto: 'Total neto',
             }}
-            moneda={['total_comprado', 'saldo_por_pagar']}
+            moneda={['total_comprado', 'saldo_por_pagar', 'valor_reembolso', 'total_neto']}
           />
           <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
           <ReporteTabla
@@ -129,6 +174,7 @@ export default function ReporteCompras() {
               unidades: 'Unidades',
               costo_factura: 'Costo en factura',
               costo_ajustado: 'Costo ajustado',
+              devueltas: 'Devueltas',
             }}
             moneda={['costo_factura', 'costo_ajustado']}
           />

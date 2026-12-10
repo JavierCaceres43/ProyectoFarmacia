@@ -296,18 +296,25 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_ActivoFijo_Listar` | `@solo_en_uso BIT = 1, @id_usuario_consulta INT` | ACTIVOS_GESTIONAR, CONTABILIDAD_CONSULTAR | no | no | 50003 | 2945 |
 | `usp_Reporte_LibroDiario` | `@desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2954 |
 | `usp_Reporte_Mayor` | `@id_cuenta INT, @desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50001, 50003 | 2963 |
-| `usp_Reporte_BalanceComprobacion` | `@desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2975 |
+| `usp_Reporte_BalanceComprobacion` | `@desde DATE, @hasta DATE, @id_usuario INT, @acumulado BIT = 0, @incluir_sin_movimiento BIT = 0` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2975 |
 
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (3)**
+**Procedimientos (10)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
 | `usp_Reporte_Ventas` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 2989 |
 | `usp_Reporte_Compras` | `@desde DATE, @hasta DATE, @id_usuario INT, @fecha_base NVARCHAR(10) = N'Factura', @estado NVARCHAR(20) = NULL` | REPORTES_VER | no | no | 50001, 50003 | 3004 |
 | `usp_Reporte_Inventario` | `@dias_vencimiento INT = NULL, @id_usuario INT` | REPORTES_VER | no | no | 50003 | 3016 |
+| `usp_Reporte_AntiguedadCobrar` | `@id_usuario INT, @fecha_corte DATE = NULL` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_UtilidadProducto` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasCliente` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_GastosPeriodo` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_CierresCaja` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasCategoria` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_VentasVendedor` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -325,19 +332,91 @@ Cada procedimiento devuelve varios resultsets independientes, **en este orden**.
 
 | Resultset | Clave del backend | Columnas |
 |---|---|---|
-| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar` |
-| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado` |
+| 1 | `porProveedor` | `proveedor`, `compras`, `total_comprado`, `saldo_por_pagar`, `devoluciones`, `unidades_devueltas`, `dev_reembolso`, `dev_nota_credito`, `dev_reposicion`, `valor_reembolso`, `total_neto` |
+| 2 | `porProducto` | `producto`, `marca`, `presentacion`, `unidades`, `costo_factura`, `costo_ajustado`, `devueltas` |
 
 Filtros de `usp_Reporte_Compras`: `@fecha_base = N'Factura'` usa `Compra.fecha`; `@fecha_base = N'Recepcion'` usa la última `Recepcion.fecha` confirmada. `@estado = NULL` incluye todos los estados menos `Anulada`; un valor filtra exactamente ese estado, incluso `Anulada`. Valores de `@estado`: `Registrada`, `Recibida parcial`, `Recibida`, `Anulada`.
+
+Devoluciones a proveedor: `unidades_devueltas`, `devueltas` incluyen unidades físicas por compensación. `valor_reembolso` suma `cantidad * COALESCE(costo_ajustado, costo_unitario)` solo con `compensacion='Reembolso'`. `total_neto = total_comprado - valor_reembolso`. **No se resta `saldo_por_pagar`, `NotaCredito` ni `Reposicion`.** `saldo_por_pagar` refleja lo que `usp_DevolucionProveedor_Registrar` haya ajustado.
 
 #### `usp_Reporte_Inventario` → `{ valorizado, vencimientos }`
 
 | Resultset | Clave del backend | Columnas |
 |---|---|---|
-| 1 | `valorizado` | `producto`, `marca`, `presentacion`, `unidades`, `valor_al_costo` |
+| 1 | `valorizado` | `producto`, `marca`, `presentacion`, `unidades`, `valor_al_costo`, `unidades_reservadas`, `unidades_disponibles`, `unidades_vencidas`, `unidades_bloqueadas`, `valor_vencido`, `valor_bloqueado` |
 | 2 | `vencimientos` | `id_producto`, `nombre`, `presentacion`, `id_lote`, `numero_lote`, `fecha_vencimiento`, `cantidad`, `dias_restantes`, `situacion` |
 
 `usp_Reporte_Inventario` obtiene `vencimientos` ejecutando `usp_Inventario_AlertasVencimiento`. `@dias_vencimiento` se pasa a ese procedimiento; `NULL` usa `DIAS_ALERTA_VENCIMIENTO`.
+
+#### `usp_Reporte_AntiguedadCobrar` → `data`
+
+Un solo resultset. `@fecha_corte = NULL` usa hoy. Lee `CuentaPorCobrar` con `saldo > 0` y estado distinto de `Pagada`, agrupado por cliente.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `id_cliente`, `cliente`, `documentos`, `corriente`, `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `vencido`, `total`, `vencimiento_mas_antiguo` |
+
+`corriente`: vencimiento `>=` corte. Los tramos vencidos son `d1_30` (1–30), `d31_60` (31–60), `d61_90` (61–90) y `d91_mas` (91+). `vencido = d1_30 + d31_60 + d61_90 + d91_mas`; `total = corriente + vencido`. `d1_30`, `d31_60`, `d61_90`, `d91_mas`, `corriente`, `vencido`, `total` contienen montos. `vencimiento_mas_antiguo` es el vencimiento más antiguo del cliente.
+
+#### `usp_Reporte_UtilidadProducto` → `data`
+
+Un solo resultset. Ventas `Confirmada`, rango `@desde` inclusivo hasta el día `@hasta`; agrupa por `id_producto`, `nombre`, `marca`, `presentacion`. `id_producto` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `producto`, `marca`, `presentacion`, `unidades`, `importe`, `costo`, `utilidad`, `margen_pct`, `lineas_sin_costo` |
+
+`importe = SUM(DetalleVenta.subtotal)`. `costo = SUM(cantidad * COALESCE(DetalleVenta.costo_unitario, Producto.precio_costo))`. `utilidad = importe - costo`. `margen_pct = utilidad * 100 / importe`, `NULL` si `importe=0`. `lineas_sin_costo`: líneas donde `DetalleVenta.costo_unitario IS NULL`; en ellas se usa `Producto.precio_costo`. `ORDER BY utilidad DESC`. Devoluciones de venta no incluidas.
+
+#### `usp_Reporte_VentasCliente` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde` inclusivo, `@hasta` inclusivo; `LEFT JOIN Cliente`. `(sin cliente)` cuando `Venta.id_cliente IS NULL`. Agrupa por `id_cliente`, `Cliente.nombre`, `Cliente.documento`; `id_cliente` no se devuelve. `ORDER BY total DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `cliente`, `documento`, `ventas`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
+
+`total = SUM(Venta.total)`. `descuentos = SUM(Venta.descuento_total)`. `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado = SUM(total) WHERE condicion='Contado'`; `credito = SUM(total) WHERE condicion='Credito'`. `ticket_promedio = total / ventas`. `total` en moneda. Ventas `Anulada`, `Pendiente` no se incluyen.
+
+#### `usp_Reporte_GastosPeriodo` → `data`
+
+Un solo resultset. `Gasto.fecha BETWEEN @desde AND @hasta`; agrupa `clasificacion`, `tipo`. `ORDER BY total DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `clasificacion`, `tipo`, `gastos`, `total` |
+
+`gastos = COUNT(*)`. `total = SUM(Gasto.importe)`. Tipos `Operativo`, `CompraInterna`. No agrega por proveedor ni medio; no resta reembolsos; no incluye `CostoAdicional`; no devuelve fila `TOTAL`.
+
+#### `usp_Reporte_CierresCaja` → `data`
+
+Un solo resultset. Filtra `SesionCaja.apertura` por rango inclusivo; `@hasta` incluye todo el día. Incluye `Abierta` y `Cerrada`. `ORDER BY apertura DESC`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `id_sesion`, `caja`, `usuario`, `apertura`, `cierre`, `estado`, `saldo_inicial`, `saldo_final`, `diferencia` |
+
+`cierre`, `saldo_final`, `diferencia` son `NULL` en sesiones abiertas. `diferencia` es la registrada al cerrar, no se recalcula. `saldo_inicial`, `saldo_final`, `diferencia`. No expone `id_caja`, `id_usuario`.
+
+#### `usp_Reporte_VentasCategoria` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORDER BY importe DESC`. `id_categoria` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `categoria`, `productos`, `unidades`, `importe`, `participacion_pct` |
+
+`productos = COUNT(DISTINCT id_producto)`. `unidades = SUM(cantidad)`. `importe = SUM(subtotal)`. `participacion_pct = importe * 100.0 / NULLIF(SUM(importe) OVER (),0)`. Categorías sin ventas no aparecen. Ventas `Anulada`, `Pendiente` no se incluyen.
+
+#### `usp_Reporte_VentasVendedor` → `data`
+
+Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORDER BY total DESC`. `id_usuario` se usa para agrupar, no se devuelve.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `vendedor`, `usuario_login`, `ventas`, `clientes`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
+
+`vendedor`, `usuario`. `ventas=COUNT(*)`. `clientes=COUNT(DISTINCT id_cliente)`. `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado=SUM(total WHERE condicion='Contado')`; `credito=SUM(total WHERE condicion='Credito')`. `ticket_promedio=total / ventas`. Ventas `Anulada`, `Pendiente` no se incluyen.
 
 
 ## Procedimientos internos / auxiliares
