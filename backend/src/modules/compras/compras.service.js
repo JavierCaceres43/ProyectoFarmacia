@@ -51,6 +51,12 @@ export async function registrarCompra({
     referencia_pago: [sql.NVarChar(60), referenciaPago ?? null],
     id_sesion: [sql.Int, idSesion ?? null],
   }, { user });
+  // Contado puede emitir recordsets intermedios (pago); tomar el que trae id_compra.
+  const all = Array.isArray(recordsets) ? recordsets : [];
+  for (let i = all.length - 1; i >= 0; i--) {
+    const rs = all[i];
+    if (Array.isArray(rs) && rs[0] && rs[0].id_compra !== undefined) return rs[0];
+  }
   return firstRecord(recordsets);
 }
 

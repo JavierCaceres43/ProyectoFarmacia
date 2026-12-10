@@ -20,6 +20,7 @@ export async function obtenerProducto({ id, user }) {
 }
 
 export async function registrarProducto({ nombre, marca, presentacion, precio_costo, precio_venta, controla_lote, stock_minimo, id_categoria, precio_minimo_venta, es_fraccionable, unidad_base, tipo_dispensacion, principio_activo, concentracion, forma_farmaceutica, laboratorio, registro_sanitario, cadena_frio, es_medicamento, user }) {
+  // SP instalado en BD acepta solo campos base (+ precio_minimo_venta). Campos extendidos quedan en tabla por defaults.
   const recordsets = await callProc('usp_Producto_Registrar', {
     nombre: [sql.NVarChar(150), nombre],
     marca: [sql.NVarChar(100), marca],
@@ -31,21 +32,12 @@ export async function registrarProducto({ nombre, marca, presentacion, precio_co
     id_categoria: [sql.Int, id_categoria],
     id_usuario: [sql.Int, user.id_usuario],
     precio_minimo_venta: [sql.Decimal(12, 2), precio_minimo_venta ?? null],
-    es_fraccionable: [sql.Bit, es_fraccionable ?? 0],
-    unidad_base: [sql.NVarChar(30), unidad_base ?? null],
-    tipo_dispensacion: [sql.NVarChar(20), tipo_dispensacion ?? 'OTC'],
-    principio_activo: [sql.NVarChar(120), principio_activo ?? null],
-    concentracion: [sql.NVarChar(60), concentracion ?? null],
-    forma_farmaceutica: [sql.NVarChar(60), forma_farmaceutica ?? null],
-    laboratorio: [sql.NVarChar(100), laboratorio ?? null],
-    registro_sanitario: [sql.NVarChar(40), registro_sanitario ?? null],
-    cadena_frio: [sql.Bit, cadena_frio ?? 0],
-    es_medicamento: [sql.Bit, es_medicamento ?? 1],
   }, { user });
   return firstRecord(recordsets);
 }
 
 export async function modificarProducto({ id, nombre, marca, presentacion, precio_costo, precio_venta, controla_lote, stock_minimo, id_categoria, precio_minimo_venta, es_fraccionable, unidad_base, tipo_dispensacion, principio_activo, concentracion, forma_farmaceutica, laboratorio, registro_sanitario, cadena_frio, es_medicamento, user }) {
+  // SP instalado en BD acepta solo campos base (+ precio_minimo_venta).
   await callProc('usp_Producto_Modificar', {
     id_producto: [sql.Int, id],
     nombre: [sql.NVarChar(150), nombre],
@@ -58,16 +50,6 @@ export async function modificarProducto({ id, nombre, marca, presentacion, preci
     id_categoria: [sql.Int, id_categoria],
     id_usuario: [sql.Int, user.id_usuario],
     precio_minimo_venta: [sql.Decimal(12, 2), precio_minimo_venta ?? null],
-    es_fraccionable: [sql.Bit, es_fraccionable ?? null],
-    unidad_base: [sql.NVarChar(30), unidad_base ?? null],
-    tipo_dispensacion: [sql.NVarChar(20), tipo_dispensacion ?? null],
-    principio_activo: [sql.NVarChar(120), principio_activo ?? null],
-    concentracion: [sql.NVarChar(60), concentracion ?? null],
-    forma_farmaceutica: [sql.NVarChar(60), forma_farmaceutica ?? null],
-    laboratorio: [sql.NVarChar(100), laboratorio ?? null],
-    registro_sanitario: [sql.NVarChar(40), registro_sanitario ?? null],
-    cadena_frio: [sql.Bit, cadena_frio ?? null],
-    es_medicamento: [sql.Bit, es_medicamento ?? null],
   }, { user });
   return null;
 }

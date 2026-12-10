@@ -174,15 +174,15 @@ export async function registrarCobro(user, datos) {
   if (!idMedio) throw new HttpError(422, 'El medio de pago es obligatorio.', 'VALIDATION_ERROR');
   const monto = Number(datos.monto);
   if (isNaN(monto) || monto <= 0) {
-    throw new HttpError(422, 'El monto debe ser un número positivo.', 'VALIDATION_ERROR');
+    throw new HttpError(422, 'El monto debe ser un numero positivo.', 'VALIDATION_ERROR');
   }
+  // SP instalado en BD: (id_venta,id_medio,monto,referencia,id_usuario). No acepta id_saldo.
   const [recordsets] = await callProc('usp_Cobro_Registrar', {
     id_venta: [sql.Int, idVenta],
     id_medio: [sql.Int, idMedio],
     monto: [sql.Decimal(14, 2), monto],
     referencia: [sql.NVarChar(60), datos.referencia || null],
     id_usuario: [sql.Int, user.id_usuario],
-    id_saldo: [sql.Int, entero(datos.id_saldo, 'El saldo a favor')],
   }, { user });
   return firstRecord(recordsets);
 }

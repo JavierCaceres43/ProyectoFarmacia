@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { reportesCajaApi } from '../services/reportesCajaApi.js';
 import { cajasApi } from '../services/cajasApi.js';
+import TablaDatos from '../components/TablaDatos.jsx';
 
 const fmtBob = (v) => new Intl.NumberFormat('es-BO', { style: 'currency', currency: 'BOB' }).format(Number(v || 0));
 const today = () => new Date().toISOString().slice(0, 10);
@@ -12,13 +13,53 @@ function downloadCsv(name, rows){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); URL.revokeObjectURL(a.href);
 }
 
+const COLUMNAS_DIARIO = [
+  { clave: 'dia', titulo: 'Día', valor: r => String(r.dia || '').slice(0, 10) },
+  { clave: 'caja', titulo: 'Caja' },
+  { clave: 'sesiones', titulo: 'Sesiones', alinear: 'num', valor: r => Number(r.sesiones || 0) },
+  { clave: 'ingresos', titulo: 'Ingresos', alinear: 'num', valor: r => Number(r.ingresos || 0), render: r => fmtBob(r.ingresos) },
+  { clave: 'egresos', titulo: 'Egresos', alinear: 'num', valor: r => Number(r.egresos || 0), render: r => fmtBob(r.egresos) },
+  { clave: 'diferencias', titulo: 'Diferencias', alinear: 'num', valor: r => Number(r.diferencias || 0), render: r => fmtBob(r.diferencias) },
+  { clave: 'saldo_cerrado', titulo: 'Saldo cerrado', alinear: 'num', valor: r => Number(r.saldo_cerrado || 0), render: r => fmtBob(r.saldo_cerrado) },
+];
+
+const COLUMNAS_MEDIOS_DIARIO = [
+  { clave: 'dia', titulo: 'Día', valor: r => String(r.dia || '').slice(0, 10) },
+  { clave: 'caja', titulo: 'Caja' },
+  { clave: 'medio', titulo: 'Medio' },
+  { clave: 'total', titulo: 'Total', alinear: 'num', valor: r => Number(r.total || 0), render: r => fmtBob(r.total) },
+  { clave: 'total_anulado', titulo: 'Total anulado', alinear: 'num', valor: r => Number(r.total_anulado || 0), render: r => fmtBob(r.total_anulado) },
+];
+
+const COLUMNAS_DIFERENCIAS = [
+  { clave: 'id_sesion', titulo: 'Sesión', valor: r => `#${r.id_sesion ?? ''}` },
+  { clave: 'caja', titulo: 'Caja' },
+  { clave: 'cajero', titulo: 'Cajero' },
+  { clave: 'saldo_esperado', titulo: 'Esperado', alinear: 'num', valor: r => Number(r.saldo_esperado || 0), render: r => fmtBob(r.saldo_esperado) },
+  { clave: 'saldo_final', titulo: 'Contado', alinear: 'num', valor: r => Number(r.saldo_final || 0), render: r => fmtBob(r.saldo_final) },
+  {
+    clave: 'diferencia', titulo: 'Diferencia', alinear: 'num',
+    valor: r => Number(r.diferencia || 0),
+    render: r => <span style={{ color: Number(r.diferencia) < 0 ? '#b91c1c' : '#92400e' }}>{fmtBob(r.diferencia)}</span>,
+  },
+  { clave: 'explicacion', titulo: 'Explicación', valor: r => r.explicacion || '-' },
+];
+
+const COLUMNAS_MEDIOS = [
+  { clave: 'medio', titulo: 'Medio' },
+  { clave: 'tipo_medio', titulo: 'Tipo' },
+  { clave: 'cantidad_cobros', titulo: 'Cobros', alinear: 'num', valor: r => Number(r.cantidad_cobros || 0) },
+  { clave: 'total', titulo: 'Total', alinear: 'num', valor: r => Number(r.total || 0), render: r => fmtBob(r.total) },
+  { clave: 'total_anulado', titulo: 'Total anulado', alinear: 'num', valor: r => Number(r.total_anulado || 0), render: r => fmtBob(r.total_anulado) },
+];
+
 export default function ReportesCaja(){
   const [tab,setTab]=useState('diario');
   const [desde,setDesde]=useState(today());
   const [hasta,setHasta]=useState(today());
   const [idCaja,setIdCaja]=useState('');
   const [cajas,setCajas]=useState([]);
-  const [data,setData]=useState(null);
+  const [data,setDía]=useState(null);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
 
@@ -27,16 +68,17 @@ export default function ReportesCaja(){
   async function consultar(){
     setLoading(true); setError('');
     try{
-      if(tab==='diario') setData(await reportesCajaApi.diario({desde,hasta,id_caja:idCaja||undefined}));
-      else if(tab==='diferencias') setData(await reportesCajaApi.diferencias({desde,hasta}));
-      else setData(await reportesCajaApi.resumenMedios({desde,hasta}));
-    }catch(e){ setError(e.message||'Error al consultar reporte'); setData(null); }
+      if(tab==='diario') setDía(await reportesCajaApi.diario({desde,hasta,id_caja:idCaja||undefined}));
+      else if(tab==='diferencias') setDía(await reportesCajaApi.diferencias({desde,hasta}));
+      else setDía(await reportesCajaApi.resumenMedios({desde,hasta}));
+    }catch(e){ setError(e.message||'Error al consultar reporte'); setDía(null); }
     finally{ setLoading(false); }
   }
   useEffect(()=>{ consultar(); /* eslint-disable-next-line */ },[tab]);
 
   const resumen = data?.data?.resumen || data?.data || [];
   const medios = data?.data?.medios || [];
+  const meta = { Desde: desde, Hasta: hasta, Caja: cajas.find(c => String(c.id_caja) === String(idCaja))?.nombre || 'Todas' };
 
   function exportar(){
     if(tab==='diario'){
@@ -75,52 +117,64 @@ export default function ReportesCaja(){
     {error && <div className="mb-4 p-3 rounded bg-red-50 text-red-700 border border-red-200">{error}</div>}
 
     {tab==='diario' && <>
-      <div className="bg-white rounded border overflow-auto mb-4">
-        <table className="min-w-full text-sm"><thead className="bg-slate-50"><tr>
-          <th className="p-2 text-left">Día</th><th className="p-2 text-left">Caja</th><th className="p-2 text-right">Sesiones</th><th className="p-2 text-right">Ingresos</th><th className="p-2 text-right">Egresos</th><th className="p-2 text-right">Diferencias</th><th className="p-2 text-right">Saldo cerrado</th>
-        </tr></thead><tbody>
-          {(Array.isArray(resumen)?resumen:[]).map((r,i)=><tr key={i} className="border-t">
-            <td className="p-2">{String(r.dia||'').slice(0,10)}</td><td className="p-2">{r.caja}</td><td className="p-2 text-right">{r.sesiones}</td>
-            <td className="p-2 text-right">{fmtBob(r.ingresos)}</td><td className="p-2 text-right">{fmtBob(r.egresos)}</td>
-            <td className="p-2 text-right">{fmtBob(r.diferencias)}</td><td className="p-2 text-right">{fmtBob(r.saldo_cerrado)}</td>
-          </tr>)}
-          {!loading && (!resumen || resumen.length===0) && <tr><td className="p-4 text-center text-slate-500" colSpan={7}>Sin datos para el rango.</td></tr>}
-        </tbody></table>
+      <div className="bg-white rounded border overflow-hidden mb-4">
+        <div className="p-3 font-medium border-b">Resumen diario</div>
+        <TablaDatos
+          columnas={COLUMNAS_DIARIO}
+          filas={Array.isArray(resumen) ? resumen : []}
+          idFila={(r, i) => `${r.dia || ''}-${r.caja || ''}-${i}`}
+          titulo="días"
+          archivo={`reporte-caja-diario-${desde}-${hasta}`}
+          cargando={loading}
+          vacio="Sin datos para el rango."
+          meta={meta}
+          imprimir
+        />
       </div>
-      <div className="bg-white rounded border overflow-auto">
+      <div className="bg-white rounded border overflow-hidden">
         <div className="p-3 font-medium border-b">Desglose por medio de pago</div>
-        <table className="min-w-full text-sm"><thead className="bg-slate-50"><tr>
-          <th className="p-2 text-left">Día</th><th className="p-2 text-left">Caja</th><th className="p-2 text-left">Medio</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Total anulado</th>
-        </tr></thead><tbody>
-          {medios.map((m,i)=><tr key={i} className="border-t"><td className="p-2">{String(m.dia||'').slice(0,10)}</td><td className="p-2">{m.caja}</td><td className="p-2">{m.medio}</td><td className="p-2 text-right">{fmtBob(m.total)}</td><td className="p-2 text-right">{fmtBob(m.total_anulado)}</td></tr>)}
-          {!loading && medios.length===0 && <tr><td className="p-4 text-center text-slate-500" colSpan={5}>Sin desglose.</td></tr>}
-        </tbody></table>
+        <TablaDatos
+          columnas={COLUMNAS_MEDIOS_DIARIO}
+          filas={medios}
+          idFila={(r, i) => `${r.dia || ''}-${r.caja || ''}-${r.medio || ''}-${i}`}
+          titulo="medios"
+          archivo={`desglose-medios-caja-${desde}-${hasta}`}
+          cargando={loading}
+          vacio="Sin desglose."
+          meta={meta}
+          imprimir
+        />
       </div>
     </>}
 
-    {tab==='diferencias' && <div className="bg-white rounded border overflow-auto">
-      <table className="min-w-full text-sm"><thead className="bg-slate-50"><tr>
-        <th className="p-2 text-left">Sesión</th><th className="p-2 text-left">Caja</th><th className="p-2 text-left">Cajero</th><th className="p-2 text-right">Esperado</th><th className="p-2 text-right">Contado</th><th className="p-2 text-right">Diferencia</th><th className="p-2 text-left">Explicación</th>
-      </tr></thead><tbody>
-        {(Array.isArray(resumen)?resumen:[]).map((r,i)=><tr key={i} className="border-t">
-          <td className="p-2">#{r.id_sesion}</td><td className="p-2">{r.caja}</td><td className="p-2">{r.cajero}</td>
-          <td className="p-2 text-right">{fmtBob(r.saldo_esperado)}</td><td className="p-2 text-right">{fmtBob(r.saldo_final)}</td>
-          <td className={`p-2 text-right ${Number(r.diferencia)<0?'text-red-700':'text-amber-700'}`}>{fmtBob(r.diferencia)}</td><td className="p-2">{r.explicacion||'-'}</td>
-        </tr>)}
-        {!loading && (!resumen || resumen.length===0) && <tr><td className="p-4 text-center text-slate-500" colSpan={7}>Sin diferencias en el rango.</td></tr>}
-      </tbody></table>
+    {tab==='diferencias' && <div className="bg-white rounded border overflow-hidden">
+      <div className="p-3 font-medium border-b">Diferencias de cierre</div>
+      <TablaDatos
+        columnas={COLUMNAS_DIFERENCIAS}
+        filas={Array.isArray(resumen) ? resumen : []}
+        idFila={r => r.id_sesion}
+        titulo="diferencias"
+        archivo={`reporte-diferencias-caja-${desde}-${hasta}`}
+        cargando={loading}
+        vacio="Sin diferencias en el rango."
+        meta={meta}
+        imprimir
+      />
     </div>}
 
-    {tab==='medios' && <div className="bg-white rounded border overflow-auto">
-      <table className="min-w-full text-sm"><thead className="bg-slate-50"><tr>
-        <th className="p-2 text-left">Medio</th><th className="p-2 text-left">Tipo</th><th className="p-2 text-right">Cobros</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Total anulado</th>
-      </tr></thead><tbody>
-        {(Array.isArray(data?.data)?data.data:[]).map((r,i)=><tr key={i} className="border-t">
-          <td className="p-2">{r.medio}</td><td className="p-2">{r.tipo_medio}</td><td className="p-2 text-right">{r.cantidad_cobros}</td>
-          <td className="p-2 text-right">{fmtBob(r.total)}</td><td className="p-2 text-right">{fmtBob(r.total_anulado)}</td>
-        </tr>)}
-        {!loading && (!(data?.data)||data.data.length===0) && <tr><td className="p-4 text-center text-slate-500" colSpan={5}>Sin datos para el rango.</td></tr>}
-      </tbody></table>
+    {tab==='medios' && <div className="bg-white rounded border overflow-hidden">
+      <div className="p-3 font-medium border-b">Resumen de medios de pago</div>
+      <TablaDatos
+        columnas={COLUMNAS_MEDIOS}
+        filas={Array.isArray(data?.data) ? data.data : []}
+        idFila={r => `${r.medio || ''}-${r.tipo_medio || ''}`}
+        titulo="medios"
+        archivo={`resumen-medios-pago-${desde}-${hasta}`}
+        cargando={loading}
+        vacio="Sin datos para el rango."
+        meta={meta}
+        imprimir
+      />
     </div>}
   </div>;
 }

@@ -4,10 +4,16 @@ import { sesionOperativaApi } from '../services/sesionOperativaApi.js';
 import { useAuth } from '../../../services/AuthProvider.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { fmtBs, fmtFechaHora } from '../utils/format.js';
+import { DENOMINACIONES, useConfigCaja } from '../context/ConfigCajaContext.jsx';
 
-const DENOMINACIONES = [200,100,50,20,10,5,2,1,0.5,0.2,0.1];
+function normalizar(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
-function TicketCierre({ data, onClose }) {
+function TicketCierre({ data, config, onClose }) {
   if (!data?.sesion) return null;
   const s = data.sesion;
   const medios = data.medios || [];
@@ -21,8 +27,8 @@ function TicketCierre({ data, onClose }) {
         </div>
       </div>
       <div id="comprobante-cierre" className="comprobante-print">
-        <p><strong>Farmacia Mamán</strong></p>
-        <p>Caja: {s.caja} | Sesión: {s.id_sesion}</p>
+        <p><strong>{config.nombreFarmacia}</strong></p>
+        <p>Caja: {s.caja} | Sesión: {config.prefijoComprobante}{s.id_sesion}</p>
         <p>Cajero: {s.cajero}</p>
         <p>Apertura: {fmtFechaHora(s.apertura)}</p>
         <p>Cierre: {fmtFechaHora(s.cierre)}</p>
@@ -47,6 +53,8 @@ function TicketCierre({ data, onClose }) {
 
 export default function SesionCaja() {
   const { tienePermiso } = useAuth();
+  const { config, actualizar } = useConfigCaja();
+  const denominaciones = config.denominacionesActivas;
   const puedeOperar = tienePermiso('CAJA_OPERAR');
   const puedeGestionar = tienePermiso('CAJA_GESTIONAR');
   const [cajas, setCajas] = useState([]);
@@ -54,6 +62,9 @@ export default function SesionCaja() {
   const [alertas, setAlertas] = useState([]);
   const [cerradas, setCerradas] = useState([]);
   const [resumenMedios, setResumenMedios] = useState([]);
+  const [busquedaMedios, setBusquedaMedios] = useState('');
+  const [busquedaDenominaciones, setBusquedaDenominaciones] = useState('');
+  const [busquedaCerradas, setBusquedaCerradas] = useState('');
   const [comprobante, setComprobante] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -61,15 +72,54 @@ export default function SesionCaja() {
   const [busy, setBusy] = useState(false);
   const [abrir, setAbrir] = useState({ id_caja: '', saldo_inicial: '0' });
   const [saldoSugerido, setSaldoSugerido] = useState(null);
-  const [conteo, setConteo] = useState(() => Object.fromEntries(DENOMINACIONES.map(d => [String(d), '0'])));
+  const [conteo, setConteo] = useState(() => Object.fromEntries(denominaciones.map(d => [String(d), '0'])));
   const [explicacion, setExplicacion] = useState('');
   const [modoArqueo, setModoArqueo] = useState('cerrar'); // cerrar | parcial
   const [confirmForzar, setConfirmForzar] = useState(false);
   const [motivoForzar, setMotivoForzar] = useState('');
+  const [borradorCaja, setBorradorCaja] = useState(() => ({
+    denominacionesActivas: [...config.denominacionesActivas],
+    toleranciaArqueo: String(config.toleranciaArqueo),
+    prefijoComprobante: config.prefijoComprobante,
+  }));
+  const [okCaja, setOkCaja] = useState('');
 
-  const totalContado = useMemo(() => DENOMINACIONES.reduce((acc, d) => acc + (Number(conteo[String(d)] || 0) * d), 0), [conteo]);
+  const totalContado = useMemo(() => denominaciones.reduce((acc, d) => acc + (Number(conteo[String(d)] || 0) * d), 0), [conteo, denominaciones]);
+  const mediosFiltrados = useMemo(() => {
+    const texto = normalizar(busquedaMedios.trim());
+    return !texto ? resumenMedios : resumenMedios.filter((medio) => normalizar(
+      `${medio.nombre} ${medio.tipo} ${medio.cantidad_cobros} ${medio.total}`,
+    ).includes(texto));
+  }, [resumenMedios, busquedaMedios]);
+  const denominacionesFiltradas = useMemo(() => {
+    const texto = normalizar(busquedaDenominaciones.trim());
+    return !texto ? denominaciones : denominaciones.filter((denominacion) => normalizar(
+      `Bs ${denominacion.toLocaleString('es-BO', { minimumFractionDigits: denominacion < 1 ? 2 : 0, maximumFractionDigits: 2 })} ${denominacion}`,
+    ).includes(texto));
+  }, [busquedaDenominaciones, denominaciones]);
+  const cerradasFiltradas = useMemo(() => {
+    const texto = normalizar(busquedaCerradas.trim());
+    return !texto ? cerradas : cerradas.filter((s) => normalizar(
+      `${s.caja} ${s.cajero} ${fmtFechaHora(s.cierre)} ${s.diferencia}`,
+    ).includes(texto));
+  }, [cerradas, busquedaCerradas]);
   const diferencia = useMemo(() => totalContado - Number(sesion?.saldo_esperado || 0), [totalContado, sesion]);
-  const estadoDif = diferencia === 0 ? 'cuadra' : diferencia > 0 ? 'sobra' : 'falta';
+  const dentroDeTolerancia = Math.abs(diferencia) <= config.toleranciaArqueo;
+  const estadoDif = dentroDeTolerancia ? 'cuadra' : diferencia > 0 ? 'sobra' : 'falta';
+
+  function guardarPreferenciasCaja() {
+    const tolerancia = Number(borradorCaja.toleranciaArqueo);
+    if (!Number.isFinite(tolerancia) || tolerancia < 0 || tolerancia > 10000) {
+      setError('La tolerancia debe ser un importe en Bs. entre 0 y 10 000.');
+      return;
+    }
+    actualizar({
+      denominacionesActivas: borradorCaja.denominacionesActivas,
+      toleranciaArqueo: tolerancia,
+      prefijoComprobante: borradorCaja.prefijoComprobante.trim().slice(0, 10),
+    });
+    setError(''); setOkCaja('Preferencias de caja guardadas para esta farmacia.');
+  }
 
   async function cargar() {
     setCargando(true); setError('');
@@ -120,7 +170,7 @@ export default function SesionCaja() {
       const res = await sesionOperativaApi.cerrar(sesion.id_sesion, Number(totalContado.toFixed(2)), explicacion.trim() || null);
       const d = res?.data;
       setOkMsg(`Caja cerrada. Dinero que debería haber: ${fmtBs(d?.saldo_esperado)}. Dinero contado: ${fmtBs(d?.saldo_contado)}. Diferencia: ${fmtBs(d?.diferencia)}.`);
-      setConteo(Object.fromEntries(DENOMINACIONES.map(x => [String(x), '0']))); setExplicacion(''); setModoArqueo('cerrar');
+      setConteo(Object.fromEntries(denominaciones.map(x => [String(x), '0']))); setExplicacion(''); setModoArqueo('cerrar');
       await cargar();
       const comp = await sesionOperativaApi.comprobante(sesion.id_sesion).catch(() => null);
       if (comp?.data) setComprobante(comp.data);
@@ -152,7 +202,9 @@ export default function SesionCaja() {
   if (cargando) return <p>Cargando sesión de caja...</p>;
 
   const colorDif = estadoDif === 'cuadra' ? '#1b7f3a' : estadoDif === 'sobra' ? '#b26a00' : '#b00020';
-  const textoDif = estadoDif === 'cuadra' ? 'Cuadra' : estadoDif === 'sobra' ? `Sobra ${fmtBs(diferencia)}` : `Falta ${fmtBs(Math.abs(diferencia))}`;
+  const textoDif = estadoDif === 'cuadra'
+    ? config.toleranciaArqueo > 0 ? `Dentro de la tolerancia de ${fmtBs(config.toleranciaArqueo)}` : 'Cuadra'
+    : estadoDif === 'sobra' ? `Sobra ${fmtBs(diferencia)}` : `Falta ${fmtBs(Math.abs(diferencia))}`;
 
   return (
     <div className="module-page">
@@ -166,6 +218,7 @@ export default function SesionCaja() {
       <div aria-live="polite">
         {error && <p style={{ color: '#b00020' }}>Error: {error}</p>}
         {okMsg && <p style={{ color: '#1b7f3a' }}>{okMsg}</p>}
+        {okCaja && <p style={{ color: '#1b7f3a' }}>{okCaja}</p>}
       </div>
 
       {alertas.length > 0 && (
@@ -175,6 +228,37 @@ export default function SesionCaja() {
             <p key={a.id_sesion}><strong>{a.caja}</strong> — {a.cajero} — abierta el {fmtFechaHora(a.apertura)}</p>
           ))}
         </div>
+      )}
+
+      {puedeGestionar && (
+        <details className="card" style={{ marginBottom: 16 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Preferencias de arqueo (solo gestores)</summary>
+          <p style={{ fontSize: 13, color: '#555' }}>Denominaciones disponibles, tolerancia en Bs. y prefijo del comprobante. Se guardan en esta farmacia.</p>
+          <div className="form-group" style={{ maxWidth: 320, marginBottom: 12 }}>
+            <label htmlFor="caja-prefijo">Prefijo de comprobante</label>
+            <input id="caja-prefijo" maxLength={10} value={borradorCaja.prefijoComprobante} onChange={(e) => setBorradorCaja((a) => ({ ...a, prefijoComprobante: e.target.value }))} />
+          </div>
+          <div className="form-group" style={{ maxWidth: 320, marginBottom: 12 }}>
+            <label htmlFor="caja-tolerancia">Tolerancia de arqueo (Bs)</label>
+            <input id="caja-tolerancia" type="number" min="0" max="10000" step="0.01" value={borradorCaja.toleranciaArqueo} onChange={(e) => setBorradorCaja((a) => ({ ...a, toleranciaArqueo: e.target.value }))} />
+          </div>
+          <p style={{ marginBottom: 8 }}><strong>Denominaciones activas</strong></p>
+          <div className="cell-actions" style={{ flexWrap: 'wrap', gap: 12 }}>
+            {DENOMINACIONES.map((d) => (
+              <label key={d} style={{ fontSize: 14 }}>
+                <input type="checkbox" checked={borradorCaja.denominacionesActivas.includes(d)} onChange={(e) => setBorradorCaja((a) => ({
+                  ...a,
+                  denominacionesActivas: e.target.checked
+                    ? [...a.denominacionesActivas, d].sort((x, y) => y - x)
+                    : a.denominacionesActivas.filter((x) => x !== d),
+                }))} /> Bs {d.toLocaleString('es-BO', { minimumFractionDigits: d < 1 ? 2 : 0, maximumFractionDigits: 2 })}
+              </label>
+            ))}
+          </div>
+          <div className="cell-actions" style={{ marginTop: 12 }}>
+            <button type="button" className="btn btn-primary" onClick={guardarPreferenciasCaja}>Guardar preferencias</button>
+          </div>
+        </details>
       )}
 
       {!sesion ? (
@@ -213,9 +297,18 @@ export default function SesionCaja() {
           <div className="card" style={{ marginBottom: 16 }}>
             <h2 style={{ marginTop: 0 }}>Resumen por medio de pago</h2>
             {resumenMedios.length === 0 ? <p>Todavía no hay cobros registrados en esta sesión.</p> : (
-              <table width="100%" cellPadding="6" style={{ borderCollapse: 'collapse' }}><thead><tr><th align="left">Medio</th><th>Tipo</th><th>Cobros</th><th align="right">Total</th></tr></thead><tbody>
-                {resumenMedios.map(m => <tr key={m.id_medio} style={{ borderTop: '1px solid #ddd' }}><td>{m.nombre}</td><td align="center">{m.tipo}</td><td align="center">{m.cantidad_cobros}</td><td align="right">{fmtBs(m.total)}</td></tr>)}
-              </tbody></table>
+              <>
+                <div className="form-group" style={{ maxWidth: 320, marginBottom: 12 }}>
+                  <label htmlFor="sesion-medios-buscar">Buscar medio</label>
+                  <input id="sesion-medios-buscar" type="search" value={busquedaMedios}
+                    onChange={(e) => setBusquedaMedios(e.target.value)}
+                    placeholder="Nombre, tipo o total" />
+                </div>
+                <table width="100%" cellPadding="6" style={{ borderCollapse: 'collapse' }}><thead><tr><th align="left">Medio</th><th>Tipo</th><th>Cobros</th><th align="right">Total</th></tr></thead><tbody>
+                  {mediosFiltrados.length === 0 && <tr><td colSpan={4}>No hay medios que coincidan con la búsqueda.</td></tr>}
+                  {mediosFiltrados.map(m => <tr key={m.id_medio} style={{ borderTop: '1px solid #ddd' }}><td>{m.nombre}</td><td align="center">{m.tipo}</td><td align="center">{m.cantidad_cobros}</td><td align="right">{fmtBs(m.total)}</td></tr>)}
+                </tbody></table>
+              </>
             )}
           </div>
 
@@ -225,8 +318,15 @@ export default function SesionCaja() {
               <button type="button" className={`btn ${modoArqueo==='cerrar'?'btn-primary':'btn-outline'}`} onClick={() => setModoArqueo('cerrar')}>Para cerrar caja</button>
               <button type="button" className={`btn ${modoArqueo==='parcial'?'btn-primary':'btn-outline'}`} onClick={() => setModoArqueo('parcial')}>Contar caja sin cerrar</button>
             </div>
+            <div className="form-group" style={{ maxWidth: 320, marginBottom: 12 }}>
+              <label htmlFor="sesion-denominaciones-buscar">Buscar billete / moneda</label>
+              <input id="sesion-denominaciones-buscar" type="search" value={busquedaDenominaciones}
+                onChange={(e) => setBusquedaDenominaciones(e.target.value)}
+                placeholder="Valor, por ejemplo 50 o 0.5" />
+            </div>
             <table width="100%" cellPadding="6" style={{ borderCollapse: 'collapse' }}><thead><tr><th align="left">Billete / moneda</th><th>Cantidad</th><th align="right">Subtotal</th></tr></thead><tbody>
-              {DENOMINACIONES.map(d => {
+              {denominacionesFiltradas.length === 0 && <tr><td colSpan={3}>No hay denominaciones que coincidan con la búsqueda.</td></tr>}
+              {denominacionesFiltradas.map(d => {
                 const cant = Number(conteo[String(d)] || 0);
                 return <tr key={d} style={{ borderTop: '1px solid #ddd' }}>
                   <td>Bs {d.toLocaleString('es-BO', { minimumFractionDigits: d < 1 ? 2 : 0, maximumFractionDigits: 2 })}</td>
@@ -259,13 +359,22 @@ export default function SesionCaja() {
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Sesiones cerradas recientes</h2>
         {cerradas.length === 0 ? <p>Todavía no hay sesiones cerradas para mostrar.</p> : (
-          <table width="100%" cellPadding="6" style={{ borderCollapse: 'collapse' }}><thead><tr><th>Caja</th><th>Cajero</th><th>Cierre</th><th align="right">Diferencia</th><th></th></tr></thead><tbody>
-            {cerradas.map(s => <tr key={s.id_sesion} style={{ borderTop: '1px solid #ddd' }}><td>{s.caja}</td><td>{s.cajero}</td><td>{fmtFechaHora(s.cierre)}</td><td align="right" style={{ color: Number(s.diferencia)===0?'#1b7f3a':Number(s.diferencia)>0?'#b26a00':'#b00020' }}>{fmtBs(s.diferencia)}</td><td align="right"><button type="button" className="btn btn-outline" onClick={() => verComprobante(s.id_sesion)}>Reimprimir comprobante</button></td></tr>)}
-          </tbody></table>
+          <>
+            <div className="form-group" style={{ maxWidth: 320, marginBottom: 12 }}>
+              <label htmlFor="sesion-cerradas-buscar">Buscar sesión cerrada</label>
+              <input id="sesion-cerradas-buscar" type="search" value={busquedaCerradas}
+                onChange={(e) => setBusquedaCerradas(e.target.value)}
+                placeholder="Caja, cajero, fecha o diferencia" />
+            </div>
+            <table width="100%" cellPadding="6" style={{ borderCollapse: 'collapse' }}><thead><tr><th>Caja</th><th>Cajero</th><th>Cierre</th><th align="right">Diferencia</th><th></th></tr></thead><tbody>
+              {cerradasFiltradas.length === 0 && <tr><td colSpan={5}>No hay sesiones que coincidan con la búsqueda.</td></tr>}
+              {cerradasFiltradas.map(s => <tr key={s.id_sesion} style={{ borderTop: '1px solid #ddd' }}><td>{s.caja}</td><td>{s.cajero}</td><td>{fmtFechaHora(s.cierre)}</td><td align="right" style={{ color: Number(s.diferencia)===0?'#1b7f3a':Number(s.diferencia)>0?'#b26a00':'#b00020' }}>{fmtBs(s.diferencia)}</td><td align="right"><button type="button" className="btn btn-outline" onClick={() => verComprobante(s.id_sesion)}>Reimprimir comprobante</button></td></tr>)}
+            </tbody></table>
+          </>
         )}
       </div>
 
-      {comprobante && <TicketCierre data={comprobante} onClose={() => setComprobante(null)} />}
+      {comprobante && <TicketCierre data={comprobante} config={config} onClose={() => setComprobante(null)} />}
 
       {!sesion && okMsg && abrir.id_caja && puedeOperar && (
         <div className="card" style={{ marginTop: 16 }}>

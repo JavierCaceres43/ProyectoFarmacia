@@ -265,6 +265,11 @@ BEGIN TRY
 
         INSERT dbo.Caja(nombre) VALUES (N'CAJ02 comp');
         SET @caja = SCOPE_IDENTITY();
+        -- La sesión real de @admin puede estar abierta: se cierra dentro de esta
+        -- transacción y el ROLLBACK la restaura, sin depender del estado externo.
+        UPDATE dbo.SesionCaja
+        SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+        WHERE id_usuario=@admin AND estado=N'Abierta';
         INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,500,N'Abierta');
         SET @ses = SCOPE_IDENTITY();
 
@@ -314,6 +319,9 @@ BEGIN TRY
         END
         IF NOT EXISTS (SELECT 1 FROM dbo.SesionCaja WHERE id_sesion=@ses)
         BEGIN
+            UPDATE dbo.SesionCaja
+            SET estado=N'Cerrada', cierre=GETDATE(), saldo_final=saldo_inicial, diferencia=0
+            WHERE id_usuario=@admin AND estado=N'Abierta';
             INSERT dbo.SesionCaja(id_caja,id_usuario,saldo_inicial,estado) VALUES (@caja,@admin,500,N'Abierta');
             SET @ses=SCOPE_IDENTITY();
         END

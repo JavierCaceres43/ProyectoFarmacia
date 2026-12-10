@@ -61,6 +61,30 @@ function validarSaldoInicialOpt(valor) {
   return validarMonto(valor, 'El saldo inicial', { permitirCero: true });
 }
 
+function validarBusqueda(valor, etiqueta, max) {
+  if (valor === undefined || valor === null || typeof valor !== 'string') return undefined;
+  const limpio = valor.trim();
+  if (limpio.length > max) throw new HttpError(422, `${etiqueta} no debe exceder ${max} caracteres.`, 'VALIDATION_ERROR');
+  return limpio || undefined;
+}
+
+function validarClaveIdempotencia(valor) {
+  if (valor === undefined || valor === null) return undefined;
+  if (typeof valor !== 'string') throw new HttpError(422, 'La clave de idempotencia no es válida.', 'VALIDATION_ERROR');
+  const clave = valor.trim();
+  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(clave)) {
+    throw new HttpError(422, 'La clave de idempotencia debe tener entre 1 y 100 caracteres y usar solo letras, números, punto, guion, guion bajo o dos puntos.', 'VALIDATION_ERROR');
+  }
+  return clave;
+}
+
+function leerClaveIdempotencia(req) {
+  const cabecera = req.get?.('Idempotency-Key');
+  return validarClaveIdempotencia(
+    cabecera === undefined || cabecera === null ? req.body?.clave_idempotencia : cabecera,
+  );
+}
+
 export async function getCajas(req, res, next) {
   try {
     const { todas } = req.query;
@@ -232,7 +256,7 @@ export async function getComprobanteSesion(req, res, next) {
 export async function getCuentasBancarias(req, res, next) {
 
   try {
-    const busqueda = typeof req.query?.busqueda === 'string' ? req.query.busqueda.trim() : undefined;
+    const busqueda = validarBusqueda(req.query?.busqueda, 'La búsqueda', 80);
     res.json({ ok: true, data: await listarCuentasBancarias({ busqueda, user: req.user }) });
   }
 
@@ -248,7 +272,7 @@ export async function postCuentaBancaria(req, res, next) {
 
     const banco = validarTexto(req.body?.banco, 'El banco', 80);
 
-    const numero = validarTexto(req.body?.numero, 'El n├║mero de cuenta', 30);
+    const numero = validarTexto(req.body?.numero, 'El número de cuenta', 30);
 
     const moneda = validarTexto(req.body?.moneda, 'La moneda', 3)?.toUpperCase();
 
@@ -276,7 +300,7 @@ export async function putCuentaBancaria(req, res, next) {
 
     const banco = validarTexto(req.body?.banco, 'El banco', 80);
 
-    const numero = validarTexto(req.body?.numero, 'El n├║mero de cuenta', 30);
+    const numero = validarTexto(req.body?.numero, 'El número de cuenta', 30);
 
     const moneda = validarTexto(req.body?.moneda, 'La moneda', 3)?.toUpperCase();
 
@@ -322,7 +346,8 @@ export async function getMediosPago(req, res, next) {
 
     if (todos !== undefined && !['true', 'false'].includes(todos)) throw new HttpError(422, 'todos debe ser true o false.', 'VALIDATION_ERROR');
 
-    const data = await listarMediosPago({ soloHabilitados: todos !== 'true', busqueda: typeof busqueda === 'string' ? busqueda.trim() : undefined, user: req.user });
+    const busquedaValidada = validarBusqueda(busqueda, 'La búsqueda', 50);
+    const data = await listarMediosPago({ soloHabilitados: todos !== 'true', busqueda: busquedaValidada, user: req.user });
 
     res.json({ ok: true, data });
 
@@ -548,8 +573,9 @@ export async function postDepositoDesdeCaja(req, res, next) {
     const idSesion = validarId(req.body?.id_sesion, 'id de sesión');
     const monto = validarMonto(req.body?.monto, 'El monto');
     const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
-    const data = await depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, user: req.user });
-    res.status(201).json({ ok: true, data: data || null });
+    const claveIdempotencia = leerClaveIdempotencia(req);
+    const data = await depositarDesdeCaja({ idCuenta, idSesion, monto, referencia, claveIdempotencia, user: req.user });
+    res.status(data?.reutilizado === true ? 200 : 201).json({ ok: true, data: data || null });
   } catch (err) { next(err); }
 }
 
@@ -591,15 +617,17 @@ export async function postTransferenciaBancaria(req, res, next) {
     const monto = validarMonto(req.body?.monto, 'El monto');
     const referencia = validarTexto(req.body?.referencia, 'La referencia', 60, { obligatorio: false });
     const fecha = validarFechaOpt(req.body?.fecha, 'La fecha');
+    const claveIdempotencia = leerClaveIdempotencia(req);
     const data = await transferirMovimientoBancario({
       idCuentaOrigen,
       idCuentaDestino,
       monto,
       referencia,
       fecha: fecha ? `${fecha}T00:00:00` : null,
+      claveIdempotencia,
       user: req.user,
     });
-    res.status(201).json({ ok: true, data: data || null });
+    res.status(data?.reutilizado === true ? 200 : 201).json({ ok: true, data: data || null });
   } catch (err) { next(err); }
 }
 

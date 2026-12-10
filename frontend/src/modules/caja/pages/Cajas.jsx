@@ -1,6 +1,7 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cajasApi } from '../services/cajasApi.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import TablaDatos from '../components/TablaDatos.jsx';
 
 const NOMBRE_MAX = 50;
 
@@ -187,14 +188,62 @@ export default function Cajas() {
     normalizar(c.nombre).includes(normalizar(busqueda.trim()))
   );
 
-  if (cargando) return <p>Cargando cajas...</p>;
-
   let mensajeVacio = 'No hay cajas registradas.';
   if (filtradas.length === 0) {
     if (busqueda.trim()) mensajeVacio = 'Ninguna caja coincide con la búsqueda.';
     else if (!mostrarInactivas) mensajeVacio = 'No hay cajas activas.';
   }
 
+  const columnas = [
+    { clave: 'nombre', titulo: 'Nombre' },
+    { clave: 'estado', titulo: 'Estado' },
+    { clave: 'sesion_abierta', titulo: 'Sesión abierta', valor: c => c.sesion_abierta ? 'Sí' : 'No' },
+    {
+      clave: 'acciones', titulo: 'Acciones', exportar: false,
+      render: c => (
+        <div className="cell-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => abrirRenombrar(c)}
+            disabled={ocupado}
+          >
+            Renombrar
+          </button>
+          {c.estado === 'Activa' ? (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => confirmarDeshabilitar(c)}
+              disabled={ocupado || c.sesion_abierta}
+              title={c.sesion_abierta ? 'Cierre la sesión de caja antes de deshabilitarla.' : undefined}
+            >
+              {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Deshabilitar'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => confirmarHabilitar(c)}
+              disabled={ocupado}
+            >
+              {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Habilitar'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => confirmarEliminar(c)}
+            disabled={ocupado}
+          >
+            {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Eliminar'}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  const meta = { 'Mostrar inactivas': mostrarInactivas ? 'Sí' : 'No' };
   const tituloModal = editando ? 'Renombrar caja' : 'Nueva caja';
   const etiquetaGuardar = guardando ? 'Guardando...' : editando ? 'Guardar cambios' : 'Guardar';
 
@@ -241,70 +290,19 @@ export default function Cajas() {
       </div>
 
       <div className="card table-card" style={{ opacity: recargando ? 0.6 : 1 }}>
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Estado</th>
-                <th>Sesión abierta</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtradas.length === 0 && (
-                <tr>
-                  <td colSpan={4}>{mensajeVacio}</td>
-                </tr>
-              )}
-              {filtradas.map((c) => (
-                <tr key={c.id_caja}>
-                  <td>{c.nombre}</td>
-                  <td>{c.estado}</td>
-                  <td>{c.sesion_abierta ? 'Sí' : 'No'}</td>
-                  <td className="cell-actions">
-                    <button
-                      type="button"
-                      className="btn btn-outline"
-                      onClick={() => abrirRenombrar(c)}
-                      disabled={ocupado}
-                    >
-                      Renombrar
-                    </button>
-                    {c.estado === 'Activa' ? (
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        onClick={() => confirmarDeshabilitar(c)}
-                        disabled={ocupado || c.sesion_abierta}
-                        title={c.sesion_abierta ? 'Cierre la sesión de caja antes de deshabilitarla.' : undefined}
-                      >
-                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Deshabilitar'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        onClick={() => confirmarHabilitar(c)}
-                        disabled={ocupado}
-                      >
-                        {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Habilitar'}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-outline"
-                      onClick={() => confirmarEliminar(c)}
-                      disabled={ocupado}
-                    >
-                      {confirmBusy && accionId === c.id_caja ? 'Procesando...' : 'Eliminar'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TablaDatos
+          columnas={columnas}
+          filas={filtradas}
+          idFila={c => c.id_caja}
+          titulo="cajas"
+          archivo="cajas"
+          cargando={cargando}
+          vacio={mensajeVacio}
+          meta={meta}
+          buscar={false}
+          filaClassName={c => c.estado === 'Inactiva' ? 'caja-fila-anulada' : undefined}
+          imprimir
+        />
       </div>
 
       {modalAbierto && (
