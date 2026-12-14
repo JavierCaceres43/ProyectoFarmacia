@@ -5,14 +5,12 @@ export function isoLocal(fecha = new Date()) {
   return `${anio}-${mes}-${dia}`
 }
 
-export function rangoMesActual() {
-  const hoy = new Date()
+export function rangoMesActual(hoy = new Date()) {
   const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1)
   return { desde: isoLocal(primerDia), hasta: isoLocal(hoy) }
 }
 
-export function rangoMesAnterior() {
-  const hoy = new Date()
+export function rangoMesAnterior(hoy = new Date()) {
   const primerDia = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)
   const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth(), 0)
   return { desde: isoLocal(primerDia), hasta: isoLocal(ultimoDia) }
