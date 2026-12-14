@@ -243,11 +243,19 @@ export default function Productos() {
     }
   }
 
-  const filtrados = productos.filter((p) =>
-    normalizar(p.nombre).includes(normalizar(busqueda.trim())) ||
-    normalizar(p.marca || '').includes(normalizar(busqueda.trim())) ||
-    normalizar(p.principio_activo || '').includes(normalizar(busqueda.trim()))
-  );
+  // Los deshabilitados aparecen primero para poder habilitarlos o corregirlos
+  const filtrados = productos
+    .filter((p) =>
+      normalizar(p.nombre).includes(normalizar(busqueda.trim())) ||
+      normalizar(p.marca || '').includes(normalizar(busqueda.trim())) ||
+      normalizar(p.principio_activo || '').includes(normalizar(busqueda.trim()))
+    )
+    .sort((a, b) => {
+      const da = a.estado === 'Habilitado' ? 1 : 0;
+      const db = b.estado === 'Habilitado' ? 1 : 0;
+      if (da !== db) return da - db;
+      return normalizar(a.nombre).localeCompare(normalizar(b.nombre));
+    });
 
   const ocupado = guardando || accionId !== null;
 
@@ -339,13 +347,20 @@ export default function Productos() {
                 </tr>
               )}
               {filtrados.map((p) => (
-                <tr key={p.id_producto}>
+                <tr
+                  key={p.id_producto}
+                  style={p.estado === 'Habilitado' ? undefined : { background: '#f6f2f0', color: '#8f8580' }}
+                >
                   <td>{p.nombre}</td>
                   <td>{p.marca}</td>
                   <td>{p.categoria}</td>
                   <td>{p.precio_venta}</td>
                   <td>{p.stock_disponible}</td>
-                  <td>{p.estado}</td>
+                  <td>
+                    <span style={{ fontWeight: 700, color: p.estado === 'Habilitado' ? '#1a7f37' : '#b3261e' }}>
+                      {p.estado}
+                    </span>
+                  </td>
                   <td className="cell-actions">
                     <button type="button" className="btn btn-outline" onClick={() => abrirEditar(p)} disabled={ocupado}>
                       Editar

@@ -1,3 +1,4 @@
+import './reportes.css'
 import RequireAuth from '../../components/RequireAuth.jsx'
 import ReporteVentas from './pages/ReporteVentas.jsx'
 import ReporteCompras from './pages/ReporteCompras.jsx'
@@ -9,6 +10,7 @@ import GastosPeriodo from './pages/GastosPeriodo.jsx'
 import CierresCaja from './pages/CierresCaja.jsx'
 import VentasCategoria from './pages/VentasCategoria.jsx'
 import VentasVendedor from './pages/VentasVendedor.jsx'
+import UltimosMovimientos from './pages/UltimosMovimientos.jsx'
 
 export default [
   {
@@ -88,6 +90,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <VentasVendedor />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/ultimos-movimientos',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <UltimosMovimientos />
       </RequireAuth>
     ),
   },

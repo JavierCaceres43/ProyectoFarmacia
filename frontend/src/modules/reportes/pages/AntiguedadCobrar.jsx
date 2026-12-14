@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
+import { formatearFechaReporte } from '../metadata.js'
 import { antiguedadCobrar } from '../services/reportesService.js'
 import { isoLocal } from '../filtros.js'
 
@@ -58,6 +61,10 @@ export default function AntiguedadCobrar() {
 
   const totales = calcularTotales(reporte)
 
+  const metadata = useMetadataReporte({
+    rango: fechaCorte ? `Corte al ${formatearFechaReporte(fechaCorte)}` : 'Sin fecha de corte',
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -67,6 +74,8 @@ export default function AntiguedadCobrar() {
           <p className="module-subtitle">Saldos pendientes por cliente y vencimiento.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -84,6 +93,7 @@ export default function AntiguedadCobrar() {
           </button>
           <ExportarReporte
             nombre="reporte-antiguedad-cobrar"
+            metadata={metadata}
             secciones={[
               { titulo: 'Antigüedad por cliente', filas: reporte, etiquetas: ETIQUETAS, moneda: CAMPOS_MONEDA },
               ...(reporte.length > 0
@@ -105,6 +115,7 @@ export default function AntiguedadCobrar() {
             filas={reporte}
             etiquetas={ETIQUETAS}
             moneda={CAMPOS_MONEDA}
+            metadata={metadata}
           />
           {reporte.length > 0 && (
             <ReporteTabla
@@ -112,6 +123,7 @@ export default function AntiguedadCobrar() {
               filas={[totales]}
               etiquetas={ETIQUETAS}
               moneda={CAMPOS_MONEDA}
+              metadata={metadata}
             />
           )}
         </>

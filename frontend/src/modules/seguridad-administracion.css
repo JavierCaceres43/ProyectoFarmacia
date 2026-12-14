@@ -13,24 +13,8 @@
     linear-gradient(155deg, #fffdfa, #f7eee9);
 }
 
-:is(.seguridad-module, .administracion-module) .module-header {
-  align-items: center;
-  flex-wrap: wrap;
-  padding: clamp(19px, 3vw, 32px);
-  border-radius: 16px;
-  background: radial-gradient(ellipse at top right, #98506c70, transparent 65%),
-    linear-gradient(120deg, var(--gestion-dark), var(--gestion-accent));
-}
-
-:is(.seguridad-module, .administracion-module) .module-header h1 {
-  color: #fff9f6;
-  font-size: clamp(24px, 3vw, 34px);
-  line-height: 1.18;
-}
-
-:is(.seguridad-module, .administracion-module) .module-header :is(.module-kicker, .module-subtitle) {
-  color: #f9e2ea;
-}
+/* El encabezado base (banner vino) vive en index.css; aquí solo se
+   personalizan los íconos decorativos de cada módulo. */
 
 :is(.seguridad-module, .administracion-module) :is(.card, .role-option, .permission-option) {
   min-width: 0;
@@ -71,16 +55,6 @@
   background: var(--gestion-dark);
 }
 
-:is(.seguridad-module, .administracion-module) .module-header .btn {
-  background: #fff9f6;
-  border-color: #fff9f6;
-  color: var(--gestion-dark);
-}
-
-:is(.seguridad-module, .administracion-module) .module-header .btn:hover:not(:disabled) {
-  background: #f7dfe8;
-}
-
 :is(.seguridad-module, .administracion-module) :is(input, select, textarea):focus {
   border-color: var(--gestion-accent);
   box-shadow: 0 0 0 3px #75264026;
@@ -89,10 +63,6 @@
 :is(.seguridad-module, .administracion-module) :is(button, a):focus-visible {
   outline: 2px solid var(--gestion-accent);
   outline-offset: 3px;
-}
-
-:is(.seguridad-module, .administracion-module) .module-header :is(button, a):focus-visible {
-  outline-color: #fff;
 }
 
 .seguridad-module .role-option.selected,
@@ -107,19 +77,6 @@
 }
 
 @media (min-width: 900px) {
-  :is(.seguridad-module, .administracion-module) .module-header {
-    position: relative;
-    isolation: isolate;
-    min-height: 144px;
-    overflow: hidden;
-    padding-inline-end: 148px;
-    background:
-      radial-gradient(circle at calc(100% - 66px) 50%, #f6bac82b 0 49px, transparent 50px),
-      radial-gradient(circle at calc(100% - 66px) 50%, transparent 0 57px, #f6bac850 58px 59px, transparent 60px),
-      radial-gradient(circle at calc(100% - 66px) 50%, transparent 0 77px, #f6bac830 78px 79px, transparent 80px),
-      linear-gradient(120deg, var(--gestion-dark), #87334f);
-  }
-
   :is(.seguridad-module, .administracion-module) .module-header::before,
   :is(.seguridad-module, .administracion-module) .module-header::after {
     content: '';

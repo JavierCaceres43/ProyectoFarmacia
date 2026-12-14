@@ -90,3 +90,13 @@ export const ventasVendedor = (filtros = {}) => {
   const sufijo = query.toString()
   return solicitar(`/reportes/ventas-vendedor${sufijo ? `?${sufijo}` : ''}`)
 }
+
+// Último movimiento por módulo y movimientos recientes (fechas opcionales)
+export const ultimosMovimientos = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde', 'hasta']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/ultimos-movimientos${sufijo ? `?${sufijo}` : ''}`)
+}

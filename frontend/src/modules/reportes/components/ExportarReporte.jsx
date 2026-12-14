@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { construirCsv, descargarCsv, imprimirSecciones, nombreExportacion } from '../exportacion.js'
 
-export default function ExportarReporte({ nombre, secciones = [] }) {
+export default function ExportarReporte({ nombre, secciones = [], metadata }) {
   const [aviso, setAviso] = useState('')
   const seccionesConFilas = secciones.filter((seccion) => (seccion.filas ?? []).length > 0)
   const hayFilas = seccionesConFilas.length > 0
@@ -9,7 +9,7 @@ export default function ExportarReporte({ nombre, secciones = [] }) {
   const exportarCsv = () => {
     setAviso('')
     try {
-      descargarCsv(nombreExportacion(nombre), construirCsv(seccionesConFilas))
+      descargarCsv(nombreExportacion(nombre), construirCsv(seccionesConFilas, metadata))
     } catch (err) {
       setAviso(err.message || 'No se pudo exportar el CSV.')
     }
@@ -18,7 +18,7 @@ export default function ExportarReporte({ nombre, secciones = [] }) {
   const imprimir = () => {
     setAviso('')
     try {
-      imprimirSecciones(seccionesConFilas, nombre)
+      imprimirSecciones(seccionesConFilas, nombre, metadata)
     } catch (err) {
       setAviso(err.message || 'No se pudo imprimir el reporte.')
     }

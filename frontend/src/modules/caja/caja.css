@@ -14,22 +14,16 @@
   max-width: 1280px;
 }
 
-.caja-modulo .module-header {
-  align-items: flex-start;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #ece3d8;
-}
-
-.caja-modulo .module-kicker {
-  color: var(--caja-acento);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  margin-bottom: 6px;
-}
-
 .caja-modulo .module-header h1 {
   font-size: clamp(1.55rem, 2.5vw, 2rem);
   letter-spacing: -0.02em;
+}
+
+.caja-modulo .module-kicker {
+  color: #f9e2ea;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
 }
 
 .caja-modulo .module-subtitle {
@@ -287,7 +281,6 @@
 .caja-fila-anulada td { background: #fff7f7; color: #a12424; }
 
 @media (max-width: 768px) {
-  .caja-modulo .module-header { padding-bottom: 10px; }
   .caja-modulo .card { padding: 16px; }
   .caja-tabla-conteo { margin-left: 0; width: 100%; }
 }

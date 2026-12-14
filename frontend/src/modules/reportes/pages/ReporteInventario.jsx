@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { reporteInventario } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
 import { filtrarFilas } from '../filtros.js'
 
 const DIAS_VENCIMIENTO_INICIAL = '60'
@@ -64,6 +66,14 @@ export default function ReporteInventario() {
     ? vencimientosPorTexto
     : vencimientosPorTexto.filter((fila) => fila.situacion === situacion)
 
+  const metadata = useMetadataReporte({
+    filtros: [
+      { etiqueta: 'Días de vencimiento', valor: diasVencimiento },
+      { etiqueta: 'Situación', valor: situacion === 'Todas' ? '' : situacion },
+      { etiqueta: 'Búsqueda', valor: texto },
+    ],
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -73,6 +83,8 @@ export default function ReporteInventario() {
           <p className="module-subtitle">Consulte el reporte de inventario valorizado.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -121,6 +133,7 @@ export default function ReporteInventario() {
           </button>
           <ExportarReporte
             nombre="reporte-inventario"
+            metadata={metadata}
             secciones={[
               {
                 titulo: 'Inventario valorizado',
@@ -184,6 +197,7 @@ export default function ReporteInventario() {
               valor_bloqueado: 'Valor bloqueado',
             }}
             moneda={['valor_al_costo', 'valor_vencido', 'valor_bloqueado']}
+            metadata={metadata}
           />
           <p className="module-subtitle">{vencimientosFiltrados.length} de {vencimientos.length} filas</p>
           <ReporteTabla
@@ -200,6 +214,7 @@ export default function ReporteInventario() {
               dias_restantes: 'Días restantes',
               situacion: 'Situación',
             }}
+            metadata={metadata}
           />
         </>
       )}

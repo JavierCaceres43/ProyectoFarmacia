@@ -7,6 +7,7 @@ import {
   getReporteInventario,
   getReporteVentas,
   getUtilidadProducto,
+  getUltimosMovimientos,
   getVentasCategoria,
   getVentasCliente,
   getVentasVendedor,
@@ -27,5 +28,6 @@ router.get('/reportes/gastos-periodo', verReportes, getGastosPeriodo);
 router.get('/reportes/cierres-caja', verReportes, getCierresCaja);
 router.get('/reportes/ventas-categoria', verReportes, getVentasCategoria);
 router.get('/reportes/ventas-vendedor', verReportes, getVentasVendedor);
+router.get('/reportes/ultimos-movimientos', verReportes, getUltimosMovimientos);
 
 export default router;
