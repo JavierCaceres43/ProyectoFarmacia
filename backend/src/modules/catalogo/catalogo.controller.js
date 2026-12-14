@@ -1,4 +1,4 @@
-import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCodigos, asociarCodigo, reemplazarCodigo, generarQR, sugerirPrecios, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
+import { buscarProductos, obtenerProducto, registrarProducto, modificarProducto, deshabilitarProducto, habilitarProducto, obtenerPorCodigo, listarCodigos, asociarCodigo, reemplazarCodigo, generarQR, sugerirPrecios, listarPresentaciones, registrarPresentacion, modificarPresentacion, deshabilitarPresentacion, habilitarPresentacion, listarCategorias, registrarCategoria, modificarCategoria, deshabilitarCategoria, habilitarCategoria } from './catalogo.service.js';
 import { HttpError } from '../../shared/HttpError.js';
 
 const INT_MAX = 2147483647;
@@ -387,6 +387,92 @@ export async function getSugerenciaPrecios(req, res, next) {
       user: req.user,
     });
     res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// === Presentaciones ===
+
+function validarNombrePresentacion(nombre) {
+  if (typeof nombre !== 'string') {
+    throw new HttpError(422, 'El nombre de la presentación es obligatorio.', 'VALIDATION_ERROR');
+  }
+  const limpio = nombre.trim();
+  if (limpio.length < 1 || limpio.length > 60) {
+    throw new HttpError(422, 'El nombre debe tener entre 1 y 60 caracteres.', 'VALIDATION_ERROR');
+  }
+  return limpio;
+}
+
+function validarFactor(valor) {
+  if (!/^\d+$/.test(String(valor))) {
+    throw new HttpError(422, 'El factor debe ser un número entero.', 'VALIDATION_ERROR');
+  }
+  const num = Number(valor);
+  if (!Number.isSafeInteger(num) || num < 1 || num > INT_MAX) {
+    throw new HttpError(422, 'El factor está fuera del rango permitido.', 'VALIDATION_ERROR');
+  }
+  return num;
+}
+
+export async function getPresentaciones(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const { solo_habilitadas } = req.query;
+    if (solo_habilitadas !== undefined && !['true', 'false'].includes(solo_habilitadas)) {
+      throw new HttpError(422, 'solo_habilitadas debe ser true o false.', 'VALIDATION_ERROR');
+    }
+    const data = await listarPresentaciones({
+      id,
+      soloHabilitadas: solo_habilitadas === undefined ? true : solo_habilitadas === 'true',
+      user: req.user,
+    });
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postPresentacion(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const nombre = validarNombrePresentacion(req.body?.nombre);
+    const factor = validarFactor(req.body?.factor);
+    await registrarPresentacion({ id, nombre, factor, user: req.user });
+    res.status(201).json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function putPresentacion(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    const nombre = validarNombrePresentacion(req.body?.nombre);
+    const factor = validarFactor(req.body?.factor);
+    await modificarPresentacion({ id, nombre, factor, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postDeshabilitarPresentacion(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    await deshabilitarPresentacion({ id, user: req.user });
+    res.json({ ok: true, data: null });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function postHabilitarPresentacion(req, res, next) {
+  try {
+    const id = validarId(req.params.id);
+    await habilitarPresentacion({ id, user: req.user });
+    res.json({ ok: true, data: null });
   } catch (err) {
     next(err);
   }
