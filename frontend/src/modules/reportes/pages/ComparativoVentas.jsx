@@ -2,7 +2,7 @@ import { useState } from 'react'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
 import { comparativoVentas } from '../services/reportesService.js'
-import { filtrarFilas, rangoMesActual, rangoMesAnterior } from '../filtros.js'
+import { filtrarFilas, rangoComparable } from '../filtros.js'
 
 const CAMPOS_MONEDA = ['importe_1', 'importe_2', 'variacion_importe']
 const ETIQUETAS = {
@@ -19,8 +19,8 @@ export default function ComparativoVentas() {
   const [reporte, setReporte] = useState([])
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
-  const [periodo1, setPeriodo1] = useState(rangoMesAnterior)
-  const [periodo2, setPeriodo2] = useState(rangoMesActual)
+  const [periodo1, setPeriodo1] = useState(() => rangoComparable().periodo1)
+  const [periodo2, setPeriodo2] = useState(() => rangoComparable().periodo2)
   const [texto, setTexto] = useState('')
 
   const buscar = async () => {
@@ -60,7 +60,7 @@ export default function ComparativoVentas() {
         <div>
           <p className="module-kicker">Reportes operativos</p>
           <h1>Comparativo de ventas</h1>
-          <p className="module-subtitle">Ventas por categoría entre dos períodos.</p>
+          <p className="module-subtitle">Ventas por categoría entre dos períodos. Por defecto se compara el mismo tramo del mes anterior.</p>
         </div>
       </div>
 

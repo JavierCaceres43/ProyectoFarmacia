@@ -16,6 +16,26 @@ export function rangoMesAnterior(hoy = new Date()) {
   return { desde: isoLocal(primerDia), hasta: isoLocal(ultimoDia) }
 }
 
+// Períodos comparables: el mes actual hasta hoy contra el mismo tramo
+// del mes anterior (recortado al último día si ese mes es más corto).
+export function rangoComparable(hoy = new Date()) {
+  const anio = hoy.getFullYear()
+  const mes = hoy.getMonth()
+  const dia = hoy.getDate()
+  const ultimoDiaAnterior = new Date(anio, mes, 0).getDate()
+  const diaAnterior = Math.min(dia, ultimoDiaAnterior)
+  return {
+    periodo1: {
+      desde: isoLocal(new Date(anio, mes - 1, 1)),
+      hasta: isoLocal(new Date(anio, mes - 1, diaAnterior)),
+    },
+    periodo2: {
+      desde: isoLocal(new Date(anio, mes, 1)),
+      hasta: isoLocal(hoy),
+    },
+  }
+}
+
 export function filtrarFilas(filas = [], texto = '') {
   const termino = texto.trim().toLowerCase()
   if (!termino) return filas
