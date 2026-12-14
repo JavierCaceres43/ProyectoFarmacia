@@ -853,7 +853,7 @@ Tipo de cambio y diferencia cambiaria; anticipos de clientes y a proveedores; no
 ### 6.11 Reportes operativos — responsable: JavierCaceres43
 
 **REP-01 · P1 · Los reportes agrupan por nombre y no por id**
-- **Dónde:** `usp_Reporte_Ventas` (2989), `usp_Reporte_Compras` (3004), `usp_Reporte_Inventario` (3016), `usp_Promocion_ReporteDescuentos` (2377).
+- **Dónde:** `usp_Reporte_Ventas` (2989), `usp_Reporte_Compras` (3004), `usp_Reporte_Inventario` (3016). `usp_Promocion_ReporteDescuentos` ya se corrigió en promociones (migración 043, PRO-06).
 - **Actual:** `GROUP BY p.nombre`. En `Producto` lo irrepetible es **nombre + marca + presentación**.
 - **Problema:** dos productos con el mismo nombre y distinta presentación se suman como uno solo.
 - **Solución:** agrupar por `id_producto` y devolver nombre, marca y presentación.

@@ -301,7 +301,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (10)**
+**Procedimientos (11)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -315,6 +315,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_CierresCaja` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasCategoria` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasVendedor` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
+| `usp_Reporte_UltimosMovimientos` | `@id_usuario INT, @desde DATE = NULL, @hasta DATE = NULL` | REPORTES_VER | no | no | 50001, 50003 | — |
 
 ### Contrato de resultsets
 
@@ -417,6 +418,17 @@ Un solo resultset. Ventas `Confirmada`, `@desde`,`@hasta`, rango inclusivo. `ORD
 | 1 | `data` | `vendedor`, `usuario_login`, `ventas`, `clientes`, `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta` |
 
 `vendedor`, `usuario`. `ventas=COUNT(*)`. `clientes=COUNT(DISTINCT id_cliente)`. `total`, `descuentos`, `contado`, `credito`, `ticket_promedio`, `ultima_venta`. `contado=SUM(total WHERE condicion='Contado')`; `credito=SUM(total WHERE condicion='Credito')`. `ticket_promedio=total / ventas`. Ventas `Anulada`, `Pendiente` no se incluyen.
+
+#### `usp_Reporte_UltimosMovimientos` → `{ ultimoPorModulo, recientes }`
+
+Sin fechas recorre todo el historial; con `@desde`/`@hasta` usa un rango inclusivo (`@hasta` incluye el día completo). `@desde > @hasta` produce `50001` «La fecha inicial no puede ser posterior a la fecha final.». Un resultset sin filas es un array vacío.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `ultimoPorModulo` | `modulo`, `tipo`, `id_registro`, `fecha`, `referencia`, `monto`, `estado`, `usuario` |
+| 2 | `recientes` | `modulo`, `tipo`, `referencia`, `fecha`, `monto`, `estado`, `usuario` |
+
+El primer resultset trae el último movimiento de cada tipo: `Ventas` (Venta), `Compras` (Compra), `Compras y gastos` (Recepción y Gasto), `Caja y tesorería` (Turno de caja, Movimiento de caja y Movimiento bancario) e `Inventario` (Movimiento de inventario). El segundo trae hasta 60 movimientos del rango, del más reciente al más antiguo. `monto` puede ser `NULL` (Recepción, Movimiento de inventario). `id_registro` es texto: el id numérico se expone como `NVARCHAR`.
 
 
 ## Procedimientos internos / auxiliares
