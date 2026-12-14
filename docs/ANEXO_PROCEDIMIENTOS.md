@@ -303,7 +303,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 
 ## Reportes operativos (`reportes`)
 
-**Procedimientos (11)**
+**Procedimientos (12)**
 
 | Procedimiento | Parámetros | Permiso | Hist. | Tran. | Errores | Línea |
 |---|---|---|---|---|---|---|
@@ -318,6 +318,7 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_VentasCategoria` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_VentasVendedor` | `@desde DATE, @hasta DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 | `usp_Reporte_UltimosMovimientos` | `@id_usuario INT, @desde DATE = NULL, @hasta DATE = NULL` | REPORTES_VER | no | no | 50001, 50003 | — |
+| `usp_Reporte_ComparativoVentas` | `@desde1 DATE, @hasta1 DATE, @desde2 DATE, @hasta2 DATE, @id_usuario INT` | REPORTES_VER | no | no | 50003 | — |
 
 ### Contrato de resultsets
 
@@ -431,6 +432,16 @@ Sin fechas recorre todo el historial; con `@desde`/`@hasta` usa un rango inclusi
 | 2 | `recientes` | `modulo`, `tipo`, `referencia`, `fecha`, `monto`, `estado`, `usuario` |
 
 El primer resultset trae el último movimiento de cada tipo: `Ventas` (Venta), `Compras` (Compra), `Compras y gastos` (Recepción y Gasto), `Caja y tesorería` (Turno de caja, Movimiento de caja y Movimiento bancario) e `Inventario` (Movimiento de inventario). El segundo trae hasta 60 movimientos del rango, del más reciente al más antiguo. `monto` puede ser `NULL` (Recepción, Movimiento de inventario). `id_registro` es texto: el id numérico se expone como `NVARCHAR`.
+
+#### `usp_Reporte_ComparativoVentas` → `data`
+
+Un solo resultset. Ventas `Confirmada`; cada rango es inclusivo (`@hasta` incluye el día). Aparecen las categorías con ventas en cualquiera de los dos períodos; `id_categoria` se usa para agrupar y no se devuelve. `ORDER BY importe_2 DESC, categoria`.
+
+| Resultset | Clave del backend | Columnas |
+|---|---|---|
+| 1 | `data` | `categoria`, `importe_1`, `unidades_1`, `importe_2`, `unidades_2`, `variacion_importe`, `variacion_pct` |
+
+`importe = SUM(subtotal)`, `unidades = SUM(cantidad)`. `variacion_importe = importe_2 - importe_1`. `variacion_pct = variacion_importe * 100.0 / importe_1`, `DECIMAL(9,2)`, `NULL` si `importe_1 = 0`. `importe_1`/`importe_2`/`variacion_importe` son montos. Ventas `Anulada`, `Pendiente` no se incluyen.
 
 
 ## Procedimientos internos / auxiliares

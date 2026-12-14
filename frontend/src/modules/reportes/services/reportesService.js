@@ -91,6 +91,15 @@ export const ventasVendedor = (filtros = {}) => {
   return solicitar(`/reportes/ventas-vendedor${sufijo ? `?${sufijo}` : ''}`)
 }
 
+export const comparativoVentas = (filtros = {}) => {
+  const query = new URLSearchParams()
+  for (const nombre of ['desde1', 'hasta1', 'desde2', 'hasta2']) {
+    if (filtros[nombre]) query.set(nombre, filtros[nombre])
+  }
+  const sufijo = query.toString()
+  return solicitar(`/reportes/comparativo-ventas${sufijo ? `?${sufijo}` : ''}`)
+}
+
 // Último movimiento por módulo y movimientos recientes (fechas opcionales)
 export const ultimosMovimientos = (filtros = {}) => {
   const query = new URLSearchParams()

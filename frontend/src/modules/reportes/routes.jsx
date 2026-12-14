@@ -11,6 +11,7 @@ import CierresCaja from './pages/CierresCaja.jsx'
 import VentasCategoria from './pages/VentasCategoria.jsx'
 import VentasVendedor from './pages/VentasVendedor.jsx'
 import UltimosMovimientos from './pages/UltimosMovimientos.jsx'
+import ComparativoVentas from './pages/ComparativoVentas.jsx'
 
 export default [
   {
@@ -98,6 +99,14 @@ export default [
     element: (
       <RequireAuth permiso="REPORTES_VER">
         <UltimosMovimientos />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: 'reportes/comparativo-ventas',
+    element: (
+      <RequireAuth permiso="REPORTES_VER">
+        <ComparativoVentas />
       </RequireAuth>
     ),
   },
