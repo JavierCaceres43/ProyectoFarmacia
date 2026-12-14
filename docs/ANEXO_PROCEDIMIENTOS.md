@@ -298,6 +298,8 @@ Vista: `vw_OperacionesSinAsiento` — operaciones confirmadas que todavía no ti
 | `usp_Reporte_Mayor` | `@id_cuenta INT, @desde DATE, @hasta DATE, @id_usuario INT` | CONTABILIDAD_CONSULTAR | no | no | 50001, 50003 | 2963 |
 | `usp_Reporte_BalanceComprobacion` | `@desde DATE, @hasta DATE, @id_usuario INT, @acumulado BIT = 0, @incluir_sin_movimiento BIT = 0` | CONTABILIDAD_CONSULTAR | no | no | 50003 | 2975 |
 
+`usp_Reporte_Mayor` devuelve primero una fila «Saldo anterior» (`fecha = @desde`, `id_asiento`, `debe` y `haber` en `NULL`) cuando la cuenta tiene saldo previo distinto de 0; el saldo acumulado de los movimientos del rango parte de ese valor y respeta la naturaleza de la cuenta. Un solo resultset: `fecha`, `id_asiento`, `glosa`, `debe`, `haber`, `saldo`.
+
 
 ## Reportes operativos (`reportes`)
 
