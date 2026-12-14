@@ -1,6 +1,7 @@
 import {
   antiguedadCobrar,
   cierresCaja,
+  comparativoVentas,
   gastosPeriodo,
   reporteCompras,
   reporteInventario,
@@ -58,4 +59,8 @@ export async function getVentasVendedor(req, res, next) {
 
 export async function getUltimosMovimientos(req, res, next) {
   try { responder(res, await ultimosMovimientos(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getComparativoVentas(req, res, next) {
+  try { responder(res, await comparativoVentas(req.user, req.query)); } catch (err) { next(err); }
 }

@@ -158,3 +158,16 @@ export async function ultimosMovimientos(user, filtros) {
   }, { user });
   return resultados(recordsets, ['ultimoPorModulo', 'recientes']);
 }
+
+export async function comparativoVentas(user, filtros) {
+  const periodo1 = rangoFechas({ desde: filtros?.desde1, hasta: filtros?.hasta1 });
+  const periodo2 = rangoFechas({ desde: filtros?.desde2, hasta: filtros?.hasta2 });
+  const recordsets = await callProc('usp_Reporte_ComparativoVentas', {
+    desde1: [sql.Date, periodo1.desde],
+    hasta1: [sql.Date, periodo1.hasta],
+    desde2: [sql.Date, periodo2.desde],
+    hasta2: [sql.Date, periodo2.hasta],
+    id_usuario: [sql.Int, user.id_usuario],
+  }, { user });
+  return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
+}

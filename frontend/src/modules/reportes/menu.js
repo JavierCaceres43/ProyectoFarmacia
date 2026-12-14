@@ -14,5 +14,6 @@ export default {
     { label: 'Cierres de caja', to: '/dashboard/reportes/cierres-caja', permiso: 'REPORTES_VER' },
     { label: 'Ventas por categoría', to: '/dashboard/reportes/ventas-categoria', permiso: 'REPORTES_VER' },
     { label: 'Ventas por vendedor', to: '/dashboard/reportes/ventas-vendedor', permiso: 'REPORTES_VER' },
+    { label: 'Comparativo de ventas', to: '/dashboard/reportes/comparativo-ventas', permiso: 'REPORTES_VER' },
   ],
 }

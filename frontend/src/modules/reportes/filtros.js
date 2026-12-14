@@ -11,6 +11,13 @@ export function rangoMesActual() {
   return { desde: isoLocal(primerDia), hasta: isoLocal(hoy) }
 }
 
+export function rangoMesAnterior() {
+  const hoy = new Date()
+  const primerDia = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1)
+  const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth(), 0)
+  return { desde: isoLocal(primerDia), hasta: isoLocal(ultimoDia) }
+}
+
 export function filtrarFilas(filas = [], texto = '') {
   const termino = texto.trim().toLowerCase()
   if (!termino) return filas
