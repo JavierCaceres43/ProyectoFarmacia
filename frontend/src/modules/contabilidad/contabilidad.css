@@ -16,19 +16,14 @@
   padding: 28px 32px 40px;
 }
 
+/* El banner vino del encabezado viene de .module-header (index.css). */
 .cont-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #e6e9f0;
 }
 
 .cont-kicker {
   margin: 0 0 6px;
-  color: var(--cont-acento);
+  color: #f9e2ea;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -39,16 +34,29 @@
   margin: 0;
   font-size: clamp(1.55rem, 2.6vw, 2rem);
   font-weight: 750;
-  color: #18212f;
+  color: #fff9f6;
   letter-spacing: -0.02em;
 }
 
 .cont-subtitle {
   margin: 8px 0 0;
-  color: #64748b;
+  color: #f9e2ea;
   font-size: 0.92rem;
   line-height: 1.55;
   max-width: 72ch;
+}
+
+.cont-header .cont-btn-ghost,
+.cont-header .cont-btn-primary {
+  background: #fff9f6;
+  border-color: #fff9f6;
+  color: #421022;
+}
+
+.cont-header .cont-btn-ghost:hover:not(:disabled),
+.cont-header .cont-btn-primary:hover:not(:disabled) {
+  background: #f7dfe8;
+  border-color: #f7dfe8;
 }
 
 .cont-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

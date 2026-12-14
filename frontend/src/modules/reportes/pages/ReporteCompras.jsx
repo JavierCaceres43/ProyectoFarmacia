@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { reporteCompras } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteCompras() {
@@ -46,6 +48,16 @@ export default function ReporteCompras() {
   const porProveedorFiltrado = filtrarFilas(porProveedor, texto)
   const porProductoFiltrado = filtrarFilas(porProducto, texto)
 
+  const metadata = useMetadataReporte({
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    filtros: [
+      { etiqueta: 'Fecha base', valor: filtros.fecha_base },
+      { etiqueta: 'Estado', valor: filtros.estado },
+      { etiqueta: 'Búsqueda', valor: texto },
+    ],
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -55,6 +67,8 @@ export default function ReporteCompras() {
           <p className="module-subtitle">Consulte el reporte de compras.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -100,6 +114,7 @@ export default function ReporteCompras() {
           </button>
           <ExportarReporte
             nombre="reporte-compras"
+            metadata={metadata}
             secciones={[
               {
                 titulo: 'Compras por proveedor',
@@ -162,6 +177,7 @@ export default function ReporteCompras() {
               total_neto: 'Total neto',
             }}
             moneda={['total_comprado', 'saldo_por_pagar', 'valor_reembolso', 'total_neto']}
+            metadata={metadata}
           />
           <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
           <ReporteTabla
@@ -177,6 +193,7 @@ export default function ReporteCompras() {
               devueltas: 'Devueltas',
             }}
             moneda={['costo_factura', 'costo_ajustado']}
+            metadata={metadata}
           />
         </>
       )}

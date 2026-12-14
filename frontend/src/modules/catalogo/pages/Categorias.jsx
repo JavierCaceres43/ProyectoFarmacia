@@ -151,9 +151,15 @@ export default function Categorias() {
     }
   }
 
-  const filtradas = categorias.filter((c) =>
-    normalizar(c.nombre).includes(normalizar(busqueda.trim()))
-  );
+  // Las deshabilitadas aparecen primero para poder habilitarlas o corregirlas
+  const filtradas = categorias
+    .filter((c) => normalizar(c.nombre).includes(normalizar(busqueda.trim())))
+    .sort((a, b) => {
+      const da = a.estado === 'Habilitada' ? 1 : 0;
+      const db = b.estado === 'Habilitada' ? 1 : 0;
+      if (da !== db) return da - db;
+      return normalizar(a.nombre).localeCompare(normalizar(b.nombre));
+    });
 
   const ocupado = guardando || accionId !== null;
 
@@ -225,9 +231,16 @@ export default function Categorias() {
                 </tr>
               )}
               {filtradas.map((c) => (
-                <tr key={c.id_categoria}>
+                <tr
+                  key={c.id_categoria}
+                  style={c.estado === 'Habilitada' ? undefined : { background: '#f6f2f0', color: '#8f8580' }}
+                >
                   <td>{c.nombre}</td>
-                  <td>{c.estado}</td>
+                  <td>
+                    <span style={{ fontWeight: 700, color: c.estado === 'Habilitada' ? '#1a7f37' : '#b3261e' }}>
+                      {c.estado}
+                    </span>
+                  </td>
                   <td>{c.total_productos}</td>
                   <td className="cell-actions">
                     <button type="button" className="btn btn-outline" onClick={() => abrirEditar(c)} disabled={ocupado}>

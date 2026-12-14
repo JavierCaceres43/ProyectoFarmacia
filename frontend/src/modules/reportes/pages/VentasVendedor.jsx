@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
 import { ventasVendedor } from '../services/reportesService.js'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
@@ -53,6 +55,12 @@ export default function VentasVendedor() {
 
   const reporteFiltrado = filtrarFilas(reporte, texto)
 
+  const metadata = useMetadataReporte({
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    filtros: [{ etiqueta: 'Búsqueda', valor: texto }],
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -62,6 +70,8 @@ export default function VentasVendedor() {
           <p className="module-subtitle">Ventas, clientes, contado, crédito y ticket promedio.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -85,6 +95,7 @@ export default function VentasVendedor() {
           </button>
           <ExportarReporte
             nombre="reporte-ventas-vendedor"
+            metadata={metadata}
             secciones={[{ titulo: 'Ventas por vendedor', filas: reporteFiltrado, etiquetas: ETIQUETAS, moneda: CAMPOS_MONEDA }]}
           />
         </div>
@@ -97,7 +108,7 @@ export default function VentasVendedor() {
       ) : (
         <>
           <p className="module-subtitle">{reporteFiltrado.length} de {reporte.length} filas</p>
-          <ReporteTabla titulo="Ventas por vendedor" filas={reporteFiltrado} etiquetas={ETIQUETAS} moneda={CAMPOS_MONEDA} />
+          <ReporteTabla titulo="Ventas por vendedor" filas={reporteFiltrado} etiquetas={ETIQUETAS} moneda={CAMPOS_MONEDA} metadata={metadata} />
         </>
       )}
     </div>

@@ -62,7 +62,7 @@ export default function HistorialCampanas() {
       ) : historial.length === 0 ? (
         <div className="empty-state">No hay historial de campañas.</div>
       ) : (
-        <div className="table-card">
+        <div className="card table-card">
           <div className="table-scroll">
             <table className="data-table">
               <thead>

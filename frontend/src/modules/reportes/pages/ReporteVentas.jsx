@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { reporteVentas } from '../services/reportesService.js'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
 export default function ReporteVentas() {
@@ -44,6 +46,12 @@ export default function ReporteVentas() {
   const porProductoFiltrado = filtrarFilas(porProducto, texto)
   const porMedioPagoFiltrado = filtrarFilas(porMedioPago, texto)
 
+  const metadata = useMetadataReporte({
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    filtros: [{ etiqueta: 'Búsqueda', valor: texto }],
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -53,6 +61,8 @@ export default function ReporteVentas() {
           <p className="module-subtitle">Consulte el reporte de ventas.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -81,6 +91,7 @@ export default function ReporteVentas() {
           </button>
           <ExportarReporte
             nombre="reporte-ventas"
+            metadata={metadata}
             secciones={[
               {
                 titulo: 'Ventas por día',
@@ -144,6 +155,7 @@ export default function ReporteVentas() {
               total_neto: 'Total neto',
             }}
             moneda={['total', 'descuentos', 'devoluciones', 'total_neto']}
+            metadata={metadata}
           />
           <p className="module-subtitle">{porProductoFiltrado.length} de {porProducto.length} filas</p>
           <ReporteTabla
@@ -159,6 +171,7 @@ export default function ReporteVentas() {
               importe_neto: 'Importe neto',
             }}
             moneda={['importe', 'importe_neto']}
+            metadata={metadata}
           />
           <p className="module-subtitle">{porMedioPagoFiltrado.length} de {porMedioPago.length} filas</p>
           <ReporteTabla
@@ -171,6 +184,7 @@ export default function ReporteVentas() {
               importe: 'Importe',
             }}
             moneda={['importe']}
+            metadata={metadata}
           />
         </>
       )}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 export function Encabezado({ kicker = 'Contabilidad', titulo, descripcion, acciones }) {
   return (
-    <div className="cont-header">
+    <div className="module-header cont-header">
       <div>
         <p className="cont-kicker">{kicker}</p>
         <h1 className="cont-title">{titulo}</h1>

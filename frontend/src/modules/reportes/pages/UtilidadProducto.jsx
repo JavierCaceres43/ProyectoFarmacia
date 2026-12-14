@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import ReporteTabla from '../components/ReporteTabla.jsx'
 import ExportarReporte from '../components/ExportarReporte.jsx'
+import ReportMetadata from '../components/ReportMetadata.jsx'
+import { useMetadataReporte } from '../useMetadataReporte.js'
 import { utilidadProducto } from '../services/reportesService.js'
 import { filtrarFilas, rangoMesActual } from '../filtros.js'
 
@@ -52,6 +54,12 @@ export default function UtilidadProducto() {
 
   const reporteFiltrado = filtrarFilas(reporte, texto)
 
+  const metadata = useMetadataReporte({
+    desde: filtros.desde,
+    hasta: filtros.hasta,
+    filtros: [{ etiqueta: 'Búsqueda', valor: texto }],
+  })
+
   return (
     <div className="module-page">
       <div className="module-header">
@@ -61,6 +69,8 @@ export default function UtilidadProducto() {
           <p className="module-subtitle">Importe, costo, utilidad y margen de ventas confirmadas.</p>
         </div>
       </div>
+
+      <ReportMetadata metadata={metadata} />
 
       <div className="toolbar" style={{ marginBottom: '16px' }}>
         <div className="toolbar-group">
@@ -84,6 +94,7 @@ export default function UtilidadProducto() {
           </button>
           <ExportarReporte
             nombre="reporte-utilidad-producto"
+            metadata={metadata}
             secciones={[{ titulo: 'Utilidad por producto', filas: reporteFiltrado, etiquetas: ETIQUETAS, moneda: CAMPOS_MONEDA }]}
           />
         </div>
@@ -96,7 +107,7 @@ export default function UtilidadProducto() {
       ) : (
         <>
           <p className="module-subtitle">{reporteFiltrado.length} de {reporte.length} filas</p>
-          <ReporteTabla titulo="Utilidad por producto" filas={reporteFiltrado} etiquetas={ETIQUETAS} moneda={CAMPOS_MONEDA} />
+          <ReporteTabla titulo="Utilidad por producto" filas={reporteFiltrado} etiquetas={ETIQUETAS} moneda={CAMPOS_MONEDA} metadata={metadata} />
         </>
       )}
     </div>

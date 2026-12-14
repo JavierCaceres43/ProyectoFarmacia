@@ -1,9 +1,19 @@
-import { Link, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import Sidebar from '../components/Sidebar.jsx'
 import { useAuth } from '../services/AuthProvider.jsx'
 
 export default function DashboardLayout() {
   const { usuario, logout } = useAuth()
+  const { pathname } = useLocation()
+
+  // Marca el módulo actual en <body> para que el CSS pueda personalizar
+  // el encabezado (por ejemplo, el icono decorativo de cada módulo).
+  useEffect(() => {
+    const modulo = pathname.split('/')[2] || ''
+    if (modulo) document.body.dataset.modulo = modulo
+    else delete document.body.dataset.modulo
+  }, [pathname])
 
   return (
     <div className="dashboard">

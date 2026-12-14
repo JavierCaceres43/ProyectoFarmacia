@@ -143,3 +143,18 @@ export async function ventasVendedor(user, filtros) {
   }, { user });
   return Array.isArray(recordsets?.[0]) ? recordsets[0] : [];
 }
+
+// Últimos movimientos de todos los módulos (sin fechas: el más reciente)
+export async function ultimosMovimientos(user, filtros) {
+  const desde = fecha(filtros?.desde, 'La fecha inicial');
+  const hasta = fecha(filtros?.hasta, 'La fecha final');
+  if (desde && hasta && desde.getTime() > hasta.getTime()) {
+    throw new HttpError(422, 'La fecha inicial no puede ser posterior a la fecha final.', 'VALIDATION_ERROR');
+  }
+  const recordsets = await callProc('usp_Reporte_UltimosMovimientos', {
+    id_usuario: [sql.Int, user.id_usuario],
+    desde: [sql.Date, desde || null],
+    hasta: [sql.Date, hasta || null],
+  }, { user });
+  return resultados(recordsets, ['ultimoPorModulo', 'recientes']);
+}

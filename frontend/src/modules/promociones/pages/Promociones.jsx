@@ -155,7 +155,7 @@ export default function Promociones() {
           ) : simulacion.length === 0 ? (
             <div className="empty-state">No hay productos en la cobertura de esta promoción.</div>
           ) : (
-            <div className="table-card">
+            <div className="card table-card">
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
@@ -200,7 +200,7 @@ export default function Promociones() {
       ) : promociones.length === 0 ? (
         <div className="empty-state">No hay promociones registradas.</div>
       ) : (
-        <div className="table-card">
+        <div className="card table-card">
           <div className="table-scroll">
             <table className="data-table">
               <thead>

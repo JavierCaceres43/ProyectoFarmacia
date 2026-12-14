@@ -119,7 +119,7 @@ export default function ReporteDescuentos() {
       ) : reporte.length === 0 ? (
         <div className="empty-state">No hay datos para el reporte.</div>
       ) : (
-        <div className="table-card">
+        <div className="card table-card">
           <div className="table-scroll">
             <table className="data-table">
               <thead>

@@ -1,5 +1,6 @@
 import { formatearCelda, formatearMoneda } from './formato.js'
 import { isoLocal } from './filtros.js'
+import { datosMetadata, lineasMetadataCsv } from './metadata.js'
 
 function valorCsv(valor) {
   if (valor === null || valor === undefined) return ''
@@ -25,8 +26,12 @@ function etiqueta(seccion, columna) {
   return seccion.etiquetas?.[columna] ?? columna
 }
 
-export function construirCsv(secciones) {
+export function construirCsv(secciones, metadata) {
   const bloques = []
+  const cabecera = lineasMetadataCsv(metadata)
+  if (cabecera.length > 0) {
+    bloques.push(cabecera.map((linea) => escaparCsv(linea)).join('\r\n'))
+  }
   for (const seccion of secciones ?? []) {
     const filas = seccion.filas ?? []
     if (filas.length === 0) continue
@@ -85,7 +90,18 @@ function renderizarTabla(seccion) {
     </section>`
 }
 
-export function imprimirSecciones(secciones, titulo) {
+function renderizarMetadataHtml(metadata) {
+  const filas = datosMetadata(metadata)
+  if (filas.length === 0) return ''
+  const items = filas.map((fila) => `
+    <div${fila.etiqueta === 'Filtros aplicados' ? ' class="ancho"' : ''}>
+      <dt>${escaparHtml(fila.etiqueta)}</dt>
+      <dd>${escaparHtml(fila.valor)}</dd>
+    </div>`).join('')
+  return `<dl class="meta">${items}</dl>`
+}
+
+export function imprimirSecciones(secciones, titulo, metadata) {
   const contenido = (secciones ?? []).filter((seccion) => (seccion.filas ?? []).length > 0)
   const ventana = window.open('', '_blank')
   if (!ventana) {
@@ -107,12 +123,18 @@ export function imprimirSecciones(secciones, titulo) {
     tr { break-inside: avoid; }
     h2 { break-after: avoid; }
     section { break-inside: avoid-page; }
+    .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 24px; margin: 0 0 20px; padding: 12px 16px; border: 1px solid #c7cfda; border-radius: 6px; background: #f8fafc; }
+    .meta div { margin: 0; }
+    .meta dt { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+    .meta dd { margin: 0; font-size: 12px; }
+    .meta .ancho { grid-column: 1 / -1; }
     @page { margin: 14mm; }
     @media print { body { margin: 0; } }
   </style>
 </head>
 <body>
   <h1>${escaparHtml(titulo)}</h1>
+  ${renderizarMetadataHtml(metadata)}
   ${contenido.map(renderizarTabla).join('\n')}
 </body>
 </html>`

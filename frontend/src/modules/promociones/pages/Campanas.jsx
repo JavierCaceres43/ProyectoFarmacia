@@ -362,7 +362,7 @@ export default function Campanas() {
           {filtroEstado ? `No hay campañas en estado ${filtroEstado}.` : 'No hay campañas registradas.'}
         </div>
       ) : (
-        <div className="table-card" style={{ opacity: recargando ? 0.6 : 1 }}>
+        <div className="card table-card" style={{ opacity: recargando ? 0.6 : 1 }}>
           <div className="table-scroll">
             <table className="data-table">
               <thead>

@@ -6,6 +6,7 @@ import {
   reporteInventario,
   reporteVentas,
   utilidadProducto,
+  ultimosMovimientos,
   ventasCategoria,
   ventasCliente,
   ventasVendedor,
@@ -53,4 +54,8 @@ export async function getVentasCategoria(req, res, next) {
 
 export async function getVentasVendedor(req, res, next) {
   try { responder(res, await ventasVendedor(req.user, req.query)); } catch (err) { next(err); }
+}
+
+export async function getUltimosMovimientos(req, res, next) {
+  try { responder(res, await ultimosMovimientos(req.user, req.query)); } catch (err) { next(err); }
 }
