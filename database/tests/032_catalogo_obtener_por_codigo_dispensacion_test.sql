@@ -32,7 +32,7 @@ DECLARE @admin INT, @cat INT, @prod INT, @lote INT, @cod_id INT;
 DECLARE @n INT, @msg NVARCHAR(500);
 DECLARE @rol_sin_consultar INT, @id_sin_consultar INT;
 DECLARE @id_result TABLE (id_producto INT);
-DECLARE @codigo TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), estado NVARCHAR(15), stock_disponible INT, proximo_vencimiento DATE, tipo_dispensacion NVARCHAR(20), es_fraccionable BIT, unidad_base NVARCHAR(30), controla_lote BIT, cadena_frio BIT, es_medicamento BIT);
+DECLARE @codigo TABLE (id_producto INT, nombre NVARCHAR(150), marca NVARCHAR(100), presentacion NVARCHAR(100), precio_venta DECIMAL(12,2), estado NVARCHAR(15), stock_disponible INT, proximo_vencimiento DATE, tipo_dispensacion NVARCHAR(20), es_fraccionable BIT, unidad_base NVARCHAR(30), controla_lote BIT, cadena_frio BIT, es_medicamento BIT, id_presentacion INT, presentacion_venta NVARCHAR(60), factor INT, precio_presentacion DECIMAL(12,2));
 DECLARE @firma TABLE (parameter_id INT PRIMARY KEY, nombre SYSNAME NOT NULL);
 DECLARE @cols TABLE (ord INT IDENTITY(1,1) PRIMARY KEY, nombre SYSNAME NOT NULL);
 
@@ -269,15 +269,20 @@ BEGIN TRY
             OBJECT_ID(N'dbo.usp_Producto_ObtenerPorCodigo'), 0)
         WHERE error_type IS NULL AND name IS NOT NULL
         ORDER BY column_ordinal;
-        IF (SELECT COUNT(*) FROM @cols) <> 14
-            THROW 51000, N'FALLO 032 8d: deben ser 14 columnas.', 1;
+        IF (SELECT COUNT(*) FROM @cols) <> 18
+            THROW 51000, N'FALLO 032 8d: deben ser 18 columnas.', 1;
         IF (SELECT nombre FROM @cols WHERE ord = 9) <> N'tipo_dispensacion'
             OR (SELECT nombre FROM @cols WHERE ord = 10) <> N'es_fraccionable'
             OR (SELECT nombre FROM @cols WHERE ord = 11) <> N'unidad_base'
             OR (SELECT nombre FROM @cols WHERE ord = 12) <> N'controla_lote'
             OR (SELECT nombre FROM @cols WHERE ord = 13) <> N'cadena_frio'
             OR (SELECT nombre FROM @cols WHERE ord = 14) <> N'es_medicamento'
-            THROW 51000, N'FALLO 032 8e: las 6 columnas nuevas deben ir al final en orden.', 1;
+            THROW 51000, N'FALLO 032 8e: las 6 columnas de dispensacion deben ir al final en orden.', 1;
+        IF (SELECT nombre FROM @cols WHERE ord = 15) <> N'id_presentacion'
+            OR (SELECT nombre FROM @cols WHERE ord = 16) <> N'presentacion_venta'
+            OR (SELECT nombre FROM @cols WHERE ord = 17) <> N'factor'
+            OR (SELECT nombre FROM @cols WHERE ord = 18) <> N'precio_presentacion'
+            THROW 51000, N'FALLO 032 8f: las 4 columnas de presentacion deben ir al final en orden.', 1;
     ROLLBACK;
 
     PRINT N'PRUEBAS COMPLETADAS 032';
